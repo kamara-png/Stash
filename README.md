@@ -4,10 +4,10 @@ A fast, beautiful, controller-friendly game launcher for Windows. Stash does not
 sell, download or install games — you add games that are already on your PC, and
 Stash handles artwork, launching, playtime and news.
 
-> Status: **Milestone 4 — Artwork**. Games can be added, launched and timed,
-> and Stash now fetches covers, banners, logos and icons from SteamGridDB using
-> your own key, with a picker for alternatives and local images. News and
-> controller support arrive in later milestones.
+> Status: **Milestone 5 — News**. Games can be added, launched, timed and
+> dressed with artwork, and Stash now keeps each game's news up to date from
+> Steam or Google News RSS, with a combined feed. Controller support arrives in
+> the next milestone.
 
 ## Prerequisites
 

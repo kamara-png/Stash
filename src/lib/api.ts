@@ -7,6 +7,7 @@ import type {
   GamePatch,
   KeyStatus,
   LaunchResult,
+  NewsResponse,
   PlaytimeStats,
   ProcessInfo,
   Settings,
@@ -50,6 +51,11 @@ export const api = {
   setSgdbKey: (key: string) => invoke<string>("set_sgdb_key", { key }),
   testSgdbKey: (key?: string) => invoke<boolean>("test_sgdb_key", { key }),
   sgdbKeyStatus: () => invoke<KeyStatus>("sgdb_key_status"),
+
+  getNews: (gameId: string | null, officialOnly: boolean, unreadOnly: boolean) =>
+    invoke<NewsResponse>("get_news", { gameId, officialOnly, unreadOnly }),
+  refreshNews: (gameId?: string) => invoke<number>("refresh_news", { gameId }),
+  markNewsRead: (ids: string[]) => invoke<void>("mark_news_read", { ids }),
 
   getSettings: () => invoke<Settings>("get_settings"),
   updateSettings: (patch: Settings) =>

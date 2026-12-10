@@ -29,6 +29,9 @@ pub struct Game {
     /// Filled by the command layer from the artwork table, not a column.
     #[serde(default)]
     pub artwork: Vec<Artwork>,
+    /// Filled by the command layer: unread official news from the last week.
+    #[serde(default)]
+    pub unread_news: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -43,6 +46,23 @@ pub struct Artwork {
     pub width: Option<i64>,
     pub height: Option<i64>,
     pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NewsItem {
+    pub id: String,
+    pub game_id: String,
+    pub title: String,
+    pub url: String,
+    pub author: Option<String>,
+    pub source_label: Option<String>,
+    pub is_official: bool,
+    pub summary: Option<String>,
+    pub image_url: Option<String>,
+    pub published_at: i64,
+    pub fetched_at: i64,
+    pub read: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -119,6 +139,7 @@ impl Game {
             metadata_status: row.get(18)?,
             updated_at: row.get(19)?,
             artwork: Vec::new(),
+            unread_news: false,
         })
     }
 }

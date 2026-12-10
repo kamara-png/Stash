@@ -1,6 +1,8 @@
 pub mod args;
 pub mod launcher;
 pub mod metadata_queue;
+pub mod news;
+pub mod news_clean;
 pub mod process;
 pub mod process_watch;
 pub mod secrets;

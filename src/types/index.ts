@@ -21,6 +21,7 @@ export interface Game {
   metadataStatus: "pending" | "done" | "not_found" | "error";
   updatedAt: number;
   artwork: Artwork[];
+  unreadNews: boolean;
 }
 
 export type ArtworkKind = "grid" | "hero" | "logo" | "icon";
@@ -121,6 +122,26 @@ export interface PlaytimeStats {
   sessionCount: number;
   weekSecs: number;
   last14Days: DayPlaytime[];
+}
+
+export interface NewsItem {
+  id: string;
+  gameId: string;
+  title: string;
+  url: string;
+  author: string | null;
+  sourceLabel: string | null;
+  isOfficial: boolean;
+  summary: string | null;
+  imageUrl: string | null;
+  publishedAt: number;
+  fetchedAt: number;
+  read: boolean;
+}
+
+export interface NewsResponse {
+  items: NewsItem[];
+  lastFetchedAt: number | null;
 }
 
 export interface AppErrorPayload {

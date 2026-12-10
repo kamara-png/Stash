@@ -1,6 +1,7 @@
 pub mod artwork;
 pub mod games;
 pub mod migrations;
+pub mod news;
 pub mod playtime;
 pub mod settings;
 

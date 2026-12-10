@@ -124,6 +124,12 @@ export function GameCard({
         {game.metadataStatus === "pending" && (
           <div className="absolute inset-0 animate-pulse bg-[var(--surface-1)]/60" />
         )}
+        {game.unreadNews && (
+          <span
+            aria-label="Unread official news"
+            className="absolute right-[var(--sp-2)] top-[var(--sp-2)] h-2.5 w-2.5 rounded-full bg-[var(--accent)] shadow-[0_0_8px_rgba(var(--accent-rgb),0.9)]"
+          />
+        )}
         {startedAt !== null && (
           <span className="absolute left-[var(--sp-2)] top-[var(--sp-2)] rounded-[var(--radius-pill)] bg-[var(--accent)] px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-xs)] font-bold tabular-nums text-white">
             Playing {formatClock(elapsed)}

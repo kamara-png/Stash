@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
+import { NewsCard } from "../components/NewsCard";
 import { api } from "../lib/api";
 import { artworkOf, artworkSrc } from "../lib/artwork";
 import { useElapsed, useRunningSessions } from "../lib/events";
 import { formatClock, formatPlaytime, relativeTime } from "../lib/format";
+import { useNewsActions } from "../lib/useNewsActions";
 import { useUiStore } from "../store/uiStore";
-import type { DayPlaytime, PlaytimeStats } from "../types";
+import type { DayPlaytime, NewsResponse, PlaytimeStats } from "../types";
 
 function PlaytimeChart({ days }: { days: DayPlaytime[] }) {
   const max = Math.max(1, ...days.map((day) => day.secs));
@@ -77,6 +79,17 @@ export function GamePage() {
     queryKey: ["playtime", id],
     queryFn: () => api.getPlaytimeStats(id),
   });
+
+  const { data: news } = useQuery<NewsResponse>({
+    queryKey: ["news", id, false, false],
+    queryFn: () => api.getNews(id, false, false),
+  });
+  const newsActions = useNewsActions();
+
+  // The backend only refreshes when the cached news is an hour old.
+  useEffect(() => {
+    void api.refreshNews(id).catch(() => undefined);
+  }, [id]);
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ["games"] });
@@ -243,10 +256,33 @@ export function GamePage() {
       </section>
 
       <section className="rounded-[var(--radius-card)] bg-[var(--surface-1)] p-[var(--sp-5)]">
-        <h2 className="text-display mb-[var(--sp-3)] text-[var(--text-lg)]">News</h2>
-        <p className="text-[var(--text-sm)] text-[var(--text-muted)]">
-          News arrives in the next milestone.
-        </p>
+        <div className="mb-[var(--sp-3)] flex items-center justify-between">
+          <h2 className="text-display text-[var(--text-lg)]">News</h2>
+          {(news?.items.length ?? 0) > 0 && (
+            <button
+              type="button"
+              onClick={() => navigate(`/news?game=${id}`)}
+              className="text-[var(--text-sm)] text-[var(--accent)] underline underline-offset-2"
+            >
+              See all
+            </button>
+          )}
+        </div>
+        {game.newsSource === "off" ? (
+          <p className="text-[var(--text-sm)] text-[var(--text-muted)]">
+            News is turned off for this game. You can change that in Properties.
+          </p>
+        ) : news && news.items.length > 0 ? (
+          <div className="flex flex-col gap-[var(--sp-2)]">
+            {news.items.slice(0, 5).map((item) => (
+              <NewsCard key={item.id} item={item} onSelect={(selected) => void newsActions.select(selected)} />
+            ))}
+          </div>
+        ) : (
+          <p className="text-[var(--text-sm)] text-[var(--text-muted)]">
+            No news yet. It will appear here after the next refresh.
+          </p>
+        )}
       </section>
 
       {confirmRemove ? (

@@ -124,6 +124,28 @@ made that is not dictated by the build prompt.
 - **Steam AppID**: only an exact name match after normalisation is accepted;
   otherwise it stays null as specified.
 
+## M5 — News
+
+- **RSS parser**: the `rss` crate (allowed alternative to quick-xml) parses
+  Google News. RSS item ids are a stable hash of the item link.
+- **Steam fallback**: a game with `news_source = 'steam'` but no Steam AppID
+  uses the Google News feed, since the Steam news endpoint needs an app id.
+- **Source labels**: official Steam announcements are labelled "Steam" and
+  flagged Official; everything else keeps its `feedlabel` (the outlet).
+- **Refresh rules**: startup and the six-hour background loop refresh games
+  older than six hours; opening a Game Page calls `refresh_news(id)`, which the
+  backend only acts on when the cached news is older than one hour.
+- **Concurrency**: at most two news requests at once, spaced at least one second
+  apart by a shared clock. The background loop waits while a game is running.
+- **Unread badge**: the library dot is `unread official news from the last seven
+  days`, exposed as `Game.unreadNews` filled by the command layer.
+- **Offline**: feed errors are logged to `news_fetch_log` and the cached items
+  stay visible with a "Last updated …" note; nothing is deleted on failure.
+- **Pruning**: after each fetch only the newest 30 items per game are kept.
+- **News is plain text**: summaries come from `news_clean`, which strips
+  BBCode, HTML, entities and placeholders. Feed content is never inserted as
+  HTML.
+
 ## API verification (checked 2026-12-10 against live endpoints / official docs)
 
 - **SteamGridDB**: live docs are at `https://www.steamgriddb.com/api`. The

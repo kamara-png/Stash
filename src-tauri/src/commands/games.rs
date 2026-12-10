@@ -3,12 +3,33 @@ use std::path::Path;
 use tauri::State;
 use uuid::Uuid;
 
-use crate::db::games as game_queries;
+use crate::db::games::{self as game_queries, now_secs};
+use crate::db::{artwork as artwork_queries, news as news_queries};
 use crate::error::{AppError, AppResult};
 use crate::models::{Game, GameInput, GamePatch, ShortcutInfo};
 use crate::services::shortcut;
 use crate::services::title;
 use crate::AppState;
+
+/// Attach the data that lives in side tables (artwork and unread news) to a
+/// list of games in a single pass.
+fn decorate(conn: &rusqlite::Connection, games: &mut [Game]) -> AppResult<()> {
+    artwork_queries::for_games(conn, games)?;
+    let unread =
+        news_queries::unread_official_game_ids(conn, now_secs() - 7 * 24 * 3600)?;
+    for game in games {
+        game.unread_news = unread.contains(&game.id);
+    }
+    Ok(())
+}
+
+fn decorate_one(conn: &rusqlite::Connection, game: Game) -> AppResult<Game> {
+    let mut games = vec![game];
+    decorate(conn, &mut games)?;
+    games
+        .pop()
+        .ok_or_else(|| AppError::internal("game vanished while loading"))
+}
 
 #[tauri::command]
 pub async fn list_games(state: State<'_, AppState>) -> AppResult<Vec<Game>> {
@@ -16,7 +37,9 @@ pub async fn list_games(state: State<'_, AppState>) -> AppResult<Vec<Game>> {
         .db
         .lock()
         .map_err(|_| AppError::internal("database lock is poisoned"))?;
-    game_queries::list(&db.conn)
+    let mut games = game_queries::list(&db.conn)?;
+    decorate(&db.conn, &mut games)?;
+    Ok(games)
 }
 
 #[tauri::command]
@@ -25,7 +48,8 @@ pub async fn get_game(state: State<'_, AppState>, id: String) -> AppResult<Game>
         .db
         .lock()
         .map_err(|_| AppError::internal("database lock is poisoned"))?;
-    game_queries::get(&db.conn, &id)
+    let game = game_queries::get(&db.conn, &id)?;
+    decorate_one(&db.conn, game)
 }
 
 #[tauri::command]
@@ -34,7 +58,8 @@ pub async fn add_game(state: State<'_, AppState>, input: GameInput) -> AppResult
         .db
         .lock()
         .map_err(|_| AppError::internal("database lock is poisoned"))?;
-    game_queries::insert(&mut db.conn, &input)
+    let game = game_queries::insert(&mut db.conn, &input)?;
+    decorate_one(&db.conn, game)
 }
 
 #[tauri::command]
@@ -47,7 +72,8 @@ pub async fn update_game(
         .db
         .lock()
         .map_err(|_| AppError::internal("database lock is poisoned"))?;
-    game_queries::update(&mut db.conn, &id, &patch)
+    let game = game_queries::update(&mut db.conn, &id, &patch)?;
+    decorate_one(&db.conn, game)
 }
 
 #[tauri::command]
