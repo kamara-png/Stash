@@ -1,0 +1,4 @@
+# Work around DNS resolution failures with cargo's parallel HTTP downloads on
+# this machine. All other settings stay at their defaults.
+[http]
+multiplexing = false

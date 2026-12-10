@@ -1,0 +1,65 @@
+# Decisions
+
+Ambiguities resolved while building Stash. Update this file whenever a choice is
+made that is not dictated by the build prompt.
+
+## M1 — Foundation
+
+- **Scaffold**: created with `create-tauri-app@4.7.5`, `react-ts` template, Tauri 2,
+  npm. Package/Cargo names changed from `tauri-app` to `stash`; library crate is
+  `stash_lib`.
+- **Router**: `HashRouter` instead of `BrowserRouter`. Tauri serves the frontend
+  from a custom scheme; hash routing avoids 404s on refresh and deep links.
+- **Single SQLite connection**: wrapped in `std::sync::Mutex` and shared via
+  `tauri::State`. Commands are short and SQLite serialises writes, so one
+  connection avoids pool overhead. The process watcher (M3) will use the same
+  guard rather than opening a second connection.
+- **Full schema up front**: migration 1 creates every table and index from
+  section 5, even those only used in later milestones. This keeps later work to
+  queries and commands, and avoids risky ALTER TABLE migrations.
+- **Corrupted database**: on open failure the file is moved to
+  `stash.db.corrupt-{timestamp}`, the newest `backups/*.db` is restored if one
+  exists, otherwise a fresh database is created. A toast will be added in M7.
+- **Custom title bar**: window decorations are off. The window controls call
+  Tauri APIs directly; only the permissions actually used are granted.
+- **CSP**: strict by default. `ws://localhost:*` and `ws://127.0.0.1:*` are
+  allowed solely so Vite HMR works in development; the shipped app makes no
+  outbound browser connections. `style-src` includes `'unsafe-inline'` because
+  React sets inline style attributes.
+- **Fonts**: variable-weight Inter and Space Grotesk (latin + latin-ext woff2)
+  downloaded from Google Fonts at build time and committed under
+  `src/styles/fonts`. No network requests for fonts at runtime.
+- **Logging guard**: the non-blocking writer's guard is intentionally leaked so
+  it lives for the process lifetime; the app is a single long-lived instance.
+- **Exact versions**: `package.json` pins the versions actually installed by
+  npm on 2026-12-10. Cargo versions will be pinned to the resolved `Cargo.lock`
+  versions after the first successful build.
+- **Cargo HTTP**: `src-tauri/.cargo/config.toml` sets `multiplexing = false`.
+  Parallel registry downloads fail DNS resolution on this machine; serial
+  downloads work. This is machine-specific but harmless elsewhere.
+
+## API verification (checked 2026-12-10 against live endpoints / official docs)
+
+- **SteamGridDB**: live docs are at `https://www.steamgriddb.com/api`. The
+  canonical base URL is **`https://steamgriddb.com/api/v2`** (no `www`, unlike
+  the prompt). Auth is `Authorization: Bearer <token>`. Endpoints and query
+  params confirmed: `/search/autocomplete/{term}`, `/grids/game/{id}`,
+  `/heroes/game/{id}`, `/logos/game/{id}`, `/icons/game/{id}` with multi-value
+  params (`styles`, `dimensions`, `mimes`, `types`) comma-delimited and single
+  params (`nsfw`, `humor`, `types`) as `false`/`static`. Known grid dimensions
+  include `600x900`, `342x482`, `660x930`; hero `1920x620`/`3840x1240`. Image
+  objects include `id`, `url`, `score`, `style`, `mime`, `width`, `height`.
+  Caveat: `style=official` is documented for icons/logos but not for grids
+  (which use `alternate`, `blurred`, `white_logo`, `material`, `no_logo`), so
+  "prefer official" will only be applied where the style is supported; all
+  kinds otherwise select by highest `score`.
+- **Steam store search**: `https://store.steampowered.com/api/storesearch/?term=...&l=english&cc=US`
+  verified — returns `{ total, items: [{ id, name, tiny_image, ... }] }`.
+- **Steam news**: `https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/`
+  verified with `appid`, `count`, `maxlength`, `format=json`. Response is
+  `{ appnews: { newsitems: [{ gid, title, url, author, contents, feedlabel,
+  date, feedname, ... }] } }` and needs no API key.
+- **Google News RSS**: `https://news.google.com/rss/search?q=...&hl=en-US&gl=US&ceid=US:en`
+  verified — standard RSS 2.0 with `<item><title><link><guid><pubDate>` and a
+  `<source url="...">` element carrying the outlet name. It is available, so
+  no games need to be forced to `news_source='off'` during build.

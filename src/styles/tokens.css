@@ -1,0 +1,98 @@
+/*
+ * Design tokens. Every colour, spacing value, radius, shadow, font size and
+ * duration used by components lives here so the look can be retuned centrally.
+ * Big Picture mode simply raises --scale (text) and --card-scale (cards).
+ */
+:root {
+  /* Base scale. Big Picture overrides these two only. */
+  --scale: 1;
+  --card-scale: 1;
+
+  /* Palette */
+  --bg: #0b0b0d;
+  --surface-1: #151518;
+  --surface-2: #1e1e22;
+  --surface-hover: #26262b;
+  --text: #f2f2f3;
+  --text-muted: #9a9aa3;
+  --accent: #5b8cff;
+  --accent-rgb: 91, 140, 255;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --danger: #ff5b6e;
+  --success: #4ade80;
+  --warning: #fbbf24;
+
+  /* Focus ring (2px accent + 24px soft glow at 40% + 1.05 scale) */
+  --focus-width: 2px;
+  --focus-glow-blur: 24px;
+  --focus-glow-alpha: 0.4;
+  --focus-scale: 1.05;
+
+  /* Spacing scale — 4px base */
+  --sp-1: calc(4px * var(--scale));
+  --sp-2: calc(8px * var(--scale));
+  --sp-3: calc(12px * var(--scale));
+  --sp-4: calc(16px * var(--scale));
+  --sp-5: calc(20px * var(--scale));
+  --sp-6: calc(24px * var(--scale));
+  --sp-8: calc(32px * var(--scale));
+  --sp-10: calc(40px * var(--scale));
+  --sp-12: calc(48px * var(--scale));
+  --sp-16: calc(64px * var(--scale));
+
+  /* Radii */
+  --radius-sm: calc(8px * var(--scale));
+  --radius-card: calc(12px * var(--scale));
+  --radius-modal: calc(16px * var(--scale));
+  --radius-pill: 999px;
+
+  /* Typography */
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --text-xs: calc(0.75rem * var(--scale));
+  --text-sm: calc(0.8125rem * var(--scale));
+  --text-base: calc(0.9375rem * var(--scale));
+  --text-lg: calc(1.125rem * var(--scale));
+  --text-xl: calc(1.5rem * var(--scale));
+  --text-2xl: calc(2rem * var(--scale));
+  --text-3xl: calc(3rem * var(--scale));
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-bold: 700;
+  --tracking-tight: -0.02em;
+
+  /* Elevation */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.55);
+  --shadow-focus: 0 0 var(--focus-glow-blur) rgba(var(--accent-rgb), var(--focus-glow-alpha));
+
+  /* Layout */
+  --titlebar-h: calc(36px * var(--scale));
+  --tabbar-h: calc(56px * var(--scale));
+  --hintbar-h: calc(40px * var(--scale));
+  --card-width: calc(168px * var(--card-scale));
+  --card-aspect: 2 / 3;
+  --banner-h: calc(320px * var(--scale));
+  --logo-max-width: 40%;
+
+  /* Motion */
+  --dur-fast: 150ms;
+  --dur-normal: 250ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-page: 200ms;
+}
+
+/* 10-foot UI: ~25% larger text, ~40% wider cards. */
+[data-big-picture="true"] {
+  --scale: 1.25;
+  --card-scale: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-normal: 0ms;
+    --motion-page: 0ms;
+  }
+}
