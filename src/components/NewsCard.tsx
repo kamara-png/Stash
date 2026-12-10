@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { useFocusable } from "../controller/useFocusable";
 import { relativeTime } from "../lib/format";
 import type { NewsItem } from "../types";
 
@@ -13,12 +14,21 @@ export function NewsCard({
   onSelect: (item: NewsItem) => void;
 }) {
   const [imageFailed, setImageFailed] = useState(false);
+  const { ref, focused } = useFocusable({
+    id: `news-${item.id}`,
+    group: "news",
+    onSelect: () => onSelect(item),
+  });
 
   return (
     <button
+      ref={ref as React.RefObject<HTMLButtonElement>}
       type="button"
+      data-focusable="true"
       onClick={() => onSelect(item)}
-      className="flex w-full gap-[var(--sp-3)] rounded-[var(--radius-card)] bg-[var(--surface-1)] p-[var(--sp-3)] text-left transition-colors hover:bg-[var(--surface-2)]"
+      className={`flex w-full gap-[var(--sp-3)] rounded-[var(--radius-card)] bg-[var(--surface-1)] p-[var(--sp-3)] text-left transition-colors hover:bg-[var(--surface-2)] ${
+        focused ? "focus-ring" : ""
+      }`}
     >
       {item.imageUrl && !imageFailed && (
         <img

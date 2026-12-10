@@ -3,7 +3,9 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
+import { FocusableButton } from "./FocusableButton";
 import { Modal } from "./Modal";
+import { useFocusableInput } from "../controller/useFocusableInput";
 import { api } from "../lib/api";
 import { useDebounced } from "../lib/useDebounced";
 import type { GameInput, SgdbGame } from "../types";
@@ -13,11 +15,13 @@ function Field({
   value,
   onChange,
   placeholder,
+  inputRef,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  inputRef?: React.RefObject<HTMLInputElement | null>;
 }) {
   return (
     <label className="block">
@@ -25,6 +29,7 @@ function Field({
         {label}
       </span>
       <input
+        ref={inputRef}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
@@ -97,6 +102,10 @@ export function AddGameModal({
 
   const set = <K extends keyof GameInput>(key: K, value: GameInput[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
+
+  const titleField = useFocusableInput("add-title", "modal", form.title, (value) =>
+    set("title", value),
+  );
 
   const { data: keyStatus } = useQuery({
     queryKey: ["sgdbKeyStatus"],
@@ -172,6 +181,7 @@ export function AddGameModal({
           value={form.title}
           onChange={(value) => set("title", value)}
           placeholder="Game title"
+          inputRef={titleField.ref}
         />
 
         {!hasKey ? (
@@ -309,21 +319,23 @@ export function AddGameModal({
         {error && <p className="text-[var(--text-sm)] text-[var(--danger)]">{error}</p>}
 
         <div className="flex justify-end gap-[var(--sp-2)]">
-          <button
-            type="button"
-            onClick={onCancel}
+          <FocusableButton
+            id="add-cancel"
+            group="modal"
+            onSelect={onCancel}
             className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
           >
             Cancel
-          </button>
-          <button
-            type="button"
+          </FocusableButton>
+          <FocusableButton
+            id="add-save"
+            group="modal"
             disabled={busy}
-            onClick={() => void save()}
+            onSelect={() => void save()}
             className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-white disabled:opacity-50"
           >
             {busy ? "Adding…" : queueLength > 1 ? `Add and continue (${queueLength})` : "Add game"}
-          </button>
+          </FocusableButton>
         </div>
       </div>
     </Modal>

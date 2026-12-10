@@ -1,6 +1,9 @@
 import { motion } from "motion/react";
-import { useEffect } from "react";
+import { useEffect, useId } from "react";
 import type { ReactNode } from "react";
+
+import { captureFocus, focusFirstInGroup, restoreFocus } from "../controller/registry";
+import { useFocusable } from "../controller/useFocusable";
 
 export function Modal({
   title,
@@ -13,6 +16,13 @@ export function Modal({
   children: ReactNode;
   width?: string;
 }) {
+  const closeId = useId();
+  const { ref: closeRef, focused: closeFocused } = useFocusable({
+    id: closeId,
+    group: "modal",
+    onSelect: onClose,
+  });
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -20,6 +30,18 @@ export function Modal({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
+
+  // Move controller focus into the modal, and give it back when it closes.
+  useEffect(() => {
+    const previous = captureFocus();
+    // Children register their focusables in their own effects, which run
+    // before this one, so the first modal element is available now.
+    const timer = window.setTimeout(() => focusFirstInGroup("modal"), 0);
+    return () => {
+      window.clearTimeout(timer);
+      restoreFocus(previous);
+    };
+  }, []);
 
   return (
     <div
@@ -41,10 +63,13 @@ export function Modal({
         <div className="flex items-center justify-between border-b border-[var(--border)] px-[var(--sp-5)] py-[var(--sp-4)]">
           <h2 className="text-display text-[var(--text-lg)]">{title}</h2>
           <button
+            ref={closeRef as React.RefObject<HTMLButtonElement>}
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="rounded-[var(--radius-sm)] px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+            className={`rounded-[var(--radius-sm)] px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] ${
+              closeFocused ? "focus-ring" : ""
+            }`}
           >
             ✕
           </button>

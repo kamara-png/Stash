@@ -10,8 +10,15 @@ import { NavTabs } from "./NavTabs";
 import { TitleBar } from "./TitleBar";
 import { AddGameModal } from "../components/AddGameModal";
 import { ArtworkModal } from "../components/ArtworkModal";
+import { ButtonHints } from "../components/ButtonHints";
+import { MainMenu } from "../components/MainMenu";
+import { OnScreenKeyboard } from "../components/OnScreenKeyboard";
 import { PropertiesModal } from "../components/PropertiesModal";
 import { ToastHost } from "../components/ToastHost";
+import { FocusableButton } from "../components/FocusableButton";
+import { ControllerNav } from "../controller/ControllerNav";
+import { enterPage } from "../controller/registry";
+import { useOskInput } from "../controller/useOskInput";
 import { api } from "../lib/api";
 import { useAppEvents } from "../lib/events";
 import { emptyDraft, useUiStore } from "../store/uiStore";
@@ -48,8 +55,14 @@ export function Layout() {
   const closeProperties = useUiStore((state) => state.closeProperties);
   const closeArtwork = useUiStore((state) => state.closeArtwork);
   const setActiveModal = useUiStore((state) => state.setActiveModal);
+  const searchOsk = useOskInput(search, setSearch);
 
   useAppEvents();
+
+  // Remember the focused element per page so Back returns to the same card.
+  useEffect(() => {
+    enterPage(location.pathname);
+  }, [location.pathname]);
 
   const addFiles = async (paths: string[]) => {
     if (paths.length === 0) return;
@@ -94,36 +107,52 @@ export function Layout() {
 
   return (
     <div className="flex h-full flex-col bg-[var(--bg)] text-[var(--text)]">
+      <ControllerNav />
       <TitleBar />
       <header className="flex shrink-0 items-center gap-[var(--sp-4)] border-b border-[var(--border)] px-[var(--sp-6)]">
         <NavTabs />
         <div className="ml-auto flex items-center gap-[var(--sp-3)]">
           <input
+            id="app-search"
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
+            {...searchOsk}
             placeholder="Search games"
             aria-label="Search games"
             className="w-56 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-1)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--accent)]"
           />
-          <button
-            type="button"
-            onClick={() => void addByUrl()}
+          <FocusableButton
+            id="header-bigpicture"
+            group="header"
+            onSelect={() => useUiStore.getState().toggleBigPicture()}
+            className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
+          >
+            Big Picture
+          </FocusableButton>
+          <FocusableButton
+            id="header-add-url"
+            group="header"
+            onSelect={() => void addByUrl()}
             className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
           >
             Add by URL
-          </button>
-          <button
-            type="button"
-            onClick={() => void browse()}
+          </FocusableButton>
+          <FocusableButton
+            id="header-add-game"
+            group="header"
+            onSelect={() => void browse()}
             className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-white"
           >
             Add Game
-          </button>
+          </FocusableButton>
         </div>
       </header>
 
-      <main className="min-h-0 flex-1 overflow-auto px-[var(--sp-6)] py-[var(--sp-6)]">
+      <main
+        id="main-scroll"
+        className="min-h-0 flex-1 overflow-auto px-[var(--sp-6)] py-[var(--sp-6)]"
+      >
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={location.pathname}
@@ -164,6 +193,12 @@ export function Layout() {
         <ArtworkModal gameId={artworkGameId} onClose={closeArtwork} />
       )}
 
+      {activeModal === "mainMenu" && (
+        <MainMenu onClose={() => setActiveModal(null)} />
+      )}
+
+      <OnScreenKeyboard />
+      <ButtonHints />
       <ToastHost />
     </div>
   );

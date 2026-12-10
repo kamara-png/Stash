@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { useFocusable } from "../controller/useFocusable";
 import { api } from "../lib/api";
 import { artworkOf, artworkSrc } from "../lib/artwork";
 import { useElapsed } from "../lib/events";
@@ -32,6 +33,14 @@ export function GameCard({
   const pushToast = useUiStore((state) => state.pushToast);
   const [menuOpen, setMenuOpen] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
+
+  const { ref: coverRef, focused: coverFocused } = useFocusable({
+    id: `game-${game.id}`,
+    group: "grid",
+    onSelect: () => navigate(`/game/${game.id}`),
+    // X opens the same context menu the mouse gets with right-click.
+    onOptions: () => setMenuOpen((open) => !open),
+  });
 
   const grid = artworkOf(game, "grid");
   const gridSrc = imageFailed ? null : artworkSrc(grid, true);
@@ -93,13 +102,17 @@ export function GameCard({
   return (
     <div className="relative flex flex-col gap-[var(--sp-2)]" style={{ width: "var(--card-width)" }}>
       <button
+        ref={coverRef as React.RefObject<HTMLButtonElement>}
         type="button"
+        data-focusable="true"
         onClick={() => navigate(`/game/${game.id}`)}
         onContextMenu={(event) => {
           event.preventDefault();
           setMenuOpen((open) => !open);
         }}
-        className="group relative aspect-[var(--card-aspect)] overflow-hidden rounded-[var(--radius-card)] text-left"
+        className={`group relative aspect-[var(--card-aspect)] overflow-hidden rounded-[var(--radius-card)] text-left ${
+          coverFocused ? "focus-ring" : ""
+        }`}
       >
         <div
           className="absolute inset-0 grid place-items-center p-[var(--sp-4)] text-center"

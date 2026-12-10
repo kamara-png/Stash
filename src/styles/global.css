@@ -81,6 +81,13 @@ a:hover {
   cursor: default;
 }
 
+/* Mouse mode shows hover states only, never the strong focus ring. */
+[data-input-mode="mouse"] .focus-ring {
+  outline: none;
+  box-shadow: none;
+  transform: none;
+}
+
 [data-input-mode="controller"] body,
 [data-input-mode="controller"] * {
   cursor: none !important;

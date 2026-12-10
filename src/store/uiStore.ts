@@ -6,8 +6,30 @@ export type ModalName =
   | "addGame"
   | "properties"
   | "artwork"
+  | "mainMenu"
   | "confirm"
   | null;
+
+export type GlyphStyle = "xbox" | "playstation";
+export type GlyphOverride = "auto" | GlyphStyle;
+
+export interface Hint {
+  button: string;
+  label: string;
+}
+
+/** Actions a page offers to the controller buttons (View, LT/RT…). */
+export interface PageActions {
+  view?: () => void;
+  pageUp?: () => void;
+  pageDown?: () => void;
+  hints?: Hint[];
+}
+
+export interface OskState {
+  value: string;
+  onCommit: (value: string) => void;
+}
 
 export interface Toast {
   id: number;
@@ -38,10 +60,16 @@ interface UiState {
   propertiesGameId: string | null;
   artworkGameId: string | null;
   toasts: Toast[];
+  osk: OskState | null;
+  controllerKind: GlyphStyle;
+  glyphOverride: GlyphOverride;
+  pageActions: PageActions;
+
   setInputMode: (mode: InputMode) => void;
   setBigPicture: (value: boolean) => void;
   toggleBigPicture: () => void;
   setActiveModal: (modal: ModalName) => void;
+  closeActiveModal: () => void;
   setSearch: (value: string) => void;
   queueDrafts: (drafts: GameInput[]) => void;
   popDraft: () => void;
@@ -52,6 +80,11 @@ interface UiState {
   closeArtwork: () => void;
   pushToast: (level: Toast["level"], message: string) => void;
   dismissToast: (id: number) => void;
+  openOsk: (value: string, onCommit: (value: string) => void) => void;
+  closeOsk: () => void;
+  setControllerKind: (kind: GlyphStyle) => void;
+  setGlyphOverride: (value: GlyphOverride) => void;
+  setPageActions: (actions: PageActions) => void;
 }
 
 let toastId = 0;
@@ -65,10 +98,22 @@ export const useUiStore = create<UiState>((set) => ({
   propertiesGameId: null,
   artworkGameId: null,
   toasts: [],
+  osk: null,
+  controllerKind: "xbox",
+  glyphOverride: "auto",
+  pageActions: {},
+
   setInputMode: (inputMode) => set({ inputMode }),
   setBigPicture: (bigPicture) => set({ bigPicture }),
   toggleBigPicture: () => set((state) => ({ bigPicture: !state.bigPicture })),
   setActiveModal: (activeModal) => set({ activeModal }),
+  closeActiveModal: () =>
+    set({
+      activeModal: null,
+      propertiesGameId: null,
+      artworkGameId: null,
+      drafts: [],
+    }),
   setSearch: (search) => set({ search }),
   queueDrafts: (drafts) =>
     set((state) => ({
@@ -93,4 +138,9 @@ export const useUiStore = create<UiState>((set) => ({
     })),
   dismissToast: (id) =>
     set((state) => ({ toasts: state.toasts.filter((toast) => toast.id !== id) })),
+  openOsk: (value, onCommit) => set({ osk: { value, onCommit } }),
+  closeOsk: () => set({ osk: null }),
+  setControllerKind: (controllerKind) => set({ controllerKind }),
+  setGlyphOverride: (glyphOverride) => set({ glyphOverride }),
+  setPageActions: (pageActions) => set({ pageActions }),
 }));

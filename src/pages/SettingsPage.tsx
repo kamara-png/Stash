@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { FocusableButton } from "../components/FocusableButton";
+import { useFocusableInput } from "../controller/useFocusableInput";
 import { api } from "../lib/api";
-import { invoke } from "../lib/invoke";
 import { useUiStore } from "../store/uiStore";
 import type { Settings } from "../types";
 
@@ -13,6 +14,7 @@ function SgdbKeySection() {
   const pushToast = useUiStore((state) => state.pushToast);
   const [key, setKey] = useState("");
   const [show, setShow] = useState(false);
+  const keyField = useFocusableInput("settings-sgdb-key", "settings", key, setKey);
 
   const { data: status } = useQuery({
     queryKey: ["sgdbKeyStatus"],
@@ -71,6 +73,7 @@ function SgdbKeySection() {
 
       <div className="flex gap-[var(--sp-2)]">
         <input
+          ref={keyField.ref}
           type={show ? "text" : "password"}
           value={key}
           onChange={(event) => setKey(event.target.value)}
@@ -149,12 +152,13 @@ function Toggle({
           <div className="text-[var(--text-sm)] text-[var(--text-muted)]">{description}</div>
         )}
       </div>
-      <button
-        type="button"
+      <FocusableButton
+        id={`setting-${label}`}
+        group="settings"
+        onSelect={() => onChange(!checked)}
         role="switch"
         aria-checked={checked}
         aria-label={label}
-        onClick={() => onChange(!checked)}
         className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
           checked ? "bg-[var(--accent)]" : "bg-[var(--surface-2)]"
         }`}
@@ -164,8 +168,37 @@ function Toggle({
             checked ? "left-[23px]" : "left-[3px]"
           }`}
         />
-      </button>
+      </FocusableButton>
     </div>
+  );
+}
+
+function SelectRow({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: Array<{ value: string; label: string }>;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="flex items-center justify-between gap-[var(--sp-6)] border-b border-[var(--border)] py-[var(--sp-3)] last:border-0">
+      <span className="text-[var(--text-base)] font-medium">{label}</span>
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] outline-none focus:border-[var(--accent)]"
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 
@@ -182,11 +215,11 @@ export function SettingsPage() {
   const queryClient = useQueryClient();
   const { data: settings } = useQuery({
     queryKey: settingsKey,
-    queryFn: () => invoke<Settings>("get_settings"),
+    queryFn: () => api.getSettings(),
   });
 
   const mutation = useMutation({
-    mutationFn: (patch: Settings) => invoke<void>("update_settings", { patch }),
+    mutationFn: (patch: Settings) => api.updateSettings(patch),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: settingsKey }),
   });
 
@@ -209,6 +242,16 @@ export function SettingsPage() {
       </Section>
 
       <Section title="Launching">
+        <SelectRow
+          label="When a game starts"
+          value={String(settings?.windowOnLaunch ?? "minimizeToTray")}
+          options={[
+            { value: "minimizeToTray", label: "Minimize to tray" },
+            { value: "minimize", label: "Minimize" },
+            { value: "doNothing", label: "Do nothing" },
+          ]}
+          onChange={(value) => update("windowOnLaunch", value)}
+        />
         <Toggle
           label="Restore Stash when a game closes"
           checked={bool("restoreOnGameClose", true)}
@@ -218,6 +261,29 @@ export function SettingsPage() {
           label="Track games launched outside Stash"
           checked={bool("trackOutsideLaunches")}
           onChange={(value) => update("trackOutsideLaunches", value)}
+        />
+      </Section>
+
+      <Section title="Controller">
+        <Toggle
+          label="Big Picture when a controller connects"
+          checked={bool("bigPictureOnController")}
+          onChange={(value) => update("bigPictureOnController", value)}
+        />
+        <Toggle
+          label="Vibration"
+          checked={bool("vibration", true)}
+          onChange={(value) => update("vibration", value)}
+        />
+        <SelectRow
+          label="Button glyphs"
+          value={String(settings?.buttonGlyphs ?? "auto")}
+          options={[
+            { value: "auto", label: "Auto" },
+            { value: "xbox", label: "Xbox" },
+            { value: "playstation", label: "PlayStation" },
+          ]}
+          onChange={(value) => update("buttonGlyphs", value)}
         />
       </Section>
 

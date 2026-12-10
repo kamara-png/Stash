@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { EmptyState } from "../components/EmptyState";
+import { FocusableButton } from "../components/FocusableButton";
 import { GameCard } from "../components/GameCard";
 import { api } from "../lib/api";
 import { artworkOf, artworkSrc } from "../lib/artwork";
@@ -70,6 +71,19 @@ export function LibraryPage() {
   const [sort, setSort] = useState<SortKey>("recent");
   const [filter, setFilter] = useState<FilterKey>("all");
   const running = useRunningSessions();
+  const setPageActions = useUiStore((state) => state.setPageActions);
+
+  // View cycles the sort order so it works with a controller alone.
+  useEffect(() => {
+    setPageActions({
+      view: () =>
+        setSort((current) => {
+          const index = sorts.findIndex((option) => option.key === current);
+          return sorts[(index + 1) % sorts.length].key;
+        }),
+    });
+    return () => setPageActions({});
+  }, [setPageActions]);
 
   const { data: games, isPending, isError, error } = useQuery({
     queryKey: ["games"],
@@ -199,10 +213,11 @@ export function LibraryPage() {
         </select>
         <div className="flex gap-[var(--sp-1)] rounded-[var(--radius-sm)] bg-[var(--surface-1)] p-[var(--sp-1)]">
           {filters.map((option) => (
-            <button
+            <FocusableButton
               key={option.key}
-              type="button"
-              onClick={() => setFilter(option.key)}
+              id={`filter-${option.key}`}
+              group="filters"
+              onSelect={() => setFilter(option.key)}
               className={`rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-1)] text-[var(--text-sm)] ${
                 filter === option.key
                   ? "bg-[var(--surface-2)] text-[var(--text)]"
@@ -210,7 +225,7 @@ export function LibraryPage() {
               }`}
             >
               {option.label}
-            </button>
+            </FocusableButton>
           ))}
         </div>
         <span className="ml-auto text-[var(--text-sm)] text-[var(--text-muted)]">

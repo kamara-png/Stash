@@ -146,6 +146,36 @@ made that is not dictated by the build prompt.
   BBCode, HTML, entities and placeholders. Feed content is never inserted as
   HTML.
 
+## M6 — Controller and Big Picture
+
+- **Focus registry**: a module-level singleton with `useSyncExternalStore`,
+  not React context, so the gamepad loop and pages share one current focus.
+  Components opt in with `useFocusable`.
+- **Spatial scoring**: primary axis distance + 2.5 × off-axis misalignment,
+  multiplied by 0.75 for candidates in the same group. Explicit overrides are
+  supported per element. The algorithm is pure and unit tested.
+- **Tab / Shift+Tab** move between groups (sections), not individual items.
+- **Menu button** opens a main menu modal containing Big Picture, Library, News
+  and Settings. This satisfies both the button table ("Menu: main menu") and
+  the Big Picture requirement ("toggle from the Menu button").
+- **Big Picture** scales tokens (`--scale` 1.25, `--card-scale` 1.4) and puts
+  the window in fullscreen; leaving it restores the window.
+- **On-screen keyboard** reuses the focus system (group `osk`): A types, B
+  deletes, Y adds a space, Menu confirms, exactly as specified. A Shift key lets
+  API keys keep their original case.
+- **Glyph detection**: Xbox unless the gamepad id matches Sony markers
+  (DualSense/DualShock/PlayStation/`Wireless Controller`/vendor 054c); ids that
+  mention Xbox or Microsoft are excluded first. The Settings override
+  (Auto/Xbox/PlayStation) wins.
+- **Rumble** uses `vibrationActuator.playEffect("dual-rumble")` when present,
+  and only on Play, respecting the vibration setting.
+- **Cursor**: hidden via CSS in controller mode; the ring is suppressed in
+  mouse mode by CSS rather than by conditional classes.
+- **Gamepad loop** stops (state reset) when the window is hidden, unfocused or
+  no pad is connected, keeping idle CPU near zero.
+- **Known gap**: the main lists, actions, modals and OSK are navigable, but not
+  every text field in Properties is wired to the on-screen keyboard yet.
+
 ## API verification (checked 2026-12-10 against live endpoints / official docs)
 
 - **SteamGridDB**: live docs are at `https://www.steamgriddb.com/api`. The

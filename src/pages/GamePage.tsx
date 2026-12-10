@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
+import { FocusableButton } from "../components/FocusableButton";
 import { NewsCard } from "../components/NewsCard";
+import { useRumble } from "../controller/ControllerNav";
 import { api } from "../lib/api";
 import { artworkOf, artworkSrc } from "../lib/artwork";
 import { useElapsed, useRunningSessions } from "../lib/events";
@@ -97,7 +99,11 @@ export function GamePage() {
     void queryClient.invalidateQueries({ queryKey: ["playtime", id] });
   };
 
-  const launch = useMutation({ mutationFn: () => api.launchGame(id) });
+  const rumble = useRumble();
+  const launch = useMutation({
+    mutationFn: () => api.launchGame(id),
+    onSuccess: () => rumble(),
+  });
   const forceQuit = useMutation({ mutationFn: () => api.forceQuit(id) });
   const favorite = useMutation({
     mutationFn: (value: boolean) => api.setFavorite(id, value),
@@ -168,40 +174,45 @@ export function GamePage() {
             >
               Playing {formatClock(elapsed)}
             </button>
-            <button
-              type="button"
-              onClick={() => forceQuit.mutate()}
+            <FocusableButton
+              id="game-force-quit"
+              group="actions"
+              onSelect={() => forceQuit.mutate()}
               className="rounded-[var(--radius-sm)] border border-[var(--danger)] px-[var(--sp-4)] py-[var(--sp-3)] text-[var(--text-sm)] text-[var(--danger)]"
             >
               Force quit
-            </button>
+            </FocusableButton>
           </>
         ) : (
-          <button
-            type="button"
-            onClick={() => launch.mutate()}
+          <FocusableButton
+            id="game-play"
+            group="actions"
+            onSelect={() => launch.mutate()}
             className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-6)] py-[var(--sp-3)] text-[var(--text-base)] font-bold text-white"
           >
             Play
-          </button>
+          </FocusableButton>
         )}
-        <button
-          type="button"
-          onClick={() => favorite.mutate(!game.favorite)}
+        <FocusableButton
+          id="game-favorite"
+          group="actions"
+          onSelect={() => favorite.mutate(!game.favorite)}
           className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-3)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
         >
           {game.favorite ? "★ Favorite" : "☆ Favorite"}
-        </button>
-        <button
-          type="button"
-          onClick={() => openArtwork(id)}
+        </FocusableButton>
+        <FocusableButton
+          id="game-artwork"
+          group="actions"
+          onSelect={() => openArtwork(id)}
           className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-3)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
         >
           Change artwork
-        </button>
-        <button
-          type="button"
-          onClick={() => {
+        </FocusableButton>
+        <FocusableButton
+          id="game-refresh"
+          group="actions"
+          onSelect={() => {
             void api
               .refreshMetadata(id)
               .then(() => pushToast("info", "Fetching artwork and metadata…"))
@@ -212,22 +223,24 @@ export function GamePage() {
           className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-3)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
         >
           Refresh metadata
-        </button>
-        <button
-          type="button"
-          onClick={() => openProperties(id)}
+        </FocusableButton>
+        <FocusableButton
+          id="game-properties"
+          group="actions"
+          onSelect={() => openProperties(id)}
           className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-3)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
         >
           Properties
-        </button>
+        </FocusableButton>
         {game.exePath && (
-          <button
-            type="button"
-            onClick={() => void api.openInstallFolder(id).catch(console.error)}
+          <FocusableButton
+            id="game-folder"
+            group="actions"
+            onSelect={() => void api.openInstallFolder(id).catch(console.error)}
             className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-3)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
           >
             Open install folder
-          </button>
+          </FocusableButton>
         )}
       </div>
 
