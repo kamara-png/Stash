@@ -1,0 +1,138 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+
+import { api } from "../lib/api";
+import { formatPlaytime } from "../lib/format";
+import { useUiStore } from "../store/uiStore";
+import type { Game } from "../types";
+
+function gradientFor(title: string) {
+  let hash = 0;
+  for (const char of title) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  const hue = Math.abs(hash) % 360;
+  return `linear-gradient(150deg, hsl(${hue} 42% 28%), var(--surface-1) 70%)`;
+}
+
+export function GameCard({
+  game,
+  isPlaying,
+  onPlay,
+}: {
+  game: Game;
+  isPlaying: boolean;
+  onPlay: () => void;
+}) {
+  const navigate = useNavigate();
+  const openProperties = useUiStore((state) => state.openProperties);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const run = async (action: () => Promise<void>) => {
+    setMenuOpen(false);
+    try {
+      await action();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
+  const actions = [
+    { label: "Play", run: () => run(async () => onPlay()) },
+    {
+      label: game.favorite ? "Remove favorite" : "Favorite",
+      run: () => run(() => api.setFavorite(game.id, !game.favorite)),
+    },
+    {
+      label: "Properties",
+      run: () => {
+        setMenuOpen(false);
+        openProperties(game.id);
+      },
+    },
+    {
+      label: "Change artwork",
+      run: () => run(async () => {}),
+    },
+    {
+      label: "Refresh metadata",
+      run: () => run(async () => {}),
+    },
+    {
+      label: "Open install folder",
+      run: () => run(() => api.openInstallFolder(game.id)),
+    },
+    {
+      label: game.hidden ? "Unhide" : "Hide",
+      run: () => run(() => api.setHidden(game.id, !game.hidden)),
+    },
+    {
+      label: "Remove",
+      run: () => {
+        setMenuOpen(false);
+        navigate(`/game/${game.id}`);
+      },
+    },
+  ];
+
+  return (
+    <div className="relative flex flex-col gap-[var(--sp-2)]" style={{ width: "var(--card-width)" }}>
+      <button
+        type="button"
+        onClick={() => navigate(`/game/${game.id}`)}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          setMenuOpen((open) => !open);
+        }}
+        className="group relative aspect-[var(--card-aspect)] overflow-hidden rounded-[var(--radius-card)] text-left"
+      >
+        <div
+          className="absolute inset-0 grid place-items-center p-[var(--sp-4)] text-center"
+          style={{ background: gradientFor(game.title) }}
+        >
+          <span className="text-display text-[var(--text-lg)] leading-tight line-clamp-4">
+            {game.title}
+          </span>
+        </div>
+
+        {game.metadataStatus === "pending" && (
+          <div className="absolute inset-0 animate-pulse bg-[var(--surface-1)]/60" />
+        )}
+        {isPlaying && (
+          <span className="absolute left-[var(--sp-2)] top-[var(--sp-2)] rounded-[var(--radius-pill)] bg-[var(--accent)] px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-xs)] font-bold text-white">
+            Playing
+          </span>
+        )}
+        <span className="absolute bottom-[var(--sp-2)] right-[var(--sp-2)] rounded-[var(--radius-sm)] bg-black/70 px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-xs)] text-white opacity-0 transition-opacity group-hover:opacity-100">
+          {game.totalPlaytimeSecs > 0 ? formatPlaytime(game.totalPlaytimeSecs) : "Not played"}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => navigate(`/game/${game.id}`)}
+        className="truncate text-left text-[var(--text-sm)] text-[var(--text-muted)] hover:text-[var(--text)]"
+      >
+        {game.title}
+      </button>
+
+      {error && <p className="text-[var(--text-xs)] text-[var(--danger)]">{error}</p>}
+
+      {menuOpen && (
+        <div className="absolute left-0 top-0 z-30 w-52 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--surface-2)] p-[var(--sp-1)] shadow-[var(--shadow-lg)]">
+          {actions.map((action) => (
+            <button
+              key={action.label}
+              type="button"
+              onClick={action.run}
+              className={`block w-full rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-left text-[var(--text-sm)] hover:bg-[var(--surface-hover)] ${
+                action.label === "Remove" ? "text-[var(--danger)]" : ""
+              }`}
+            >
+              {action.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

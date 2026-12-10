@@ -1,7 +1,7 @@
 //! Rust structs mirrored by `src/types` on the frontend. serde's camelCase
 //! rename keeps the wire format identical on both sides.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -26,6 +26,48 @@ pub struct Game {
     pub total_playtime_secs: i64,
     pub metadata_status: String,
     pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GameInput {
+    pub title: String,
+    pub launch_type: String,
+    pub exe_path: Option<String>,
+    pub launch_url: Option<String>,
+    pub working_dir: Option<String>,
+    pub launch_args: Option<String>,
+    pub track_process: Option<String>,
+    pub run_as_admin: bool,
+    pub steam_app_id: Option<i64>,
+    pub sgdb_game_id: Option<i64>,
+    pub news_source: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GamePatch {
+    pub title: Option<String>,
+    pub exe_path: Option<String>,
+    pub launch_url: Option<String>,
+    pub working_dir: Option<String>,
+    pub launch_args: Option<String>,
+    pub track_process: Option<String>,
+    pub run_as_admin: Option<bool>,
+    pub steam_app_id: Option<i64>,
+    pub sgdb_game_id: Option<i64>,
+    pub news_source: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShortcutInfo {
+    pub title: String,
+    pub launch_type: String,
+    pub exe_path: Option<String>,
+    pub launch_url: Option<String>,
+    pub launch_args: Option<String>,
+    pub working_dir: Option<String>,
 }
 
 impl Game {

@@ -38,6 +38,36 @@ made that is not dictated by the build prompt.
   Parallel registry downloads fail DNS resolution on this machine; serial
   downloads work. This is machine-specific but harmless elsewhere.
 
+## M2 — Add and launch
+
+- **Cargo deps pinned**: exact `=x.y.z` versions in `Cargo.toml` from the
+  resolved `Cargo.lock` (tauri 2.13.0, rusqlite 0.32.1, lnk 0.6.4, windows
+  0.62.2, etc.).
+- **Argument splitting**: implemented locally in `services/args.rs` instead of
+  adding `shell-words`, because no extra library is allowed without a decision.
+  Handles quotes, `\"` escapes and trailing backslashes.
+- **Admin launch**: uses `windows::Win32::UI::Shell::ShellExecuteW` with the
+  `runas` verb (the feature is `Win32_UI_Shell`, not `Win32_System_Shell`).
+  Error 740 from a normal spawn also falls back to this path.
+- **Shortcut resolving**: `lnk` 0.6.4 with `encoding::WINDOWS_1252` for legacy
+  non-Unicode shortcuts; target from `link_target()` with `relative_path()` as
+  fallback, args/working dir from `StringData`. `.url` files are parsed as
+  `URL=`/`Name=` lines.
+- **Title suggestion**: ProductName from the executable's version resource is
+  preferred when plausible, otherwise walk up past generic folders. Dotted
+  version numbers (`v1.2.3`) are stripped before word splitting.
+- **Open install folder**: uses `tauri_plugin_opener::reveal_item_in_dir`, not a
+  shell command.
+- **GamePatch fields**: `Option` fields mean "leave unchanged"; there is no way
+  to explicitly clear a field to null in M2.
+- **Drag & drop**: `WebviewWindow.onDragDropEvent` needs no extra capability —
+  `core:default` already grants the underlying event permissions. Adding
+  `core:window:allow-on-drag-drop-event` breaks the build (no such permission).
+- **Multiple files**: each dropped/picked file is queued as a draft and the Add
+  Game modal is shown once per draft, with an "Add and continue" counter.
+- **Change artwork / Refresh metadata / Detect process**: intentionally
+  no-ops in M2; they arrive with M3 and M4.
+
 ## API verification (checked 2026-12-10 against live endpoints / official docs)
 
 - **SteamGridDB**: live docs are at `https://www.steamgriddb.com/api`. The

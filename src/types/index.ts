@@ -22,6 +22,40 @@ export interface Game {
   updatedAt: number;
 }
 
+export interface GameInput {
+  title: string;
+  launchType: "exe" | "url";
+  exePath: string | null;
+  launchUrl: string | null;
+  workingDir: string | null;
+  launchArgs: string | null;
+  trackProcess: string | null;
+  runAsAdmin: boolean;
+  steamAppId: number | null;
+  sgdbGameId: number | null;
+  newsSource: "steam" | "web" | "off";
+}
+
+export interface GamePatch {
+  title?: string;
+  exePath?: string;
+  launchUrl?: string;
+  workingDir?: string;
+  launchArgs?: string;
+  trackProcess?: string;
+  runAsAdmin?: boolean;
+  steamAppId?: number;
+  sgdbGameId?: number;
+  newsSource?: "steam" | "web" | "off";
+}
+
+export interface ShortcutInfo extends GameInput {}
+
+export interface LaunchResult {
+  sessionId: number;
+  pid: number | null;
+}
+
 export interface AppErrorPayload {
   code: string;
   message: string;

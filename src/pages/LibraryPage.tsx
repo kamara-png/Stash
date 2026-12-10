@@ -1,32 +1,127 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 
 import { EmptyState } from "../components/EmptyState";
-import { invoke } from "../lib/invoke";
+import { GameCard } from "../components/GameCard";
+import { api } from "../lib/api";
+import { useRunningGames } from "../lib/events";
+import { formatPlaytime } from "../lib/format";
+import { useUiStore } from "../store/uiStore";
 import type { Game } from "../types";
 
-function PlaceholderCard({ game }: { game: Game }) {
+type SortKey = "recent" | "az" | "played" | "added";
+type FilterKey = "all" | "favorites" | "unplayed" | "hidden";
+
+const sorts: Array<{ key: SortKey; label: string }> = [
+  { key: "recent", label: "Recently played" },
+  { key: "az", label: "A to Z" },
+  { key: "played", label: "Most played" },
+  { key: "added", label: "Recently added" },
+];
+
+const filters: Array<{ key: FilterKey; label: string }> = [
+  { key: "all", label: "All" },
+  { key: "favorites", label: "Favorites" },
+  { key: "unplayed", label: "Not played yet" },
+  { key: "hidden", label: "Hidden" },
+];
+
+function ContinuePlaying({ game, onPlay }: { game: Game; onPlay: () => void }) {
   return (
-    <div className="flex flex-col gap-[var(--sp-2)]" style={{ width: "var(--card-width)" }}>
+    <section className="mb-[var(--sp-6)] overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-1)]">
       <div
-        className="grid aspect-[var(--card-aspect)] place-items-center overflow-hidden rounded-[var(--radius-card)] p-[var(--sp-4)] text-center"
-        style={{ background: "linear-gradient(150deg, var(--surface-2), var(--bg))" }}
+        className="flex min-h-[var(--banner-h)] items-end p-[var(--sp-6)]"
+        style={{
+          background:
+            "linear-gradient(90deg, rgba(11,11,13,0.95), rgba(11,11,13,0.15)), linear-gradient(150deg, var(--accent), var(--surface-2))",
+        }}
       >
-        <span className="text-display text-[var(--text-lg)] leading-tight line-clamp-3">
-          {game.title}
-        </span>
+        <div className="max-w-lg">
+          <span className="text-[var(--text-xs)] uppercase tracking-widest text-[var(--text-muted)]">
+            Continue playing
+          </span>
+          <h2 className="text-display mt-[var(--sp-2)] text-[var(--text-3xl)] leading-tight">
+            {game.title}
+          </h2>
+          <p className="mt-[var(--sp-2)] text-[var(--text-sm)] text-[var(--text-muted)]">
+            {formatPlaytime(game.totalPlaytimeSecs)} played
+          </p>
+          <button
+            type="button"
+            onClick={onPlay}
+            className="mt-[var(--sp-4)] rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-6)] py-[var(--sp-3)] text-[var(--text-base)] font-bold text-white"
+          >
+            Play
+          </button>
+        </div>
       </div>
-      <span className="truncate text-[var(--text-sm)] text-[var(--text-muted)]">
-        {game.title}
-      </span>
-    </div>
+    </section>
   );
 }
 
 export function LibraryPage() {
+  const queryClient = useQueryClient();
+  const search = useUiStore((state) => state.search);
+  const [sort, setSort] = useState<SortKey>("recent");
+  const [filter, setFilter] = useState<FilterKey>("all");
+  const running = useRunningGames();
+
   const { data: games, isPending, isError, error } = useQuery({
     queryKey: ["games"],
-    queryFn: () => invoke<Game[]>("list_games"),
+    queryFn: api.listGames,
   });
+
+  const launch = useMutation({
+    mutationFn: (id: string) => api.launchGame(id),
+    onError: (cause) => console.error(cause),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["games"] }),
+  });
+
+  const visible = useMemo(() => {
+    let list = (games ?? []).filter((game) => {
+      switch (filter) {
+        case "favorites":
+          return game.favorite;
+        case "unplayed":
+          return game.totalPlaytimeSecs === 0;
+        case "hidden":
+          return game.hidden;
+        default:
+          return !game.hidden;
+      }
+    });
+
+    const term = search.trim().toLowerCase();
+    if (term) list = list.filter((game) => game.title.toLowerCase().includes(term));
+
+    const sorted = [...list];
+    switch (sort) {
+      case "az":
+        sorted.sort((a, b) => (a.sortTitle ?? a.title).localeCompare(b.sortTitle ?? b.title));
+        break;
+      case "played":
+        sorted.sort((a, b) => b.totalPlaytimeSecs - a.totalPlaytimeSecs);
+        break;
+      case "added":
+        sorted.sort((a, b) => b.addedAt - a.addedAt);
+        break;
+      default:
+        sorted.sort((a, b) => (b.lastPlayedAt ?? 0) - (a.lastPlayedAt ?? 0));
+    }
+    return sorted;
+  }, [games, filter, search, sort]);
+
+  const continueGame = useMemo(
+    () => (games ?? []).reduce<Game | null>(
+      (best, game) =>
+        game.lastPlayedAt !== null &&
+        (best === null || game.lastPlayedAt > (best.lastPlayedAt ?? 0))
+          ? game
+          : best,
+      null,
+    ),
+    [games],
+  );
 
   if (isPending) {
     return (
@@ -57,10 +152,70 @@ export function LibraryPage() {
   }
 
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(var(--card-width),1fr))] gap-[var(--sp-5)]">
-      {games.map((game) => (
-        <PlaceholderCard key={game.id} game={game} />
-      ))}
+    <div>
+      {continueGame && (
+        <ContinuePlaying
+          game={continueGame}
+          onPlay={() => launch.mutate(continueGame.id)}
+        />
+      )}
+
+      <div className="mb-[var(--sp-5)] flex flex-wrap items-center gap-[var(--sp-3)]">
+        <select
+          aria-label="Sort games"
+          value={sort}
+          onChange={(event) => setSort(event.target.value as SortKey)}
+          className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-1)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)]"
+        >
+          {sorts.map((option) => (
+            <option key={option.key} value={option.key}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <div className="flex gap-[var(--sp-1)] rounded-[var(--radius-sm)] bg-[var(--surface-1)] p-[var(--sp-1)]">
+          {filters.map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              onClick={() => setFilter(option.key)}
+              className={`rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-1)] text-[var(--text-sm)] ${
+                filter === option.key
+                  ? "bg-[var(--surface-2)] text-[var(--text)]"
+                  : "text-[var(--text-muted)] hover:text-[var(--text)]"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        <span className="ml-auto text-[var(--text-sm)] text-[var(--text-muted)]">
+          {visible.length} {visible.length === 1 ? "game" : "games"}
+        </span>
+      </div>
+
+      {visible.length === 0 ? (
+        <p className="py-[var(--sp-10)] text-center text-[var(--text-muted)]">
+          No games match this view.
+        </p>
+      ) : (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(var(--card-width),1fr))] gap-[var(--sp-5)]">
+          {visible.map((game) => (
+            <GameCard
+              key={game.id}
+              game={game}
+              isPlaying={running.has(game.id)}
+              onPlay={() => launch.mutate(game.id)}
+            />
+          ))}
+        </div>
+      )}
+
+      {launch.isError && (
+        <p className="mt-[var(--sp-4)] text-[var(--text-sm)] text-[var(--danger)]">
+          {launch.error instanceof Error ? launch.error.message : String(launch.error)}
+        </p>
+      )}
     </div>
   );
 }

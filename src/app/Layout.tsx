@@ -1,19 +1,89 @@
+import { open } from "@tauri-apps/plugin-dialog";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { Outlet, useLocation } from "react-router-dom";
+import { useEffect } from "react";
 import type { CSSProperties } from "react";
+import { Outlet, useLocation } from "react-router-dom";
 
 import { NavTabs } from "./NavTabs";
 import { TitleBar } from "./TitleBar";
-import { useUiStore } from "../store/uiStore";
+import { AddGameModal } from "../components/AddGameModal";
+import { PropertiesModal } from "../components/PropertiesModal";
+import { api } from "../lib/api";
+import { emptyDraft, useUiStore } from "../store/uiStore";
+import type { GameInput } from "../types";
+
+async function pathToDraft(path: string): Promise<GameInput> {
+  const lower = path.toLowerCase();
+  if (lower.endsWith(".lnk") || lower.endsWith(".url")) {
+    return api.resolveShortcut(path);
+  }
+  const title = await api.suggestTitle(path).catch(() => "");
+  const name = path.split(/[\\/]/).pop() ?? path;
+  return {
+    ...emptyDraft(),
+    title: title || name,
+    exePath: path,
+    workingDir: path.replace(/\\[^\\]+$/, ""),
+    trackProcess: name,
+  };
+}
 
 export function Layout() {
   const location = useLocation();
+  const queryClient = useQueryClient();
   const search = useUiStore((state) => state.search);
   const setSearch = useUiStore((state) => state.setSearch);
+  const activeModal = useUiStore((state) => state.activeModal);
+  const drafts = useUiStore((state) => state.drafts);
+  const propertiesGameId = useUiStore((state) => state.propertiesGameId);
+  const queueDrafts = useUiStore((state) => state.queueDrafts);
+  const popDraft = useUiStore((state) => state.popDraft);
+  const clearDrafts = useUiStore((state) => state.clearDrafts);
+  const closeProperties = useUiStore((state) => state.closeProperties);
+  const setActiveModal = useUiStore((state) => state.setActiveModal);
 
-  const pageTransition: CSSProperties = {
-    height: "100%",
+  const addFiles = async (paths: string[]) => {
+    if (paths.length === 0) return;
+    const drafts = await Promise.all(paths.map(pathToDraft));
+    queueDrafts(drafts);
   };
+
+  const browse = async () => {
+    const picked = await open({
+      multiple: true,
+      filters: [{ name: "Games and shortcuts", extensions: ["exe", "lnk", "url"] }],
+    });
+    if (!picked) return;
+    await addFiles(Array.isArray(picked) ? picked : [picked]);
+  };
+
+  const addByUrl = () => {
+    queueDrafts([{ ...emptyDraft(), launchType: "url" }]);
+  };
+
+  useEffect(() => {
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    void getCurrentWindow()
+      .onDragDropEvent((event) => {
+        if (event.payload.type === "drop" && event.payload.paths.length > 0) {
+          void addFiles(event.payload.paths);
+        }
+      })
+      .then((fn) => {
+        if (disposed) fn();
+        else unlisten = fn;
+      })
+      .catch((error) => console.error("drag and drop unavailable:", error));
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, []);
+
+  const pageTransition: CSSProperties = { height: "100%" };
 
   return (
     <div className="flex h-full flex-col bg-[var(--bg)] text-[var(--text)]">
@@ -31,9 +101,15 @@ export function Layout() {
           />
           <button
             type="button"
-            disabled
-            title="Add Game — available in the next build"
-            className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-white opacity-50"
+            onClick={() => void addByUrl()}
+            className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
+          >
+            Add by URL
+          </button>
+          <button
+            type="button"
+            onClick={() => void browse()}
+            className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-white"
           >
             Add Game
           </button>
@@ -54,6 +130,26 @@ export function Layout() {
           </motion.div>
         </AnimatePresence>
       </main>
+
+      {activeModal === "addGame" && drafts.length > 0 && (
+        <AddGameModal
+          draft={drafts[0]}
+          queueLength={drafts.length}
+          onSave={async (input) => {
+            await api.addGame(input);
+            void queryClient.invalidateQueries({ queryKey: ["games"] });
+            popDraft();
+          }}
+          onCancel={() => {
+            clearDrafts();
+            setActiveModal(null);
+          }}
+        />
+      )}
+
+      {activeModal === "properties" && propertiesGameId && (
+        <PropertiesModal gameId={propertiesGameId} onClose={closeProperties} />
+      )}
     </div>
   );
 }

@@ -4,8 +4,9 @@ A fast, beautiful, controller-friendly game launcher for Windows. Stash does not
 sell, download or install games — you add games that are already on your PC, and
 Stash handles artwork, launching, playtime and news.
 
-> Status: **Milestone 1 — Foundation**. Adding and launching games, playtime,
-> artwork and news arrive in later milestones.
+> Status: **Milestone 2 — Add and launch**. Games can be added from `.exe`,
+> `.lnk`, `.url` and launcher URLs, edited, removed and launched. Artwork,
+> playtime tracking, news and controller support arrive in later milestones.
 
 ## Prerequisites
 

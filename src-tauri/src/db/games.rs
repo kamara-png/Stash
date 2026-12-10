@@ -1,7 +1,18 @@
-use rusqlite::Connection;
+use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::error::AppResult;
-use crate::models::Game;
+use rusqlite::{Connection, OptionalExtension};
+use uuid::Uuid;
+
+use crate::error::{AppError, AppResult};
+use crate::models::{Game, GameInput, GamePatch};
+use crate::services::title::clean_title;
+
+pub fn now_secs() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs() as i64
+}
 
 pub fn list(conn: &Connection) -> AppResult<Vec<Game>> {
     let sql = format!(
@@ -15,4 +26,247 @@ pub fn list(conn: &Connection) -> AppResult<Vec<Game>> {
         games.push(row?);
     }
     Ok(games)
+}
+
+pub fn get(conn: &Connection, id: &str) -> AppResult<Game> {
+    let sql = format!("SELECT {} FROM games WHERE id = ?1", Game::COLUMNS);
+    conn.query_row(&sql, [id], Game::from_row)
+        .map_err(|_| AppError::not_found("Game not found"))
+}
+
+/// Recheck a target before saving so the same executable cannot be added twice.
+pub fn target_exists(conn: &Connection, input: &GameInput) -> AppResult<bool> {
+    if let Some(path) = input.exe_path.as_deref() {
+        let found: Option<i64> = conn
+            .query_row(
+                "SELECT 1 FROM games WHERE lower(exe_path) = lower(?1) LIMIT 1",
+                [path],
+                |row| row.get(0),
+            )
+            .optional()?;
+        return Ok(found.is_some());
+    }
+    if let Some(url) = input.launch_url.as_deref() {
+        let found: Option<i64> = conn
+            .query_row(
+                "SELECT 1 FROM games WHERE lower(launch_url) = lower(?1) LIMIT 1",
+                [url],
+                |row| row.get(0),
+            )
+            .optional()?;
+        return Ok(found.is_some());
+    }
+    Ok(false)
+}
+
+pub fn insert(conn: &mut Connection, input: &GameInput) -> AppResult<Game> {
+    if input.title.trim().is_empty() {
+        return Err(AppError::invalid("A title is required"));
+    }
+    if input.launch_type != "exe" && input.launch_type != "url" {
+        return Err(AppError::invalid("Unsupported launch type"));
+    }
+    if input.launch_type == "exe" && input.exe_path.as_deref().is_none_or(str::is_empty) {
+        return Err(AppError::invalid("An executable path is required"));
+    }
+    if input.launch_type == "url" && input.launch_url.as_deref().is_none_or(str::is_empty) {
+        return Err(AppError::invalid("A launch URL is required"));
+    }
+    if target_exists(conn, input)? {
+        return Err(AppError::conflict(
+            "This game is already in your library",
+        ));
+    }
+
+    let now = now_secs();
+    let id = Uuid::new_v4().to_string();
+    let sort_title = clean_title(&input.title).to_lowercase();
+    let launch_type = input.launch_type.clone();
+    let exe_path = input.exe_path.clone();
+    let launch_url = input.launch_url.clone();
+    let working_dir = input.working_dir.clone().or_else(|| {
+        exe_path
+            .as_deref()
+            .and_then(|path| std::path::Path::new(path).parent())
+            .map(|parent| parent.to_string_lossy().into_owned())
+    });
+    let track_process = input.track_process.clone().or_else(|| {
+        exe_path
+            .as_deref()
+            .and_then(|path| std::path::Path::new(path).file_name())
+            .map(|name| name.to_string_lossy().into_owned())
+    });
+    let news_source = input.news_source.clone().unwrap_or_else(|| "steam".to_string());
+
+    conn.execute(
+        "INSERT INTO games (
+            id, title, sort_title, launch_type, exe_path, launch_url, working_dir,
+            launch_args, track_process, run_as_admin, steam_app_id, sgdb_game_id,
+            news_source, favorite, hidden, added_at, last_played_at,
+            total_playtime_secs, metadata_status, updated_at
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 0, 0,
+                 ?14, NULL, 0, 'pending', ?15)",
+        rusqlite::params![
+            id,
+            input.title.trim(),
+            sort_title,
+            launch_type,
+            exe_path,
+            launch_url,
+            working_dir,
+            input.launch_args,
+            track_process,
+            i64::from(input.run_as_admin),
+            input.steam_app_id,
+            input.sgdb_game_id,
+            news_source,
+            now,
+            now,
+        ],
+    )?;
+
+    get(conn, &id)
+}
+
+pub fn update(conn: &mut Connection, id: &str, patch: &GamePatch) -> AppResult<Game> {
+    let existing = get(conn, id)?;
+    let title = patch.title.as_deref().unwrap_or(&existing.title);
+    if title.trim().is_empty() {
+        return Err(AppError::invalid("A title is required"));
+    }
+
+    let launch_type = existing.launch_type.clone();
+    let exe_path = patch.exe_path.clone().or(existing.exe_path);
+    let launch_url = patch.launch_url.clone().or(existing.launch_url);
+    if launch_type == "exe" && exe_path.as_deref().is_none_or(str::is_empty) {
+        return Err(AppError::invalid("An executable path is required"));
+    }
+    if launch_type == "url" && launch_url.as_deref().is_none_or(str::is_empty) {
+        return Err(AppError::invalid("A launch URL is required"));
+    }
+
+    conn.execute(
+        "UPDATE games SET
+            title = ?2, sort_title = ?3, exe_path = ?4, launch_url = ?5,
+            working_dir = ?6, launch_args = ?7, track_process = ?8,
+            run_as_admin = ?9, steam_app_id = ?10, sgdb_game_id = ?11,
+            news_source = ?12, updated_at = ?13
+         WHERE id = ?1",
+        rusqlite::params![
+            id,
+            title.trim(),
+            clean_title(title).to_lowercase(),
+            exe_path,
+            launch_url,
+            patch.working_dir.clone().or(existing.working_dir),
+            patch.launch_args.clone().or(existing.launch_args),
+            patch
+                .track_process
+                .clone()
+                .or(existing.track_process),
+            patch
+                .run_as_admin
+                .map(i64::from)
+                .unwrap_or(i64::from(existing.run_as_admin)),
+            patch.steam_app_id.or(existing.steam_app_id),
+            patch.sgdb_game_id.or(existing.sgdb_game_id),
+            patch.news_source.clone().or(Some(existing.news_source)),
+            now_secs(),
+        ],
+    )?;
+
+    get(conn, id)
+}
+
+pub fn remove(conn: &Connection, id: &str) -> AppResult<()> {
+    let changed = conn.execute("DELETE FROM games WHERE id = ?1", [id])?;
+    if changed == 0 {
+        return Err(AppError::not_found("Game not found"));
+    }
+    Ok(())
+}
+
+pub fn set_bool(conn: &Connection, id: &str, field: &str, value: bool) -> AppResult<()> {
+    let column = match field {
+        "favorite" => "favorite",
+        "hidden" => "hidden",
+        _ => return Err(AppError::invalid("Unknown game flag")),
+    };
+    let sql = format!("UPDATE games SET {column} = ?2, updated_at = ?3 WHERE id = ?1");
+    let changed = conn.execute(&sql, rusqlite::params![id, i64::from(value), now_secs()])?;
+    if changed == 0 {
+        return Err(AppError::not_found("Game not found"));
+    }
+    Ok(())
+}
+
+pub fn create_session(
+    conn: &Connection,
+    game_id: &str,
+    started_at: i64,
+    launched_by: &str,
+) -> AppResult<i64> {
+    conn.execute(
+        "INSERT INTO play_sessions (game_id, started_at, last_heartbeat_at, launched_by)
+         VALUES (?1, ?2, ?2, ?3)",
+        rusqlite::params![game_id, started_at, launched_by],
+    )?;
+    Ok(conn.last_insert_rowid())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::migrations;
+
+    fn test_db() -> Connection {
+        let mut conn = Connection::open_in_memory().expect("in-memory database must open");
+        migrations::run(&mut conn).expect("migrations must run");
+        conn
+    }
+
+    fn sample_input() -> GameInput {
+        GameInput {
+            title: "Hades".into(),
+            launch_type: "exe".into(),
+            exe_path: Some(r"C:\Games\Hades\Hades.exe".into()),
+            launch_url: None,
+            working_dir: None,
+            launch_args: None,
+            track_process: None,
+            run_as_admin: false,
+            steam_app_id: None,
+            sgdb_game_id: None,
+            news_source: None,
+        }
+    }
+
+    #[test]
+    fn adding_a_game_fills_defaults_and_blocks_duplicates() {
+        let mut conn = test_db();
+        let game = insert(&mut conn, &sample_input()).expect("game must be added");
+        assert_eq!(game.sort_title.as_deref(), Some("hades"));
+        assert_eq!(game.track_process.as_deref(), Some("Hades.exe"));
+        assert_eq!(game.working_dir.as_deref(), Some(r"C:\Games\Hades"));
+        assert_eq!(game.metadata_status, "pending");
+
+        let error = insert(&mut conn, &sample_input()).expect_err("duplicate must fail");
+        assert_eq!(error.code(), "CONFLICT");
+    }
+
+    #[test]
+    fn updates_and_removes_games() {
+        let mut conn = test_db();
+        let game = insert(&mut conn, &sample_input()).expect("game must be added");
+        let patch = GamePatch {
+            title: Some("Hades II".into()),
+            ..Default::default()
+        };
+        let updated = update(&mut conn, &game.id, &patch).expect("update must succeed");
+        assert_eq!(updated.title, "Hades II");
+        assert_eq!(updated.sort_title.as_deref(), Some("hades ii"));
+
+        remove(&conn, &game.id).expect("remove must succeed");
+        assert!(list(&conn).expect("list must work").is_empty());
+    }
 }

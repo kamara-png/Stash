@@ -3,6 +3,7 @@ pub mod db;
 pub mod error;
 pub mod logging;
 pub mod models;
+pub mod services;
 
 use std::fs;
 use std::sync::Mutex;
@@ -46,6 +47,16 @@ pub fn run() -> AppResult<()> {
         })
         .invoke_handler(tauri::generate_handler![
             commands::games::list_games,
+            commands::games::get_game,
+            commands::games::add_game,
+            commands::games::update_game,
+            commands::games::remove_game,
+            commands::games::set_favorite,
+            commands::games::set_hidden,
+            commands::games::resolve_shortcut,
+            commands::games::suggest_title,
+            commands::games::open_install_folder,
+            commands::launch::launch_game,
             commands::settings::get_settings,
             commands::settings::update_settings,
             commands::settings::get_app_version,
