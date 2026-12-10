@@ -9,8 +9,11 @@ import { Outlet, useLocation } from "react-router-dom";
 import { NavTabs } from "./NavTabs";
 import { TitleBar } from "./TitleBar";
 import { AddGameModal } from "../components/AddGameModal";
+import { ArtworkModal } from "../components/ArtworkModal";
 import { PropertiesModal } from "../components/PropertiesModal";
+import { ToastHost } from "../components/ToastHost";
 import { api } from "../lib/api";
+import { useAppEvents } from "../lib/events";
 import { emptyDraft, useUiStore } from "../store/uiStore";
 import type { GameInput } from "../types";
 
@@ -38,11 +41,15 @@ export function Layout() {
   const activeModal = useUiStore((state) => state.activeModal);
   const drafts = useUiStore((state) => state.drafts);
   const propertiesGameId = useUiStore((state) => state.propertiesGameId);
+  const artworkGameId = useUiStore((state) => state.artworkGameId);
   const queueDrafts = useUiStore((state) => state.queueDrafts);
   const popDraft = useUiStore((state) => state.popDraft);
   const clearDrafts = useUiStore((state) => state.clearDrafts);
   const closeProperties = useUiStore((state) => state.closeProperties);
+  const closeArtwork = useUiStore((state) => state.closeArtwork);
   const setActiveModal = useUiStore((state) => state.setActiveModal);
+
+  useAppEvents();
 
   const addFiles = async (paths: string[]) => {
     if (paths.length === 0) return;
@@ -136,8 +143,10 @@ export function Layout() {
           draft={drafts[0]}
           queueLength={drafts.length}
           onSave={async (input) => {
-            await api.addGame(input);
+            const game = await api.addGame(input);
             void queryClient.invalidateQueries({ queryKey: ["games"] });
+            // Fetch artwork in the background; the card updates via events.
+            void api.refreshMetadata(game.id).catch(() => undefined);
             popDraft();
           }}
           onCancel={() => {
@@ -150,6 +159,12 @@ export function Layout() {
       {activeModal === "properties" && propertiesGameId && (
         <PropertiesModal gameId={propertiesGameId} onClose={closeProperties} />
       )}
+
+      {activeModal === "artwork" && artworkGameId && (
+        <ArtworkModal gameId={artworkGameId} onClose={closeArtwork} />
+      )}
+
+      <ToastHost />
     </div>
   );
 }

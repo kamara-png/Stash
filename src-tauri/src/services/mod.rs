@@ -1,6 +1,10 @@
 pub mod args;
 pub mod launcher;
+pub mod metadata_queue;
 pub mod process;
 pub mod process_watch;
+pub mod secrets;
 pub mod shortcut;
+pub mod steam;
+pub mod steamgriddb;
 pub mod title;

@@ -1,12 +1,16 @@
 import { invoke } from "./invoke";
 import type {
+  ArtworkOptions,
+  ArtworkSource,
   Game,
   GameInput,
   GamePatch,
+  KeyStatus,
   LaunchResult,
   PlaytimeStats,
   ProcessInfo,
   Settings,
+  SgdbGame,
   ShortcutInfo,
 } from "../types";
 
@@ -33,6 +37,19 @@ export const api = {
   listProcesses: () => invoke<ProcessInfo[]>("list_processes"),
   getPlaytimeStats: (id: string) =>
     invoke<PlaytimeStats>("get_playtime_stats", { id }),
+
+  sgdbSearch: (query: string) => invoke<SgdbGame[]>("sgdb_search", { query }),
+  refreshMetadata: (id: string) => invoke<void>("refresh_metadata", { id }),
+  fixMissingArtwork: () => invoke<number>("fix_missing_artwork"),
+  listArtworkOptions: (id: string, kind: string, page: number) =>
+    invoke<ArtworkOptions>("list_artwork_options", { id, kind, page }),
+  setArtwork: (id: string, kind: string, source: ArtworkSource) =>
+    invoke<void>("set_artwork", { id, kind, source }),
+  resetArtwork: (id: string, kind: string) =>
+    invoke<void>("reset_artwork", { id, kind }),
+  setSgdbKey: (key: string) => invoke<string>("set_sgdb_key", { key }),
+  testSgdbKey: (key?: string) => invoke<boolean>("test_sgdb_key", { key }),
+  sgdbKeyStatus: () => invoke<KeyStatus>("sgdb_key_status"),
 
   getSettings: () => invoke<Settings>("get_settings"),
   updateSettings: (patch: Settings) =>

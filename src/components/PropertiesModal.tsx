@@ -163,6 +163,31 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
           </button>
         </div>
 
+        <div className="grid grid-cols-2 gap-[var(--sp-3)]">
+          <label className="block">
+            <span className="mb-[var(--sp-1)] block text-[var(--text-sm)] text-[var(--text-muted)]">Steam AppID</span>
+            <input
+              type="number"
+              value={current.steamAppId ?? ""}
+              onChange={(event) =>
+                set("steamAppId", event.target.value ? Number(event.target.value) : null)
+              }
+              className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-[var(--sp-1)] block text-[var(--text-sm)] text-[var(--text-muted)]">SteamGridDB game ID</span>
+            <input
+              type="number"
+              value={current.sgdbGameId ?? ""}
+              onChange={(event) =>
+                set("sgdbGameId", event.target.value ? Number(event.target.value) : null)
+              }
+              className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
+            />
+          </label>
+        </div>
+
         <label className="block">
           <span className="mb-[var(--sp-1)] block text-[var(--text-sm)] text-[var(--text-muted)]">News source</span>
           <select

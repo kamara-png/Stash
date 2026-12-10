@@ -26,6 +26,23 @@ pub struct Game {
     pub total_playtime_secs: i64,
     pub metadata_status: String,
     pub updated_at: i64,
+    /// Filled by the command layer from the artwork table, not a column.
+    #[serde(default)]
+    pub artwork: Vec<Artwork>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Artwork {
+    pub kind: String,
+    pub source: String,
+    pub remote_id: Option<i64>,
+    pub remote_url: Option<String>,
+    pub local_path: String,
+    pub thumb_path: Option<String>,
+    pub width: Option<i64>,
+    pub height: Option<i64>,
+    pub updated_at: i64,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -101,6 +118,7 @@ impl Game {
             total_playtime_secs: row.get(17)?,
             metadata_status: row.get(18)?,
             updated_at: row.get(19)?,
+            artwork: Vec::new(),
         })
     }
 }

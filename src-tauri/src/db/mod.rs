@@ -1,3 +1,4 @@
+pub mod artwork;
 pub mod games;
 pub mod migrations;
 pub mod playtime;
@@ -5,6 +6,7 @@ pub mod settings;
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use rusqlite::Connection;
@@ -18,6 +20,9 @@ use crate::error::AppResult;
 pub struct Db {
     pub conn: Connection,
 }
+
+/// Shared handle used by commands and background tasks.
+pub type SharedDb = Arc<Mutex<Db>>;
 
 fn open_connection(path: &Path) -> AppResult<Connection> {
     let mut conn = Connection::open(path)?;

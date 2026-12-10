@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { api } from "../lib/api";
+import { artworkOf, artworkSrc } from "../lib/artwork";
 import { useElapsed, useRunningSessions } from "../lib/events";
 import { formatClock, formatPlaytime, relativeTime } from "../lib/format";
 import { useUiStore } from "../store/uiStore";
@@ -60,6 +61,8 @@ export function GamePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const openProperties = useUiStore((state) => state.openProperties);
+  const openArtwork = useUiStore((state) => state.openArtwork);
+  const pushToast = useUiStore((state) => state.pushToast);
   const running = useRunningSessions();
   const startedAt = running[id] ?? null;
   const elapsed = useElapsed(startedAt);
@@ -110,23 +113,35 @@ export function GamePage() {
   };
 
   const isPlaying = startedAt !== null;
+  const heroSrc = artworkSrc(artworkOf(game, "hero"));
+  const logoSrc = artworkSrc(artworkOf(game, "logo"));
 
   return (
     <div className="flex flex-col gap-[var(--sp-6)]">
       <section
         className="relative flex min-h-[var(--banner-h)] items-end overflow-hidden rounded-[var(--radius-card)] p-[var(--sp-6)]"
         style={{
-          background:
-            "linear-gradient(0deg, var(--bg) 2%, rgba(11,11,13,0.4) 60%), linear-gradient(120deg, var(--accent), var(--surface-2))",
+          background: heroSrc
+            ? `linear-gradient(0deg, var(--bg) 2%, rgba(11,11,13,0.45) 55%, rgba(11,11,13,0.1)), linear-gradient(90deg, rgba(11,11,13,0.9), transparent 60%), url("${heroSrc}") center / cover no-repeat`
+            : "linear-gradient(0deg, var(--bg) 2%, rgba(11,11,13,0.4) 60%), linear-gradient(120deg, var(--accent), var(--surface-2))",
         }}
       >
         <div className="max-w-[60%]">
           <span className="text-[var(--text-xs)] uppercase tracking-widest text-[var(--text-muted)]">
             {game.launchType === "url" ? "Launcher game" : "Installed game"}
           </span>
-          <h1 className="text-display mt-[var(--sp-2)] break-words text-[var(--text-3xl)] leading-tight">
-            {game.title}
-          </h1>
+          {logoSrc ? (
+            <img
+              src={logoSrc}
+              alt={game.title}
+              className="mt-[var(--sp-2)] object-contain drop-shadow-lg"
+              style={{ maxWidth: "min(var(--logo-max-width), 420px)", maxHeight: "12rem" }}
+            />
+          ) : (
+            <h1 className="text-display mt-[var(--sp-2)] break-words text-[var(--text-3xl)] leading-tight">
+              {game.title}
+            </h1>
+          )}
         </div>
       </section>
 
@@ -163,6 +178,27 @@ export function GamePage() {
           className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-3)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
         >
           {game.favorite ? "★ Favorite" : "☆ Favorite"}
+        </button>
+        <button
+          type="button"
+          onClick={() => openArtwork(id)}
+          className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-3)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
+        >
+          Change artwork
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            void api
+              .refreshMetadata(id)
+              .then(() => pushToast("info", "Fetching artwork and metadata…"))
+              .catch((cause: unknown) =>
+                pushToast("error", cause instanceof Error ? cause.message : String(cause)),
+              );
+          }}
+          className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-3)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
+        >
+          Refresh metadata
         </button>
         <button
           type="button"

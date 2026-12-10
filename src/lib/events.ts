@@ -1,5 +1,65 @@
 import { listen } from "@tauri-apps/api/event";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+
+import { useUiStore } from "../store/uiStore";
+
+interface GameEvent {
+  gameId: string;
+}
+
+interface ToastEvent {
+  level: "info" | "success" | "error";
+  message: string;
+}
+
+/** Subscribe to Rust events once and keep TanStack Query caches fresh. */
+export function useAppEvents(): void {
+  const queryClient = useQueryClient();
+  const pushToast = useUiStore((state) => state.pushToast);
+
+  useEffect(() => {
+    let disposed = false;
+    const unlisteners: Array<() => void> = [];
+    const track = (promise: Promise<() => void>) => {
+      void promise.then((unlisten) => {
+        if (disposed) unlisten();
+        else unlisteners.push(unlisten);
+      });
+    };
+
+    const invalidateGame = (event: GameEvent) => {
+      void queryClient.invalidateQueries({ queryKey: ["games"] });
+      void queryClient.invalidateQueries({ queryKey: ["game", event.gameId] });
+      void queryClient.invalidateQueries({
+        queryKey: ["playtime", event.gameId],
+      });
+    };
+
+    track(listen<GameEvent>("game-updated", (event) => invalidateGame(event.payload)));
+    track(
+      listen<GameEvent & { status: string }>("metadata-progress", (event) =>
+        invalidateGame(event.payload),
+      ),
+    );
+    track(
+      listen<GameEvent>("news-updated", (event) => {
+        void queryClient.invalidateQueries({ queryKey: ["news"] });
+        invalidateGame(event.payload);
+      }),
+    );
+    track(
+      listen<ToastEvent>("toast", (event) =>
+        pushToast(event.payload.level, event.payload.message),
+      ),
+    );
+
+    return () => {
+      disposed = true;
+      unlisteners.forEach((unlisten) => unlisten());
+    };
+  }, [pushToast, queryClient]);
+}
 
 /**
  * Games Stash currently considers running, mapped to their session start

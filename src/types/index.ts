@@ -20,6 +20,55 @@ export interface Game {
   totalPlaytimeSecs: number;
   metadataStatus: "pending" | "done" | "not_found" | "error";
   updatedAt: number;
+  artwork: Artwork[];
+}
+
+export type ArtworkKind = "grid" | "hero" | "logo" | "icon";
+
+export interface Artwork {
+  kind: ArtworkKind;
+  source: "sgdb" | "local";
+  remoteId: number | null;
+  remoteUrl: string | null;
+  localPath: string;
+  thumbPath: string | null;
+  width: number | null;
+  height: number | null;
+  updatedAt: number;
+}
+
+export interface SgdbGame {
+  id: number;
+  name: string;
+  releaseDate: number | null;
+  year: number | null;
+  thumb: string | null;
+}
+
+export interface ArtworkOption {
+  id: number;
+  thumb: string;
+  url: string;
+  width: number;
+  height: number;
+  style: string | null;
+  score: number;
+  mime: string | null;
+}
+
+export interface ArtworkOptions {
+  items: ArtworkOption[];
+  hasMore: boolean;
+  sgdbGameId: number;
+}
+
+export type ArtworkSource =
+  | { type: "sgdb"; remoteId: number; remoteUrl: string }
+  | { type: "local"; path: string };
+
+export interface KeyStatus {
+  hasKey: boolean;
+  source: "keyring" | "settings" | null;
 }
 
 export interface GameInput {

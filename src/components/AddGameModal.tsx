@@ -1,10 +1,12 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 
 import { Modal } from "./Modal";
 import { api } from "../lib/api";
-import type { GameInput } from "../types";
+import { useDebounced } from "../lib/useDebounced";
+import type { GameInput, SgdbGame } from "../types";
 
 function Field({
   label,
@@ -32,6 +34,52 @@ function Field({
   );
 }
 
+function MatchList({
+  matches,
+  selected,
+  onSelect,
+}: {
+  matches: SgdbGame[];
+  selected: number | null;
+  onSelect: (id: number) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-[var(--sp-1)]">
+      {matches.map((match) => (
+        <button
+          key={match.id}
+          type="button"
+          onClick={() => onSelect(match.id)}
+          className={`flex items-center gap-[var(--sp-3)] rounded-[var(--radius-sm)] border p-[var(--sp-2)] text-left transition-colors ${
+            selected === match.id
+              ? "border-[var(--accent)] bg-[var(--surface-2)]"
+              : "border-transparent hover:bg-[var(--surface-2)]"
+          }`}
+        >
+          <div className="h-14 w-10 shrink-0 overflow-hidden rounded-[4px] bg-[var(--surface-2)]">
+            {match.thumb ? (
+              <img src={match.thumb} alt="" loading="lazy" className="h-full w-full object-cover" />
+            ) : (
+              <div className="grid h-full w-full place-items-center text-[var(--text-xs)] text-[var(--text-muted)]">
+                ?
+              </div>
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[var(--text-sm)] font-medium">{match.name}</div>
+            {match.year && (
+              <div className="text-[var(--text-xs)] text-[var(--text-muted)]">{match.year}</div>
+            )}
+          </div>
+          {selected === match.id && (
+            <span className="text-[var(--text-xs)] text-[var(--accent)]">Selected</span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function AddGameModal({
   draft,
   queueLength,
@@ -50,6 +98,28 @@ export function AddGameModal({
   const set = <K extends keyof GameInput>(key: K, value: GameInput[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
 
+  const { data: keyStatus } = useQuery({
+    queryKey: ["sgdbKeyStatus"],
+    queryFn: api.sgdbKeyStatus,
+  });
+  const hasKey = keyStatus?.hasKey ?? false;
+
+  const debouncedTitle = useDebounced(form.title.trim(), 350);
+  const { data: matches, isFetching: searching } = useQuery({
+    queryKey: ["sgdbSearch", debouncedTitle],
+    queryFn: () => api.sgdbSearch(debouncedTitle),
+    enabled: hasKey && debouncedTitle.length >= 2,
+    staleTime: 60_000,
+  });
+
+  // The first match is selected by default so artwork never attaches to the
+  // wrong game unless the user explicitly picks another one.
+  useEffect(() => {
+    if (matches && matches.length > 0 && form.sgdbGameId === null) {
+      set("sgdbGameId", matches[0].id);
+    }
+  }, [matches, form.sgdbGameId]);
+
   const browse = async () => {
     setError(null);
     const picked = await open({
@@ -61,8 +131,7 @@ export function AddGameModal({
     const lower = picked.toLowerCase();
     if (lower.endsWith(".lnk") || lower.endsWith(".url")) {
       try {
-        const resolved = await api.resolveShortcut(picked);
-        setForm(resolved);
+        setForm(await api.resolveShortcut(picked));
         return;
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : String(cause));
@@ -75,8 +144,7 @@ export function AddGameModal({
       title: current.title || suggested,
       launchType: "exe",
       exePath: picked,
-      workingDir:
-        current.workingDir ?? picked.replace(/\\[^\\]+$/, ""),
+      workingDir: current.workingDir ?? picked.replace(/\\[^\\]+$/, ""),
       trackProcess: current.trackProcess ?? picked.split(/[\\/]/).pop() ?? null,
     }));
   };
@@ -85,10 +153,7 @@ export function AddGameModal({
     setBusy(true);
     setError(null);
     try {
-      await onSave({
-        ...form,
-        title: form.title.trim() || "Untitled game",
-      });
+      await onSave({ ...form, title: form.title.trim() || "Untitled game" });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -97,7 +162,10 @@ export function AddGameModal({
   };
 
   return (
-    <Modal title={form.launchType === "url" ? "Add a game by URL" : "Add a game"} onClose={onCancel}>
+    <Modal
+      title={form.launchType === "url" ? "Add a game by URL" : "Add a game"}
+      onClose={onCancel}
+    >
       <div className="flex flex-col gap-[var(--sp-4)]">
         <Field
           label="Title"
@@ -105,6 +173,49 @@ export function AddGameModal({
           onChange={(value) => set("title", value)}
           placeholder="Game title"
         />
+
+        {!hasKey ? (
+          <p className="rounded-[var(--radius-sm)] bg-[var(--surface-2)] p-[var(--sp-3)] text-[var(--text-xs)] text-[var(--text-muted)]">
+            Add a SteamGridDB key in Settings to fetch covers automatically.{" "}
+            <button
+              type="button"
+              className="text-[var(--accent)] underline underline-offset-2"
+              onClick={() =>
+                void openUrl("https://www.steamgriddb.com/profile/preferences")
+              }
+            >
+              Get a free API key
+            </button>
+          </p>
+        ) : (
+          <div>
+            <div className="mb-[var(--sp-1)] flex items-center justify-between">
+              <span className="text-[var(--text-sm)] text-[var(--text-muted)]">
+                SteamGridDB match
+              </span>
+              {searching && (
+                <span className="text-[var(--text-xs)] text-[var(--text-muted)]">
+                  Searching…
+                </span>
+              )}
+            </div>
+            {matches && matches.length > 0 ? (
+              <MatchList
+                matches={matches}
+                selected={form.sgdbGameId}
+                onSelect={(id) => set("sgdbGameId", id)}
+              />
+            ) : (
+              <p className="text-[var(--text-xs)] text-[var(--text-muted)]">
+                {debouncedTitle.length < 2
+                  ? "Type a title to search SteamGridDB."
+                  : searching
+                    ? "Searching SteamGridDB…"
+                    : "No match yet. Artwork will use the first search result."}
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="flex gap-[var(--sp-2)]">
           <button
@@ -194,18 +305,6 @@ export function AddGameModal({
             </label>
           </div>
         </details>
-
-        <p className="text-[var(--text-xs)] text-[var(--text-muted)]">
-          Artwork is fetched from SteamGridDB once you add your key in Settings.{" "}
-          <button
-            type="button"
-            className="text-[var(--accent)] underline underline-offset-2"
-            onClick={() => void openUrl("https://www.steamgriddb.com/profile/preferences")}
-          >
-            Get a free API key
-          </button>
-          .
-        </p>
 
         {error && <p className="text-[var(--text-sm)] text-[var(--danger)]">{error}</p>}
 

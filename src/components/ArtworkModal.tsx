@@ -1,0 +1,230 @@
+import { open } from "@tauri-apps/plugin-dialog";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+
+import { Modal } from "./Modal";
+import { api } from "../lib/api";
+import { artworkOf, artworkSrc } from "../lib/artwork";
+import { useDebounced } from "../lib/useDebounced";
+import type { ArtworkKind } from "../types";
+
+const tabs: Array<{ kind: ArtworkKind; label: string }> = [
+  { kind: "grid", label: "Cover" },
+  { kind: "hero", label: "Banner" },
+  { kind: "logo", label: "Logo" },
+  { kind: "icon", label: "Icon" },
+];
+
+export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const [tab, setTab] = useState<ArtworkKind>("grid");
+  const [page, setPage] = useState(0);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const { data: game } = useQuery({
+    queryKey: ["game", gameId],
+    queryFn: () => api.getGame(gameId),
+  });
+
+  const { data: options, isPending } = useQuery({
+    queryKey: ["artworkOptions", gameId, tab, page],
+    queryFn: () => api.listArtworkOptions(gameId, tab, page),
+    enabled: Boolean(game?.sgdbGameId),
+  });
+
+  const debouncedTerm = useDebounced(searchTerm.trim(), 350);
+  const { data: searchResults } = useQuery({
+    queryKey: ["sgdbSearch", debouncedTerm],
+    queryFn: () => api.sgdbSearch(debouncedTerm),
+    enabled: searchOpen && debouncedTerm.length >= 2,
+  });
+
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: ["games"] });
+    void queryClient.invalidateQueries({ queryKey: ["game", gameId] });
+    void queryClient.invalidateQueries({ queryKey: ["artworkOptions", gameId] });
+  };
+
+  const setArtwork = useMutation({
+    mutationFn: (option: { id: number; url: string }) =>
+      api.setArtwork(gameId, tab, {
+        type: "sgdb",
+        remoteId: option.id,
+        remoteUrl: option.url,
+      }),
+    onSuccess: invalidate,
+    onError: (cause) => setError(cause instanceof Error ? cause.message : String(cause)),
+  });
+
+  const useLocal = async () => {
+    setError(null);
+    const picked = await open({
+      multiple: false,
+      filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp", "ico"] }],
+    });
+    if (typeof picked !== "string") return;
+    try {
+      await api.setArtwork(gameId, tab, { type: "local", path: picked });
+      invalidate();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
+  const reset = async () => {
+    setError(null);
+    try {
+      await api.resetArtwork(gameId, tab);
+      invalidate();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
+  const pickDifferentGame = async (sgdbId: number) => {
+    setError(null);
+    try {
+      await api.updateGame(gameId, { sgdbGameId: sgdbId });
+      await api.refreshMetadata(gameId);
+      setSearchOpen(false);
+      invalidate();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
+  const current = artworkOf(game, tab);
+  const currentSrc = artworkSrc(current, true);
+
+  return (
+    <Modal title={`Artwork — ${game?.title ?? ""}`} onClose={onClose} width="min(860px, 94vw)">
+      <div className="flex flex-col gap-[var(--sp-4)]">
+        <div className="flex flex-wrap items-center gap-[var(--sp-2)]">
+          {tabs.map((item) => (
+            <button
+              key={item.kind}
+              type="button"
+              onClick={() => {
+                setTab(item.kind);
+                setPage(0);
+              }}
+              className={`rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] ${
+                tab === item.kind
+                  ? "bg-[var(--accent)] text-white"
+                  : "bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-[var(--text)]"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+          <div className="ml-auto flex gap-[var(--sp-2)]">
+            <button type="button" onClick={() => void useLocal()} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]">
+              Use local image…
+            </button>
+            <button type="button" onClick={() => void reset()} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]">
+              Reset to automatic
+            </button>
+            <button type="button" onClick={() => setSearchOpen((open) => !open)} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]">
+              Search a different game
+            </button>
+          </div>
+        </div>
+
+        {searchOpen && (
+          <div className="rounded-[var(--radius-sm)] bg-[var(--surface-2)] p-[var(--sp-3)]">
+            <input
+              autoFocus
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              placeholder="Search SteamGridDB"
+              className="mb-[var(--sp-2)] w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-1)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
+            />
+            <div className="flex flex-wrap gap-[var(--sp-2)]">
+              {(searchResults ?? []).map((result) => (
+                <button
+                  key={result.id}
+                  type="button"
+                  onClick={() => void pickDifferentGame(result.id)}
+                  className="flex items-center gap-[var(--sp-2)] rounded-[var(--radius-sm)] border border-transparent bg-[var(--surface-1)] p-[var(--sp-2)] text-left hover:border-[var(--accent)]"
+                >
+                  {result.thumb && <img src={result.thumb} alt="" className="h-12 w-8 rounded-[3px] object-cover" />}
+                  <span className="text-[var(--text-sm)]">{result.name}</span>
+                </button>
+              ))}
+              {debouncedTerm.length >= 2 && (searchResults ?? []).length === 0 && (
+                <span className="text-[var(--text-sm)] text-[var(--text-muted)]">No matches.</span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {currentSrc && (
+          <div className="flex items-center gap-[var(--sp-4)] rounded-[var(--radius-sm)] bg-[var(--surface-2)] p-[var(--sp-3)]">
+            <img src={currentSrc} alt="Current artwork" className="max-h-24 max-w-40 rounded-[var(--radius-sm)] object-contain" />
+            <div className="text-[var(--text-sm)] text-[var(--text-muted)]">
+              Current {tab} · {current?.source === "local" ? "local image" : "SteamGridDB"}
+            </div>
+          </div>
+        )}
+
+        {!game?.sgdbGameId ? (
+          <p className="py-[var(--sp-6)] text-center text-[var(--text-muted)]">
+            Search for this game on SteamGridDB first (Refresh metadata or Search a
+            different game).
+          </p>
+        ) : isPending ? (
+          <p className="py-[var(--sp-6)] text-center text-[var(--text-muted)]">Loading alternatives…</p>
+        ) : (
+          <>
+            <div className="grid max-h-[46vh] grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-[var(--sp-3)] overflow-auto">
+              {(options?.items ?? []).map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  title={`${option.width}×${option.height}${option.style ? ` · ${option.style}` : ""}`}
+                  onClick={() => setArtwork.mutate(option)}
+                  className="group overflow-hidden rounded-[var(--radius-sm)] border border-transparent bg-[var(--surface-2)] transition-colors hover:border-[var(--accent)]"
+                >
+                  <img
+                    src={option.thumb}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="aspect-[2/3] w-full object-cover transition-transform group-hover:scale-[1.02]"
+                  />
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[var(--text-xs)] text-[var(--text-muted)]">
+                Page {page + 1}
+              </span>
+              <div className="flex gap-[var(--sp-2)]">
+                <button
+                  type="button"
+                  disabled={page === 0}
+                  onClick={() => setPage((current) => Math.max(0, current - 1))}
+                  className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-1)] text-[var(--text-sm)] disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={!options?.hasMore}
+                  onClick={() => setPage((current) => current + 1)}
+                  className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-1)] text-[var(--text-sm)] disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+
+        {error && <p className="text-[var(--text-sm)] text-[var(--danger)]">{error}</p>}
+      </div>
+    </Modal>
+  );
+}

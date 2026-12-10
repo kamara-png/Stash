@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { api } from "../lib/api";
+import { artworkOf, artworkSrc } from "../lib/artwork";
 import { useElapsed } from "../lib/events";
 import { formatClock, formatPlaytime } from "../lib/format";
 import { useUiStore } from "../store/uiStore";
@@ -27,15 +28,20 @@ export function GameCard({
   const elapsed = useElapsed(startedAt);
   const navigate = useNavigate();
   const openProperties = useUiStore((state) => state.openProperties);
+  const openArtwork = useUiStore((state) => state.openArtwork);
+  const pushToast = useUiStore((state) => state.pushToast);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [imageFailed, setImageFailed] = useState(false);
 
-  const run = async (action: () => Promise<void>) => {
+  const grid = artworkOf(game, "grid");
+  const gridSrc = imageFailed ? null : artworkSrc(grid, true);
+
+  const run = async (action: () => Promise<unknown>) => {
     setMenuOpen(false);
     try {
       await action();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      pushToast("error", cause instanceof Error ? cause.message : String(cause));
     }
   };
 
@@ -54,11 +60,18 @@ export function GameCard({
     },
     {
       label: "Change artwork",
-      run: () => run(async () => {}),
+      run: () => {
+        setMenuOpen(false);
+        openArtwork(game.id);
+      },
     },
     {
       label: "Refresh metadata",
-      run: () => run(async () => {}),
+      run: () =>
+        run(async () => {
+          await api.refreshMetadata(game.id);
+          pushToast("info", "Fetching artwork…");
+        }),
     },
     {
       label: "Open install folder",
@@ -97,6 +110,17 @@ export function GameCard({
           </span>
         </div>
 
+        {gridSrc && (
+          <img
+            src={gridSrc}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={() => setImageFailed(true)}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        )}
+
         {game.metadataStatus === "pending" && (
           <div className="absolute inset-0 animate-pulse bg-[var(--surface-1)]/60" />
         )}
@@ -117,8 +141,6 @@ export function GameCard({
       >
         {game.title}
       </button>
-
-      {error && <p className="text-[var(--text-xs)] text-[var(--danger)]">{error}</p>}
 
       {menuOpen && (
         <div className="absolute left-0 top-0 z-30 w-52 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--surface-2)] p-[var(--sp-1)] shadow-[var(--shadow-lg)]">

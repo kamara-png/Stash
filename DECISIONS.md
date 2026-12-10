@@ -94,6 +94,36 @@ made that is not dictated by the build prompt.
   runs only while a session is active (or the 15-second outside-launch scan
   when that setting is on).
 
+## M4 — Artwork
+
+- **Artwork travels with the game**: `Game.artwork` is filled by one extra
+  query in `list_games`/`get_game` instead of a separate `get_artwork` command,
+  which keeps the command list close to the spec and the UI to one round trip.
+- **Key storage**: `keyring` 4 with the `v1` feature (Windows Credential
+  Manager). If the credential store fails, the key goes into the settings table
+  under `sgdbApiKeyFallback`; `sgdb_key_status` reports which source is used
+  without ever returning the key itself. The key is never logged, exported or
+  sent anywhere except steamgriddb.com.
+- **rustls provider**: reqwest is built with `rustls-no-provider` and the ring
+  provider is installed at startup. aws-lc-rs (the rustls default) needs CMake
+  and NASM on Windows; ring builds with the MSVC toolchain alone. This keeps
+  the "reqwest with rustls" requirement.
+- **set_artwork source**: `{ type: "sgdb", remoteId, remoteUrl }` or
+  `{ type: "local", path }`. SGDB URLs are validated against `*.steamgriddb.com`
+  before download so the frontend can never make Stash fetch an arbitrary URL.
+- **Paging**: the SGDB API returns 50 images per page while the picker shows 24;
+  a requested offset is mapped onto the API page and sliced inside it, so no
+  item is skipped or repeated.
+- **Thumbnails**: the 300x450 grid thumbnail is saved as PNG
+  (`grid_thumb.png`); original artwork bytes are stored unchanged.
+- **Queue**: a semaphore (3 permits) plus an in-flight set keyed by game id.
+  Network failures leave `metadata_status = 'pending'` so the game is retried;
+  non-network failures mark it `error`.
+- **Add Game live search**: the first SGDB match is selected by default, and up
+  to 5 matches get cover thumbnails fetched in parallel.
+- **Steam AppID**: only an exact name match after normalisation is accepted;
+  otherwise it stays null as specified.
+
 ## API verification (checked 2026-12-10 against live endpoints / official docs)
 
 - **SteamGridDB**: live docs are at `https://www.steamgriddb.com/api`. The

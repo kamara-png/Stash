@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { EmptyState } from "../components/EmptyState";
 import { GameCard } from "../components/GameCard";
 import { api } from "../lib/api";
+import { artworkOf, artworkSrc } from "../lib/artwork";
 import { useRunningSessions } from "../lib/events";
 import { formatPlaytime } from "../lib/format";
 import { useUiStore } from "../store/uiStore";
@@ -27,13 +29,15 @@ const filters: Array<{ key: FilterKey; label: string }> = [
 ];
 
 function ContinuePlaying({ game, onPlay }: { game: Game; onPlay: () => void }) {
+  const heroSrc = artworkSrc(artworkOf(game, "hero"));
   return (
     <section className="mb-[var(--sp-6)] overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-1)]">
       <div
         className="flex min-h-[var(--banner-h)] items-end p-[var(--sp-6)]"
         style={{
-          background:
-            "linear-gradient(90deg, rgba(11,11,13,0.95), rgba(11,11,13,0.15)), linear-gradient(150deg, var(--accent), var(--surface-2))",
+          background: heroSrc
+            ? `linear-gradient(90deg, rgba(11,11,13,0.95), rgba(11,11,13,0.15)), url("${heroSrc}") center / cover no-repeat`
+            : "linear-gradient(90deg, rgba(11,11,13,0.95), rgba(11,11,13,0.15)), linear-gradient(150deg, var(--accent), var(--surface-2))",
         }}
       >
         <div className="max-w-lg">
@@ -61,6 +65,7 @@ function ContinuePlaying({ game, onPlay }: { game: Game; onPlay: () => void }) {
 
 export function LibraryPage() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const search = useUiStore((state) => state.search);
   const [sort, setSort] = useState<SortKey>("recent");
   const [filter, setFilter] = useState<FilterKey>("all");
@@ -69,6 +74,10 @@ export function LibraryPage() {
   const { data: games, isPending, isError, error } = useQuery({
     queryKey: ["games"],
     queryFn: api.listGames,
+  });
+  const { data: keyStatus } = useQuery({
+    queryKey: ["sgdbKeyStatus"],
+    queryFn: api.sgdbKeyStatus,
   });
 
   const launch = useMutation({
@@ -153,6 +162,21 @@ export function LibraryPage() {
 
   return (
     <div>
+      {keyStatus && !keyStatus.hasKey && (
+        <div className="mb-[var(--sp-5)] flex items-center justify-between gap-[var(--sp-4)] rounded-[var(--radius-card)] border border-[var(--warning)]/40 bg-[var(--surface-1)] px-[var(--sp-4)] py-[var(--sp-3)]">
+          <span className="text-[var(--text-sm)]">
+            Add a free SteamGridDB key to fetch covers, banners and logos automatically.
+          </span>
+          <button
+            type="button"
+            onClick={() => navigate("/settings")}
+            className="shrink-0 rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-white"
+          >
+            Open Settings
+          </button>
+        </div>
+      )}
+
       {continueGame && (
         <ContinuePlaying
           game={continueGame}
