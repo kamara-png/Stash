@@ -1,9 +1,68 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Modal } from "./Modal";
 import { api } from "../lib/api";
-import type { Game } from "../types";
+import type { Game, ProcessInfo } from "../types";
+
+function DetectProcess({
+  onPick,
+  onClose,
+}: {
+  onPick: (name: string) => void;
+  onClose: () => void;
+}) {
+  const [filter, setFilter] = useState("");
+  const { data: processes, isPending } = useQuery<ProcessInfo[]>({
+    queryKey: ["processes"],
+    queryFn: api.listProcesses,
+  });
+
+  const visible = useMemo(() => {
+    const term = filter.trim().toLowerCase();
+    const list = processes ?? [];
+    return term
+      ? list.filter(
+          (process) =>
+            process.name.toLowerCase().includes(term) ||
+            process.windowTitle.toLowerCase().includes(term),
+        )
+      : list;
+  }, [processes, filter]);
+
+  return (
+    <Modal title="Detect process" onClose={onClose} width="min(560px, 92vw)">
+      <input
+        autoFocus
+        value={filter}
+        onChange={(event) => setFilter(event.target.value)}
+        placeholder="Filter by process or window title"
+        className="mb-[var(--sp-3)] w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
+      />
+      <div className="max-h-[50vh] overflow-auto">
+        {isPending ? (
+          <p className="text-[var(--text-muted)]">Reading processes…</p>
+        ) : visible.length === 0 ? (
+          <p className="text-[var(--text-muted)]">No matching processes.</p>
+        ) : (
+          visible.map((process) => (
+            <button
+              key={process.pid}
+              type="button"
+              onClick={() => onPick(process.name)}
+              className="flex w-full items-center justify-between gap-[var(--sp-3)] rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-left hover:bg-[var(--surface-hover)]"
+            >
+              <span className="font-medium">{process.name}</span>
+              <span className="truncate text-[var(--text-xs)] text-[var(--text-muted)]">
+                {process.windowTitle || `PID ${process.pid}`}
+              </span>
+            </button>
+          ))
+        )}
+      </div>
+    </Modal>
+  );
+}
 
 function Field({
   label,
@@ -37,6 +96,7 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
   const [form, setForm] = useState<Game | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [detecting, setDetecting] = useState(false);
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -90,7 +150,18 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
         )}
         <Field label="Arguments" value={current.launchArgs ?? ""} onChange={(value) => set("launchArgs", value)} />
         <Field label="Working folder" value={current.workingDir ?? ""} onChange={(value) => set("workingDir", value)} />
-        <Field label="Track process" value={current.trackProcess ?? ""} onChange={(value) => set("trackProcess", value)} />
+        <div className="flex items-end gap-[var(--sp-2)]">
+          <div className="flex-1">
+            <Field label="Track process" value={current.trackProcess ?? ""} onChange={(value) => set("trackProcess", value)} />
+          </div>
+          <button
+            type="button"
+            onClick={() => setDetecting(true)}
+            className="mb-[1px] rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
+          >
+            Detect…
+          </button>
+        </div>
 
         <label className="block">
           <span className="mb-[var(--sp-1)] block text-[var(--text-sm)] text-[var(--text-muted)]">News source</span>
@@ -155,6 +226,16 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
           </div>
         </div>
       </div>
+
+      {detecting && (
+        <DetectProcess
+          onPick={(name) => {
+            set("trackProcess", name);
+            setDetecting(false);
+          }}
+          onClose={() => setDetecting(false)}
+        />
+      )}
     </Modal>
   );
 }

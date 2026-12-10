@@ -4,6 +4,8 @@ import type {
   GameInput,
   GamePatch,
   LaunchResult,
+  PlaytimeStats,
+  ProcessInfo,
   Settings,
   ShortcutInfo,
 } from "../types";
@@ -26,6 +28,11 @@ export const api = {
   openInstallFolder: (id: string) =>
     invoke<void>("open_install_folder", { id }),
   launchGame: (id: string) => invoke<LaunchResult>("launch_game", { id }),
+  forceQuit: (id: string) => invoke<void>("force_quit", { id }),
+  runningGames: () => invoke<string[]>("running_games"),
+  listProcesses: () => invoke<ProcessInfo[]>("list_processes"),
+  getPlaytimeStats: (id: string) =>
+    invoke<PlaytimeStats>("get_playtime_stats", { id }),
 
   getSettings: () => invoke<Settings>("get_settings"),
   updateSettings: (patch: Settings) =>

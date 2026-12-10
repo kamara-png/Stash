@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { EmptyState } from "../components/EmptyState";
 import { GameCard } from "../components/GameCard";
 import { api } from "../lib/api";
-import { useRunningGames } from "../lib/events";
+import { useRunningSessions } from "../lib/events";
 import { formatPlaytime } from "../lib/format";
 import { useUiStore } from "../store/uiStore";
 import type { Game } from "../types";
@@ -64,7 +64,7 @@ export function LibraryPage() {
   const search = useUiStore((state) => state.search);
   const [sort, setSort] = useState<SortKey>("recent");
   const [filter, setFilter] = useState<FilterKey>("all");
-  const running = useRunningGames();
+  const running = useRunningSessions();
 
   const { data: games, isPending, isError, error } = useQuery({
     queryKey: ["games"],
@@ -204,7 +204,7 @@ export function LibraryPage() {
             <GameCard
               key={game.id}
               game={game}
-              isPlaying={running.has(game.id)}
+              startedAt={running[game.id] ?? null}
               onPlay={() => launch.mutate(game.id)}
             />
           ))}

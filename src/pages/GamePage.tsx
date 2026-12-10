@@ -3,16 +3,66 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { api } from "../lib/api";
-import { useRunningGames } from "../lib/events";
-import { formatPlaytime, relativeTime } from "../lib/format";
+import { useElapsed, useRunningSessions } from "../lib/events";
+import { formatClock, formatPlaytime, relativeTime } from "../lib/format";
 import { useUiStore } from "../store/uiStore";
+import type { DayPlaytime, PlaytimeStats } from "../types";
+
+function PlaytimeChart({ days }: { days: DayPlaytime[] }) {
+  const max = Math.max(1, ...days.map((day) => day.secs));
+  const height = 72;
+  const barWidth = 12;
+  const gap = 6;
+
+  return (
+    <svg
+      role="img"
+      aria-label="Playtime over the last 14 days"
+      width={days.length * (barWidth + gap)}
+      height={height}
+      className="overflow-visible"
+    >
+      {days.map((day, index) => {
+        const barHeight = day.secs === 0 ? 2 : Math.max(4, (day.secs / max) * height);
+        return (
+          <rect
+            key={day.date}
+            x={index * (barWidth + gap)}
+            y={height - barHeight}
+            width={barWidth}
+            height={barHeight}
+            rx={3}
+            fill={day.secs > 0 ? "var(--accent)" : "var(--surface-hover)"}
+          >
+            <title>
+              {day.date}: {formatPlaytime(day.secs)}
+            </title>
+          </rect>
+        );
+      })}
+    </svg>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <div className="text-[var(--text-xs)] uppercase tracking-wide text-[var(--text-muted)]">
+        {label}
+      </div>
+      <div className="text-display mt-[var(--sp-1)] text-[var(--text-xl)]">{value}</div>
+    </div>
+  );
+}
 
 export function GamePage() {
   const { id = "" } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const openProperties = useUiStore((state) => state.openProperties);
-  const running = useRunningGames();
+  const running = useRunningSessions();
+  const startedAt = running[id] ?? null;
+  const elapsed = useElapsed(startedAt);
   const [confirmRemove, setConfirmRemove] = useState(false);
 
   const { data: game, isPending, isError, error } = useQuery({
@@ -20,12 +70,19 @@ export function GamePage() {
     queryFn: () => api.getGame(id),
   });
 
+  const { data: stats } = useQuery<PlaytimeStats>({
+    queryKey: ["playtime", id],
+    queryFn: () => api.getPlaytimeStats(id),
+  });
+
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ["games"] });
     void queryClient.invalidateQueries({ queryKey: ["game", id] });
+    void queryClient.invalidateQueries({ queryKey: ["playtime", id] });
   };
 
   const launch = useMutation({ mutationFn: () => api.launchGame(id) });
+  const forceQuit = useMutation({ mutationFn: () => api.forceQuit(id) });
   const favorite = useMutation({
     mutationFn: (value: boolean) => api.setFavorite(id, value),
     onSuccess: invalidate,
@@ -52,7 +109,7 @@ export function GamePage() {
     });
   };
 
-  const isPlaying = running.has(id);
+  const isPlaying = startedAt !== null;
 
   return (
     <div className="flex flex-col gap-[var(--sp-6)]">
@@ -74,13 +131,32 @@ export function GamePage() {
       </section>
 
       <div className="flex flex-wrap items-center gap-[var(--sp-3)]">
-        <button
-          type="button"
-          onClick={() => launch.mutate()}
-          className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-6)] py-[var(--sp-3)] text-[var(--text-base)] font-bold text-white"
-        >
-          {isPlaying ? "Playing…" : "Play"}
-        </button>
+        {isPlaying ? (
+          <>
+            <button
+              type="button"
+              disabled
+              className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-6)] py-[var(--sp-3)] text-[var(--text-base)] font-bold tabular-nums text-white"
+            >
+              Playing {formatClock(elapsed)}
+            </button>
+            <button
+              type="button"
+              onClick={() => forceQuit.mutate()}
+              className="rounded-[var(--radius-sm)] border border-[var(--danger)] px-[var(--sp-4)] py-[var(--sp-3)] text-[var(--text-sm)] text-[var(--danger)]"
+            >
+              Force quit
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => launch.mutate()}
+            className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-6)] py-[var(--sp-3)] text-[var(--text-base)] font-bold text-white"
+          >
+            Play
+          </button>
+        )}
         <button
           type="button"
           onClick={() => favorite.mutate(!game.favorite)}
@@ -106,23 +182,34 @@ export function GamePage() {
         )}
       </div>
 
-      {launch.isError && (
+      {(launch.isError || forceQuit.isError) && (
         <p className="text-[var(--text-sm)] text-[var(--danger)]">
-          {launch.error instanceof Error ? launch.error.message : String(launch.error)}
+          {(() => {
+            const cause = launch.error ?? forceQuit.error;
+            return cause instanceof Error ? cause.message : String(cause);
+          })()}
         </p>
       )}
 
-      <section className="grid grid-cols-2 gap-[var(--sp-4)] rounded-[var(--radius-card)] bg-[var(--surface-1)] p-[var(--sp-5)] md:grid-cols-4">
-        <Stat label="Total playtime" value={formatPlaytime(game.totalPlaytimeSecs)} />
+      <section className="grid grid-cols-2 items-center gap-[var(--sp-4)] rounded-[var(--radius-card)] bg-[var(--surface-1)] p-[var(--sp-5)] md:grid-cols-5">
+        <Stat label="Total playtime" value={formatPlaytime(stats?.totalSecs ?? game.totalPlaytimeSecs)} />
         <Stat label="Last played" value={relativeTime(game.lastPlayedAt)} />
-        <Stat label="Sessions" value="—" />
-        <Stat label="This week" value="—" />
+        <Stat label="Sessions" value={String(stats?.sessionCount ?? 0)} />
+        <Stat label="This week" value={formatPlaytime(stats?.weekSecs ?? 0)} />
+        <div className="col-span-2 md:col-span-1">
+          <div className="text-[var(--text-xs)] uppercase tracking-wide text-[var(--text-muted)]">
+            Last 14 days
+          </div>
+          <div className="mt-[var(--sp-1)]">
+            <PlaytimeChart days={stats?.last14Days ?? []} />
+          </div>
+        </div>
       </section>
 
       <section className="rounded-[var(--radius-card)] bg-[var(--surface-1)] p-[var(--sp-5)]">
         <h2 className="text-display mb-[var(--sp-3)] text-[var(--text-lg)]">News</h2>
         <p className="text-[var(--text-sm)] text-[var(--text-muted)]">
-          News and the 14-day playtime chart arrive in the next milestones.
+          News arrives in the next milestone.
         </p>
       </section>
 
@@ -147,17 +234,6 @@ export function GamePage() {
           Remove game
         </button>
       )}
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <div className="text-[var(--text-xs)] uppercase tracking-wide text-[var(--text-muted)]">
-        {label}
-      </div>
-      <div className="text-display mt-[var(--sp-1)] text-[var(--text-xl)]">{value}</div>
     </div>
   );
 }

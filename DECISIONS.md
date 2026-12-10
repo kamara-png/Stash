@@ -68,6 +68,32 @@ made that is not dictated by the build prompt.
 - **Change artwork / Refresh metadata / Detect process**: intentionally
   no-ops in M2; they arrive with M3 and M4.
 
+## M3 — Playtime
+
+- **Session durations** use wall-clock timestamps rather than a monotonic
+  clock: the sleep rule is defined in wall time ("gap longer than 5 minutes"),
+  and Windows monotonic clocks do not reliably exclude sleep. The live timer in
+  the UI ticks from `startedAt`. Durations are clamped to be non-negative so a
+  backwards clock can never corrupt totals.
+- **Sleep detection** compares the wall clock between polls. On a gap larger
+  than 5 minutes the old session ends at its last heartbeat and a new session
+  starts if the game is still running; the window is not restored in between.
+- **"This week"** means the rolling last 7 days, not a calendar week.
+- **14-day chart** attributes each session to the local date it started.
+- **URL games without Track process** create no session: there is no process to
+  time, so Stash would otherwise record a bogus 60-second session. If the user
+  sets Track process for a URL game it is tracked like any other.
+- **Outside-launch sessions** never restore the Stash window when they end;
+  only games Stash launched itself do (and only if `restoreOnGameClose` is on).
+- **Startup repair**: a session resumes only if the game's Track process is
+  currently running; otherwise it closes at its last heartbeat. Sessions with
+  no Track process are closed.
+- **Force quit** kills the tracked process name, the spawned PID and its
+  descendants, then asks the watcher to finalise immediately.
+- **Process polling** uses sysinfo with processes-only refresh; the watcher
+  runs only while a session is active (or the 15-second outside-launch scan
+  when that setting is on).
+
 ## API verification (checked 2026-12-10 against live endpoints / official docs)
 
 - **SteamGridDB**: live docs are at `https://www.steamgriddb.com/api`. The

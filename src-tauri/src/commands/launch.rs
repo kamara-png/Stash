@@ -1,33 +1,45 @@
 use std::path::Path;
+use std::sync::Arc;
 
 use serde::Serialize;
 use serde_json::json;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::db::games as game_queries;
+use crate::db::playtime as session_queries;
+use crate::db::settings as setting_queries;
 use crate::error::{AppError, AppResult};
 use crate::services::args::split_args;
 use crate::services::launcher::launch_exe;
+use crate::services::process::ProcessInfo;
+use crate::services::process_watch::{self, SessionManager, SessionSpec};
 use crate::AppState;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LaunchResult {
-    pub session_id: i64,
+    pub session_id: Option<i64>,
     pub pid: Option<u32>,
+}
+
+fn lock_db(
+    state: &AppState,
+) -> AppResult<std::sync::MutexGuard<'_, crate::db::Db>> {
+    state
+        .db
+        .lock()
+        .map_err(|_| AppError::internal("database lock is poisoned"))
 }
 
 #[tauri::command]
 pub async fn launch_game(
     app: AppHandle,
     state: State<'_, AppState>,
+    sessions: State<'_, Arc<SessionManager>>,
     id: String,
 ) -> AppResult<LaunchResult> {
     let game = {
-        let db = state
-            .db
-            .lock()
-            .map_err(|_| AppError::internal("database lock is poisoned"))?;
+        let db = lock_db(&state)?;
         game_queries::get(&db.conn, &id)?
     };
 
@@ -39,8 +51,9 @@ pub async fn launch_game(
                 .launch_url
                 .as_deref()
                 .ok_or_else(|| AppError::invalid("This game has no launch URL"))?;
-            tauri_plugin_opener::open_url(url, None::<&str>)
-                .map_err(|error| AppError::internal(format!("Could not open launcher URL: {error}")))?;
+            tauri_plugin_opener::open_url(url, None::<&str>).map_err(|error| {
+                AppError::internal(format!("Could not open launcher URL: {error}"))
+            })?;
             None
         }
         "exe" => {
@@ -50,7 +63,9 @@ pub async fn launch_game(
                     .ok_or_else(|| AppError::invalid("This game has no executable path"))?,
             );
             if !exe.is_file() {
-                return Err(AppError::not_found("The game executable no longer exists"));
+                return Err(AppError::not_found(
+                    "The game executable no longer exists. Update its path in Properties.",
+                ));
             }
             let working_dir = game.working_dir.as_deref().map(Path::new);
             let args = split_args(game.launch_args.as_deref().unwrap_or_default());
@@ -59,24 +74,91 @@ pub async fn launch_game(
         other => return Err(AppError::invalid(format!("Unsupported launch type: {other}"))),
     };
 
-    let session_id = {
-        let db = state
-            .db
-            .lock()
-            .map_err(|_| AppError::internal("database lock is poisoned"))?;
-        game_queries::create_session(&db.conn, &id, started_at, "stash")?
+    // Without a process to watch (URL games with no Track process) there is
+    // nothing to time, so no session is created.
+    let can_track = game.track_process.is_some() || pid.is_some();
+    let session_id = if can_track {
+        let session_id = {
+            let db = lock_db(&state)?;
+            game_queries::create_session(&db.conn, &id, started_at, "stash")?
+        };
+        let _ = app.emit(
+            "game-started",
+            json!({ "gameId": id, "sessionId": session_id, "startedAt": started_at }),
+        );
+
+        process_watch::spawn_session(
+            app.clone(),
+            state.db.clone(),
+            sessions.inner().clone(),
+            SessionSpec {
+                game_id: id.clone(),
+                session_id,
+                track_process: game.track_process.clone(),
+                pid,
+                started_wall: started_at,
+                last_heartbeat_wall: started_at,
+                launched_by: "stash".into(),
+                resumed: false,
+            },
+        );
+
+        // Window behaviour on launch (only meaningful when a session will
+        // restore the window later).
+        let behaviour = {
+            let db = lock_db(&state)?;
+            setting_queries::all(&db.conn)
+                .ok()
+                .and_then(|settings| settings.get("windowOnLaunch").cloned())
+                .and_then(|value| value.as_str().map(str::to_string))
+                .unwrap_or_else(|| "minimizeToTray".to_string())
+        };
+        if let Some(window) = app.get_webview_window("main") {
+            match behaviour.as_str() {
+                "minimize" => {
+                    let _ = window.minimize();
+                }
+                "doNothing" => {}
+                _ => {
+                    let _ = window.hide();
+                }
+            }
+        }
+        Some(session_id)
+    } else {
+        None
     };
 
-    if let Err(error) = app.emit(
-        "game-started",
-        json!({
-            "gameId": id,
-            "sessionId": session_id,
-            "startedAt": started_at,
-        }),
-    ) {
-        tracing::warn!(%error, "could not emit game-started event");
-    }
-
     Ok(LaunchResult { session_id, pid })
+}
+
+#[tauri::command]
+pub async fn force_quit(
+    sessions: State<'_, Arc<SessionManager>>,
+    id: String,
+) -> AppResult<()> {
+    if sessions.force_quit(&id) {
+        Ok(())
+    } else {
+        Err(AppError::not_found("This game is not running"))
+    }
+}
+
+#[tauri::command]
+pub async fn running_games(sessions: State<'_, Arc<SessionManager>>) -> AppResult<Vec<String>> {
+    Ok(sessions.running())
+}
+
+#[tauri::command]
+pub async fn list_processes() -> AppResult<Vec<ProcessInfo>> {
+    Ok(crate::services::process::list_processes())
+}
+
+#[tauri::command]
+pub async fn get_playtime_stats(
+    state: State<'_, AppState>,
+    id: String,
+) -> AppResult<crate::db::playtime::PlaytimeStats> {
+    let db = lock_db(&state)?;
+    session_queries::stats(&db.conn, &id)
 }

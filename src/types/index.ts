@@ -52,16 +52,15 @@ export interface GamePatch {
 export interface ShortcutInfo extends GameInput {}
 
 export interface LaunchResult {
-  sessionId: number;
+  sessionId: number | null;
   pid: number | null;
 }
 
-export interface AppErrorPayload {
-  code: string;
-  message: string;
+export interface ProcessInfo {
+  pid: number;
+  name: string;
+  windowTitle: string;
 }
-
-export type Settings = Record<string, string | number | boolean | null>;
 
 export interface DayPlaytime {
   date: string;
@@ -74,3 +73,10 @@ export interface PlaytimeStats {
   weekSecs: number;
   last14Days: DayPlaytime[];
 }
+
+export interface AppErrorPayload {
+  code: string;
+  message: string;
+}
+
+export type Settings = Record<string, string | number | boolean | null>;

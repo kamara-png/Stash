@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { api } from "../lib/api";
-import { formatPlaytime } from "../lib/format";
+import { useElapsed } from "../lib/events";
+import { formatClock, formatPlaytime } from "../lib/format";
 import { useUiStore } from "../store/uiStore";
 import type { Game } from "../types";
 
@@ -15,13 +16,15 @@ function gradientFor(title: string) {
 
 export function GameCard({
   game,
-  isPlaying,
+  startedAt,
   onPlay,
 }: {
   game: Game;
-  isPlaying: boolean;
+  /** Session start time when the game is running, otherwise null. */
+  startedAt: number | null;
   onPlay: () => void;
 }) {
+  const elapsed = useElapsed(startedAt);
   const navigate = useNavigate();
   const openProperties = useUiStore((state) => state.openProperties);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -97,9 +100,9 @@ export function GameCard({
         {game.metadataStatus === "pending" && (
           <div className="absolute inset-0 animate-pulse bg-[var(--surface-1)]/60" />
         )}
-        {isPlaying && (
-          <span className="absolute left-[var(--sp-2)] top-[var(--sp-2)] rounded-[var(--radius-pill)] bg-[var(--accent)] px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-xs)] font-bold text-white">
-            Playing
+        {startedAt !== null && (
+          <span className="absolute left-[var(--sp-2)] top-[var(--sp-2)] rounded-[var(--radius-pill)] bg-[var(--accent)] px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-xs)] font-bold tabular-nums text-white">
+            Playing {formatClock(elapsed)}
           </span>
         )}
         <span className="absolute bottom-[var(--sp-2)] right-[var(--sp-2)] rounded-[var(--radius-sm)] bg-black/70 px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-xs)] text-white opacity-0 transition-opacity group-hover:opacity-100">

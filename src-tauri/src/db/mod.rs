@@ -1,5 +1,6 @@
 pub mod games;
 pub mod migrations;
+pub mod playtime;
 pub mod settings;
 
 use std::fs;

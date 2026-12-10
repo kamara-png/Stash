@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPlaytime, relativeTime } from "./format";
+import { formatClock, formatPlaytime, relativeTime } from "./format";
 
 describe("formatPlaytime", () => {
   it("shows a friendly label for under a minute", () => {
@@ -16,6 +16,14 @@ describe("formatPlaytime", () => {
   it("shows hours and minutes", () => {
     expect(formatPlaytime(42 * 3600 + 15 * 60)).toBe("42h 15m");
     expect(formatPlaytime(42 * 3600)).toBe("42h");
+  });
+});
+
+describe("formatClock", () => {
+  it("formats a live session timer", () => {
+    expect(formatClock(0)).toBe("0:00");
+    expect(formatClock(65)).toBe("1:05");
+    expect(formatClock(3725)).toBe("1:02:05");
   });
 });
 

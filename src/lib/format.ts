@@ -8,6 +8,17 @@ export function formatPlaytime(secs: number): string {
   return remainder === 0 ? `${hours}h` : `${hours}h ${remainder}m`;
 }
 
+/** Running clock for an active session, e.g. "1:02:33" or "12:05". */
+export function formatClock(totalSecs: number): string {
+  const secs = Math.max(0, Math.floor(totalSecs));
+  const hours = Math.floor(secs / 3600);
+  const minutes = Math.floor((secs % 3600) / 60);
+  const seconds = secs % 60;
+  const mm = String(minutes).padStart(2, "0");
+  const ss = String(seconds).padStart(2, "0");
+  return hours > 0 ? `${hours}:${mm}:${ss}` : `${minutes}:${ss}`;
+}
+
 /** Human-friendly relative date from a unix timestamp in seconds. */
 export function relativeTime(unixSecs: number | null, nowMs: number = Date.now()): string {
   if (unixSecs === null) return "Never";

@@ -6,14 +6,15 @@ pub mod models;
 pub mod services;
 
 use std::fs;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use tauri::Manager;
 
 use crate::error::AppResult;
+use crate::services::process_watch::SessionManager;
 
 pub struct AppState {
-    pub db: Mutex<db::Db>,
+    pub db: Arc<Mutex<db::Db>>,
     pub data_dir: std::path::PathBuf,
 }
 
@@ -23,6 +24,7 @@ pub fn run() -> AppResult<()> {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.show();
+                let _ = window.unminimize();
                 let _ = window.set_focus();
             }
         }))
@@ -38,11 +40,28 @@ pub fn run() -> AppResult<()> {
             fs::create_dir_all(data_dir.join("artwork"))?;
             fs::create_dir_all(data_dir.join("backups"))?;
             logging::init(&data_dir.join("logs"))?;
-            let database = db::open(&data_dir)?;
+
+            let database = Arc::new(Mutex::new(db::open(&data_dir)?));
+            let sessions = Arc::new(SessionManager::default());
+
+            // Recover play sessions left open by a crash or power loss.
+            services::process_watch::repair_on_startup(
+                &app.handle().clone(),
+                &database,
+                &sessions,
+            );
+            // Optional: record games started outside Stash.
+            services::process_watch::spawn_outside_tracker(
+                app.handle().clone(),
+                database.clone(),
+                sessions.clone(),
+            );
+
             app.manage(AppState {
-                db: Mutex::new(database),
+                db: database,
                 data_dir,
             });
+            app.manage(sessions);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -57,6 +76,10 @@ pub fn run() -> AppResult<()> {
             commands::games::suggest_title,
             commands::games::open_install_folder,
             commands::launch::launch_game,
+            commands::launch::force_quit,
+            commands::launch::running_games,
+            commands::launch::list_processes,
+            commands::launch::get_playtime_stats,
             commands::settings::get_settings,
             commands::settings::update_settings,
             commands::settings::get_app_version,
