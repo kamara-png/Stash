@@ -75,7 +75,8 @@
   --titlebar-h: calc(36px * var(--scale));
   --tabbar-h: calc(56px * var(--scale));
   --hintbar-h: calc(40px * var(--scale));
-  --card-width: calc(176px * var(--card-scale));
+  /* 2:3 cover cards, sized so a full grid row fits at 1440x900. */
+  --card-width: calc(192px * var(--card-scale));
   --card-aspect: 2 / 3;
   --banner-h: calc(320px * var(--scale));
   --logo-max-width: 40%;

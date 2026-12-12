@@ -53,6 +53,10 @@ export function ControllerNav() {
             oskShortcut("backspace");
             return;
           }
+          if (state.drawerOpen) {
+            state.setDrawerOpen(false);
+            return;
+          }
           if (state.activeModal) {
             state.closeActiveModal();
             return;
@@ -106,7 +110,8 @@ export function ControllerNav() {
           } else if (state.activeModal) {
             state.closeActiveModal();
           } else {
-            state.setActiveModal("mainMenu");
+            // Same drawer as the header's menu button.
+            state.toggleDrawer();
           }
           break;
       }

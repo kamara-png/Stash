@@ -7,12 +7,11 @@ import { useEffect } from "react";
 import type { CSSProperties } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
-import { NavTabs } from "./NavTabs";
+import { NavDrawer } from "./NavDrawer";
 import { TitleBar } from "./TitleBar";
 import { AddGameModal } from "../components/AddGameModal";
 import { ArtworkModal } from "../components/ArtworkModal";
 import { ButtonHints } from "../components/ButtonHints";
-import { MainMenu } from "../components/MainMenu";
 import { OnScreenKeyboard } from "../components/OnScreenKeyboard";
 import { PropertiesModal } from "../components/PropertiesModal";
 import { ToastHost } from "../components/ToastHost";
@@ -103,10 +102,6 @@ export function Layout() {
     await addFiles(Array.isArray(picked) ? picked : [picked]);
   };
 
-  const addByUrl = () => {
-    queueDrafts([{ ...emptyDraft(), launchType: "url" }]);
-  };
-
   useEffect(() => {
     let disposed = false;
     let unlisten: (() => void) | undefined;
@@ -130,9 +125,24 @@ export function Layout() {
   const pageTransition: CSSProperties = { height: "100%" };
 
   const bigPicture = useUiStore((state) => state.bigPicture);
+  const backdrop = useUiStore((state) => state.backdrop);
 
   return (
-    <div className="flex h-full flex-col bg-transparent text-[var(--text)]">
+    <div className="relative flex h-full flex-col overflow-hidden bg-transparent text-[var(--text)]">
+      {/* Game art behind the whole app while a card is hovered or focused. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 bg-cover bg-center transition-opacity duration-200"
+        style={
+          backdrop
+            ? {
+                backgroundImage: `linear-gradient(rgba(27,20,36,0.72), rgba(35,26,46,0.92)), url("${backdrop.url}")`,
+                opacity: 1,
+              }
+            : { opacity: 0 }
+        }
+      />
+      <div className="relative z-10 flex h-full min-h-0 flex-col">
       <ControllerNav />
       {/* Big Picture is fullscreen, so the custom window bar is pointless. */}
       {!bigPicture && <TitleBar />}
@@ -141,11 +151,22 @@ export function Layout() {
         className="flex shrink-0 items-center gap-[var(--sp-4)] border-b border-[var(--border)] px-[var(--sp-6)]"
         style={{ height: "var(--tabbar-h)" }}
       >
-        <div className="flex items-center gap-[var(--sp-2)]">
-          <div className="grid h-8 w-8 place-items-center rounded-[9px] bg-gradient-to-br from-[var(--accent)] to-[#7c4dff] font-[var(--font-display)] text-[17px] font-extrabold text-[var(--accent-ink)]">
-            S
-          </div>
-          <NavTabs />
+        <div className="flex items-center gap-[var(--sp-3)]">
+          <FocusableButton
+            id="header-drawer"
+            group="header"
+            onSelect={() => useUiStore.getState().toggleDrawer()}
+            aria-label="Open menu"
+            className="flex items-center gap-[var(--sp-2)] rounded-[var(--radius-sm)] px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-muted)] hover:bg-[var(--surface-1)] hover:text-[var(--text)]"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+            <div className="grid h-8 w-8 place-items-center rounded-[9px] bg-gradient-to-br from-[var(--accent)] to-[#7c4dff] font-[var(--font-display)] text-[17px] font-extrabold text-[var(--accent-ink)]">
+              S
+            </div>
+            <span className="text-display text-[var(--text-lg)] text-[var(--text)]">Stash</span>
+          </FocusableButton>
         </div>
         <div className="ml-auto flex items-center gap-[var(--sp-3)]">
           <input
@@ -158,14 +179,6 @@ export function Layout() {
             aria-label="Search games"
             className="w-64 rounded-[var(--radius-pill)] border border-transparent bg-[var(--surface-1)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] outline-none transition-colors placeholder:text-[var(--text-faint)] focus:border-[var(--accent)]"
           />
-          <FocusableButton
-            id="header-add-url"
-            group="header"
-            onSelect={() => void addByUrl()}
-            className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
-          >
-            Add by URL
-          </FocusableButton>
           <FocusableButton
             id="header-add-game"
             group="header"
@@ -221,13 +234,11 @@ export function Layout() {
         <ArtworkModal gameId={artworkGameId} onClose={closeArtwork} />
       )}
 
-      {activeModal === "mainMenu" && (
-        <MainMenu onClose={() => setActiveModal(null)} />
-      )}
-
       <OnScreenKeyboard />
+      <NavDrawer />
       <ButtonHints />
       <ToastHost />
+      </div>
       </div>
     </div>
   );

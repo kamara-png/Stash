@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useFocusable } from "../controller/useFocusable";
@@ -34,6 +34,8 @@ export function GameCard({
   const openProperties = useUiStore((state) => state.openProperties);
   const openArtwork = useUiStore((state) => state.openArtwork);
   const pushToast = useUiStore((state) => state.pushToast);
+  const setBackdrop = useUiStore((state) => state.setBackdrop);
+  const clearBackdrop = useUiStore((state) => state.clearBackdrop);
   const [menuOpen, setMenuOpen] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
 
@@ -47,6 +49,15 @@ export function GameCard({
 
   const grid = artworkOf(game, "grid");
   const gridSrc = imageFailed ? null : artworkSrc(grid, true);
+
+  // The app background mirrors the hovered/focused game, Big Picture style.
+  const backdropSource = artworkOf(game, "hero") ?? grid;
+  const backdropUrl = artworkSrc(backdropSource);
+  const backdropId = `${idPrefix}-${game.id}`;
+  useEffect(() => {
+    if (coverFocused && backdropUrl) setBackdrop(backdropId, backdropUrl);
+    if (!coverFocused) clearBackdrop(backdropId);
+  }, [coverFocused, backdropUrl, backdropId, setBackdrop, clearBackdrop]);
 
   const run = async (action: () => Promise<unknown>) => {
     setMenuOpen(false);
@@ -112,6 +123,8 @@ export function GameCard({
         type="button"
         data-focusable="true"
         onClick={() => navigate(`/game/${game.id}`)}
+        onMouseEnter={() => backdropUrl && setBackdrop(backdropId, backdropUrl)}
+        onMouseLeave={() => clearBackdrop(backdropId)}
         onContextMenu={(event) => {
           event.preventDefault();
           setMenuOpen((open) => !open);

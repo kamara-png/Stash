@@ -6,7 +6,6 @@ export type ModalName =
   | "addGame"
   | "properties"
   | "artwork"
-  | "mainMenu"
   | "confirm"
   | null;
 
@@ -64,6 +63,9 @@ interface UiState {
   controllerKind: GlyphStyle;
   glyphOverride: GlyphOverride;
   pageActions: PageActions;
+  drawerOpen: boolean;
+  /** Game art shown behind the app while a card is hovered or focused. */
+  backdrop: { id: string; url: string } | null;
 
   setInputMode: (mode: InputMode) => void;
   setBigPicture: (value: boolean) => void;
@@ -85,6 +87,10 @@ interface UiState {
   setControllerKind: (kind: GlyphStyle) => void;
   setGlyphOverride: (value: GlyphOverride) => void;
   setPageActions: (actions: PageActions) => void;
+  setDrawerOpen: (open: boolean) => void;
+  toggleDrawer: () => void;
+  setBackdrop: (id: string, url: string) => void;
+  clearBackdrop: (id: string) => void;
 }
 
 let toastId = 0;
@@ -143,4 +149,13 @@ export const useUiStore = create<UiState>((set) => ({
   setControllerKind: (controllerKind) => set({ controllerKind }),
   setGlyphOverride: (glyphOverride) => set({ glyphOverride }),
   setPageActions: (pageActions) => set({ pageActions }),
+  drawerOpen: false,
+  backdrop: null,
+  setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
+  toggleDrawer: () => set((state) => ({ drawerOpen: !state.drawerOpen })),
+  setBackdrop: (id, url) => set({ backdrop: { id, url } }),
+  // Only the card that set the backdrop may clear it, so moving between two
+  // cards never flashes back to the plain background.
+  clearBackdrop: (id) =>
+    set((state) => (state.backdrop?.id === id ? { backdrop: null } : state)),
 }));
