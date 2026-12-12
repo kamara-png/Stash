@@ -20,6 +20,11 @@ src-tauri/target/
 .env.*
 !.env.example
 
+# Updater signing keys. The public key is embedded in tauri.conf.json; the
+# private key must stay out of the repo (copy it into a GitHub secret).
+src-tauri/updater.key
+src-tauri/updater.key.pub
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

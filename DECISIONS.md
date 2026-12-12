@@ -176,6 +176,24 @@ made that is not dictated by the build prompt.
 - **Known gap**: the main lists, actions, modals and OSK are navigable, but not
   every text field in Properties is wired to the on-screen keyboard yet.
 
+## M8 — Packaging and self-updates
+
+- **Installer**: NSIS, per-user. Verified on this machine: silent install,
+  launch and clean uninstall all succeed. A run on a separate clean Windows 11
+  PC remains a manual check.
+- **Icons**: placeholders from the Tauri template (noted in the README).
+- **CI**: `tauri-action` on `v*` tags builds, signs and publishes the GitHub
+  Release, which is the download link on the Releases page.
+- **Updater** (stretch goal, requested by the owner): `tauri-plugin-updater`
+  plus `tauri-plugin-process` for the restart. Endpoint:
+  `https://github.com/kamara-png/Stash/releases/latest/download/latest.json`.
+  The UI exposes it in Settings → About as "Check for updates", showing the
+  version, download progress and an install-and-restart action.
+- **Signing keys**: generated with `tauri signer generate`. The public key is in
+  `tauri.conf.json`; the private key lives in git-ignored `src-tauri/updater.key`
+  and must be copied to the repository's `TAURI_SIGNING_PRIVATE_KEY` secret and
+  then kept somewhere safe.
+
 ## M7 — Tray, settings and polish
 
 - **Tray menu is rebuilt** after every launch, session end and library import
@@ -204,8 +222,11 @@ made that is not dictated by the build prompt.
 ## API verification (checked 2026-12-10 against live endpoints / official docs)
 
 - **SteamGridDB**: live docs are at `https://www.steamgriddb.com/api`. The
-  canonical base URL is **`https://steamgriddb.com/api/v2`** (no `www`, unlike
-  the prompt). Auth is `Authorization: Bearer <token>`. Endpoints and query
+  base URL is **`https://www.steamgriddb.com/api/v2`**: `steamgriddb.com`
+  301-redirects to `www`, so the www host is called directly. Verified with a
+  live key: `/search/autocomplete/portal` returns results, and a double slash
+  (`/autocomplete//portal`) returns 404, so search terms are pushed onto a
+  path without a trailing slash. Auth is `Authorization: Bearer <token>`. Endpoints and query
   params confirmed: `/search/autocomplete/{term}`, `/grids/game/{id}`,
   `/heroes/game/{id}`, `/logos/game/{id}`, `/icons/game/{id}` with multi-value
   params (`styles`, `dimensions`, `mimes`, `types`) comma-delimited and single

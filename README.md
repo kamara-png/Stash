@@ -4,6 +4,11 @@ A fast, beautiful, controller-friendly game launcher for Windows. Stash does not
 sell, download or install games — you add games that are already on your PC, and
 Stash handles artwork, launching, playtime and news.
 
+## Download
+
+Grab the latest installer from the [Releases page](https://github.com/kamara-png/Stash/releases).
+Once installed, Stash can update itself: **Settings → About → Check for updates**.
+
 > Status: **Milestone 7 — Tray, settings and polish**. Stash now lives in the
 > system tray, starts with Windows if asked, hides on close, backs up its
 > database daily, and can export/import your library. The library grid is
@@ -51,6 +56,21 @@ npm run tauri build
 ```
 
 The NSIS installer is written to `src-tauri/target/release/bundle/nsis/`.
+
+## Releasing and auto-updates
+
+Pushing a tag like `v0.1.0` runs the GitHub Actions workflow, which builds the
+installer, signs the updater artifacts and publishes a GitHub Release. The
+in-app updater reads
+`https://github.com/kamara-png/Stash/releases/latest/download/latest.json`.
+
+The updater signing keypair was generated with `npm run tauri signer generate`:
+
+- the **public** key is embedded in `src-tauri/tauri.conf.json`;
+- the **private** key file (`src-tauri/updater.key`, git-ignored) must be added to
+  the repository's Actions secrets as `TAURI_SIGNING_PRIVATE_KEY` (with
+  `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if it has a password), and then kept in a
+  password manager. Losing it means existing installs cannot auto-update.
 
 ## Data and privacy
 

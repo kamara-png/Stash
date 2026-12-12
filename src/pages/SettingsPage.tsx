@@ -1,7 +1,10 @@
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { relaunch } from "@tauri-apps/plugin-process";
+import { check } from "@tauri-apps/plugin-updater";
+import type { Update } from "@tauri-apps/plugin-updater";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { FocusableButton } from "../components/FocusableButton";
@@ -437,6 +440,115 @@ function DataSection() {
   );
 }
 
+type UpdateState =
+  | "idle"
+  | "checking"
+  | "uptodate"
+  | "available"
+  | "installing"
+  | "error";
+
+function UpdateButton() {
+  const [state, setState] = useState<UpdateState>("idle");
+  const [version, setVersion] = useState<string | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const pending = useRef<Update | null>(null);
+
+  const checkNow = async () => {
+    setState("checking");
+    setError(null);
+    try {
+      const update = await check();
+      pending.current = update;
+      if (update) {
+        setVersion(update.version);
+        setState("available");
+      } else {
+        setState("uptodate");
+      }
+    } catch (cause) {
+      setState("error");
+      setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
+  const install = async () => {
+    const update = pending.current;
+    if (!update) return;
+    setState("installing");
+    setProgress(0);
+    try {
+      let total = 0;
+      let downloaded = 0;
+      await update.downloadAndInstall((event) => {
+        if (event.event === "Started" && event.data.contentLength) {
+          total = event.data.contentLength;
+        } else if (event.event === "Progress") {
+          downloaded += event.data.chunkLength;
+          if (total > 0) setProgress(Math.min(1, downloaded / total));
+        }
+      });
+      // The update is installed; restart into the new version.
+      await relaunch();
+    } catch (cause) {
+      setState("error");
+      setError(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
+  const label =
+    state === "checking"
+      ? "Checking…"
+      : state === "installing"
+        ? `Installing… ${Math.round(progress * 100)}%`
+        : "Check for updates";
+
+  return (
+    <div className="mt-[var(--sp-3)]">
+      <div className="flex flex-wrap items-center gap-[var(--sp-2)]">
+        <FocusableButton
+          id="about-check-updates"
+          group="settings"
+          disabled={state === "checking" || state === "installing"}
+          onSelect={() => void checkNow()}
+          className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)] disabled:opacity-50"
+        >
+          {label}
+        </FocusableButton>
+        {state === "available" && (
+          <FocusableButton
+            id="about-install-update"
+            group="settings"
+            onSelect={() => void install()}
+            className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-white"
+          >
+            Install {version} and restart
+          </FocusableButton>
+        )}
+        {state === "uptodate" && (
+          <span className="text-[var(--text-sm)] text-[var(--success)]">
+            You&apos;re up to date.
+          </span>
+        )}
+      </div>
+      {state === "installing" && (
+        <div className="mt-[var(--sp-2)] h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-[var(--surface-2)]">
+          <div
+            className="h-full rounded-full bg-[var(--accent)] transition-[width]"
+            style={{ width: `${Math.round(progress * 100)}%` }}
+          />
+        </div>
+      )}
+      {error && (
+        <p className="mt-[var(--sp-2)] text-[var(--text-sm)] text-[var(--danger)]">
+          Couldn&apos;t check for updates: {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function AboutSection() {
   const { data: version } = useQuery({
     queryKey: ["appVersion"],
@@ -449,6 +561,7 @@ function AboutSection() {
       <p className="mt-[var(--sp-1)] text-[var(--text-sm)] text-[var(--text-muted)]">
         A fast, controller-friendly game launcher for Windows. Made by Ckay.
       </p>
+      <UpdateButton />
     </Section>
   );
 }

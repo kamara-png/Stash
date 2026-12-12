@@ -19,6 +19,8 @@
     "dialog:allow-open",
     "dialog:allow-save",
     "opener:default",
-    "autostart:default"
+    "autostart:default",
+    "updater:default",
+    "process:allow-restart"
   ]
 }

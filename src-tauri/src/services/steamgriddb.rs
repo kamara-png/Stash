@@ -9,7 +9,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, AppResult};
 
-pub const BASE_URL: &str = "https://steamgriddb.com/api/v2";
+// steamgriddb.com 301-redirects to www, so call the canonical host directly.
+pub const BASE_URL: &str = "https://www.steamgriddb.com/api/v2";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -187,7 +188,9 @@ impl Sgdb {
 
     /// Autocomplete search used by the Add Game form and Settings.
     pub async fn search_games(&self, term: &str) -> AppResult<Vec<SgdbGame>> {
-        let mut url = self.url("/search/autocomplete/")?;
+        // No trailing slash here: pushing after one would create a double
+        // slash, which SteamGridDB answers with 404.
+        let mut url = self.url("/search/autocomplete")?;
         url.path_segments_mut()
             .map_err(|_| AppError::internal("Bad SteamGridDB search URL"))?
             .push(term);
@@ -243,7 +246,7 @@ impl Sgdb {
 
     /// Full-text search (used by "Search a different game" in the picker).
     pub async fn search_exact(&self, term: &str) -> AppResult<Vec<SgdbGame>> {
-        let mut url = self.url("/search/")?;
+        let mut url = self.url("/search")?;
         url.path_segments_mut()
             .map_err(|_| AppError::internal("Bad SteamGridDB search URL"))?
             .push(term);
