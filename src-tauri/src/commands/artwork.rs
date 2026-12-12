@@ -162,11 +162,39 @@ pub async fn list_artwork_options(
     })
 }
 
+// `rename_all` renames the variants ("sgdb"/"local"); `rename_all_fields`
+// is what makes the struct variant fields camelCase on the wire
+// (remoteId/remoteUrl), matching src/types.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum ArtworkSource {
     Sgdb { remote_id: i64, remote_url: String },
     Local { path: String },
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn artwork_source_accepts_camel_case_payloads() {
+        let sgdb: ArtworkSource = serde_json::from_str(
+            r#"{"type":"sgdb","remoteId":7,"remoteUrl":"https://cdn2.steamgriddb.com/x.png"}"#,
+        )
+        .expect("sgdb source must deserialize");
+        match sgdb {
+            ArtworkSource::Sgdb { remote_id, remote_url } => {
+                assert_eq!(remote_id, 7);
+                assert!(remote_url.ends_with("x.png"));
+            }
+            ArtworkSource::Local { .. } => panic!("expected the sgdb variant"),
+        }
+
+        let local: ArtworkSource =
+            serde_json::from_str(r#"{"type":"local","path":"C:\\art\\cover.png"}"#)
+                .expect("local source must deserialize");
+        assert!(matches!(local, ArtworkSource::Local { .. }));
+    }
 }
 
 #[tauri::command]

@@ -1,12 +1,13 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
+import { FocusableButton } from "./FocusableButton";
 import { Modal } from "./Modal";
 import { api } from "../lib/api";
 import { artworkOf, artworkSrc } from "../lib/artwork";
 import { useDebounced } from "../lib/useDebounced";
-import type { ArtworkKind } from "../types";
+import type { ArtworkKind, ArtworkOption } from "../types";
 
 const tabs: Array<{ kind: ArtworkKind; label: string }> = [
   { kind: "grid", label: "Cover" },
@@ -37,6 +38,12 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Picking an option only selects it; nothing is downloaded until confirmed.
+  const [selected, setSelected] = useState<ArtworkOption | null>(null);
+
+  useEffect(() => {
+    setSelected(null);
+  }, [tab, page]);
 
   const { data: game } = useQuery({
     queryKey: ["game", gameId],
@@ -69,7 +76,10 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
         remoteId: option.id,
         remoteUrl: option.url,
       }),
-    onSuccess: invalidate,
+    onSuccess: () => {
+      setSelected(null);
+      invalidate();
+    },
     onError: (cause) => setError(cause instanceof Error ? cause.message : String(cause)),
   });
 
@@ -204,12 +214,17 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
               }}
             >
               {(options?.items ?? []).map((option) => (
-                <button
+                <FocusableButton
                   key={option.id}
-                  type="button"
+                  id={`art-${tab}-${option.id}`}
+                  group="artwork"
+                  onSelect={() => setSelected(option)}
                   title={`${option.width}×${option.height}${option.style ? ` · ${option.style}` : ""}`}
-                  onClick={() => setArtwork.mutate(option)}
-                  className="group overflow-hidden rounded-[var(--radius-sm)] border border-transparent bg-[var(--surface-2)] transition-colors hover:border-[var(--accent)]"
+                  className={`group overflow-hidden rounded-[var(--radius-sm)] border bg-[var(--surface-2)] transition-colors hover:border-[var(--accent)] ${
+                    selected?.id === option.id
+                      ? "border-[var(--accent)] ring-2 ring-[var(--accent)]"
+                      : "border-transparent"
+                  }`}
                 >
                   <img
                     src={option.thumb}
@@ -220,9 +235,44 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
                       layoutFor[tab].fit === "cover" ? "object-cover" : "object-contain p-2"
                     } transition-transform group-hover:scale-[1.02]`}
                   />
-                </button>
+                </FocusableButton>
               ))}
             </div>
+            {selected && (
+              <div className="flex flex-wrap items-center justify-between gap-[var(--sp-3)] rounded-[var(--radius-sm)] border border-[var(--accent)] bg-[var(--surface-2)] p-[var(--sp-3)]">
+                <div className="flex min-w-0 items-center gap-[var(--sp-3)]">
+                  <img
+                    src={selected.thumb}
+                    alt=""
+                    className="h-16 max-w-28 rounded-[var(--radius-sm)] bg-black/30 object-contain"
+                  />
+                  <span className="truncate text-[var(--text-sm)] text-[var(--text-muted)]">
+                    {selected.width}×{selected.height}
+                    {selected.style ? ` · ${selected.style}` : ""}
+                  </span>
+                </div>
+                <div className="flex gap-[var(--sp-2)]">
+                  <FocusableButton
+                    id="artwork-cancel"
+                    group="artwork"
+                    onSelect={() => setSelected(null)}
+                    className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
+                  >
+                    Cancel
+                  </FocusableButton>
+                  <FocusableButton
+                    id="artwork-confirm"
+                    group="artwork"
+                    disabled={setArtwork.isPending}
+                    onSelect={() => setArtwork.mutate(selected)}
+                    className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-white disabled:opacity-50"
+                  >
+                    {setArtwork.isPending ? "Applying…" : "Use this artwork"}
+                  </FocusableButton>
+                </div>
+              </div>
+            )}
+
             <div className="flex items-center justify-between">
               <span className="text-[var(--text-xs)] text-[var(--text-muted)]">
                 Page {page + 1}
