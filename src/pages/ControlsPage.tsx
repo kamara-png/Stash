@@ -35,104 +35,25 @@ const configs: Record<Exclude<LayoutKey, "keyboard">, PadConfig> = {
   },
 };
 
-function Button({
-  x,
-  y,
-  r = 15,
-  label,
-  square = false,
-}: {
-  x: number;
-  y: number;
-  r?: number;
-  label: string;
-  square?: boolean;
-}) {
-  return (
-    <g>
-      {square ? (
-        <rect
-          x={x - r}
-          y={y - r}
-          width={r * 2}
-          height={r * 2}
-          rx={6}
-          fill="var(--surface-1)"
-          stroke="var(--border-strong)"
-          strokeWidth="1.5"
-        />
-      ) : (
-        <circle
-          cx={x}
-          cy={y}
-          r={r}
-          fill="var(--surface-1)"
-          stroke="var(--border-strong)"
-          strokeWidth="1.5"
-        />
-      )}
-      <text
-        x={x}
-        y={y + 0.5}
-        textAnchor="middle"
-        dominantBaseline="middle"
-        fontSize={label.length > 2 ? 8 : 11}
-        fontWeight="700"
-        fill="var(--text)"
-      >
-        {label}
-      </text>
-    </g>
-  );
-}
+/** Original, locally committed SVG controllers. Decorative: the Legend below
+ * is the accessible source of truth for every button label. */
+const controllerImages: Record<Exclude<LayoutKey, "keyboard">, string> = {
+  xbox: "xbox-controller.svg",
+  playstation: "playstation-controller.svg",
+  generic: "generic-controller.svg",
+};
 
-function PadDiagram({ config }: { config: PadConfig }) {
+function ControllerImage({ layout }: { layout: Exclude<LayoutKey, "keyboard"> }) {
   return (
-    <svg
-      viewBox="0 0 520 300"
-      role="img"
-      aria-label="Controller button layout"
-      className="w-full max-w-[560px]"
-    >
-      {/* Body */}
-      <path
-        d="M170 90 H350 C400 90 430 120 440 165 L455 235 C460 265 425 280 405 258 L350 200 H170 L115 258 C95 280 60 265 65 235 L80 165 C90 120 120 90 170 90 Z"
-        fill="var(--surface-2)"
-        stroke="var(--border-strong)"
-        strokeWidth="2"
+    <div className="aspect-[16/9] w-full max-w-[640px] shrink-0 overflow-hidden rounded-[var(--radius-card)]">
+      <img
+        src={`${import.meta.env.BASE_URL}controllers/${controllerImages[layout]}`}
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        className="h-full w-full object-contain"
       />
-
-      {/* Shoulders */}
-      <Button x={120} y={58} r={17} label={config.shoulder.lt} square />
-      <Button x={400} y={58} r={17} label={config.shoulder.rt} square />
-      <Button x={175} y={80} r={17} label={config.shoulder.lb} square />
-      <Button x={345} y={80} r={17} label={config.shoulder.rb} square />
-
-      {/* D-pad */}
-      <rect x={152} y={116} width={16} height={48} rx={4} fill="var(--surface-1)" stroke="var(--border-strong)" strokeWidth="1.5" />
-      <rect x={136} y={132} width={48} height={16} rx={4} fill="var(--surface-1)" stroke="var(--border-strong)" strokeWidth="1.5" />
-
-      {/* Sticks */}
-      <circle cx={160} cy={212} r={18} fill="var(--surface-1)" stroke="var(--border-strong)" strokeWidth="1.5" />
-      <circle cx={160} cy={212} r={7} fill="var(--panel-3)" />
-      <circle cx={360} cy={212} r={18} fill="var(--surface-1)" stroke="var(--border-strong)" strokeWidth="1.5" />
-      <circle cx={360} cy={212} r={7} fill="var(--panel-3)" />
-
-      {/* Face buttons */}
-      <Button x={360} y={108} label={config.face.top} />
-      <Button x={328} y={140} label={config.face.left} />
-      <Button x={392} y={140} label={config.face.right} />
-      <Button x={360} y={172} label={config.face.bottom} />
-
-      {/* Center buttons */}
-      <Button x={235} y={140} r={13} label={config.center.left} />
-      <Button x={285} y={140} r={13} label={config.center.right} />
-
-      {/* Labels */}
-      <text x={160} y={252} textAnchor="middle" fontSize="10" fill="var(--text-faint)">Left stick · Move</text>
-      <text x={360} y={252} textAnchor="middle" fontSize="10" fill="var(--text-faint)">Right stick · Scroll</text>
-      <text x={160} y={178} textAnchor="middle" fontSize="10" fill="var(--text-faint)">D-pad · Move</text>
-    </svg>
+    </div>
   );
 }
 
@@ -240,7 +161,11 @@ export function ControlsPage() {
       </div>
 
       <div className="flex flex-col gap-[var(--sp-5)] rounded-[var(--radius-card)] bg-[var(--surface-1)]/40 p-[var(--sp-4)] lg:flex-row lg:items-center">
-        {layout === "keyboard" ? <KeyboardDiagram /> : config && <PadDiagram config={config} />}
+        {layout === "keyboard" ? (
+          <KeyboardDiagram />
+        ) : (
+          config && <ControllerImage layout={layout} />
+        )}
         {layout === "keyboard" ? (
           <ul className="flex min-w-0 flex-1 flex-col">
             {keyboardLegend.map(([keys, action]) => (

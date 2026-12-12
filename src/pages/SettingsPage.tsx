@@ -581,7 +581,7 @@ function AboutSection() {
 
   return (
     <Section title="About">
-      <p className="text-[var(--text-base)]">Stash {version ?? ""}</p>
+      <p className="text-[var(--text-base)]">Stash {version ?? "0.2.3"}</p>
       <p className="mt-[var(--sp-1)] text-[var(--text-sm)] text-[var(--text-muted)]">
         A fast, controller-friendly game launcher for Windows. Made by Ckay.
       </p>

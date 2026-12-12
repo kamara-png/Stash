@@ -247,3 +247,102 @@ made that is not dictated by the build prompt.
   verified — standard RSS 2.0 with `<item><title><link><guid><pubDate>` and a
   `<source url="...">` element carrying the outlet name. It is available, so
   no games need to be forced to `news_source='off'` during build.
+
+## v0.2.3 patch (2026-12-12)
+
+Surgical patch only. No new routes, milestones, dependencies or unrelated
+screen redesigns.
+
+- **Version**: bumped `package.json`, `src-tauri/Cargo.toml`, the single
+  `version` field in `src-tauri/tauri.conf.json` (the second src-tauri version
+  field is the Cargo package version), `Cargo.lock`, both stale root fields in
+  `package-lock.json`, and the README status line to `0.2.3`. Settings → About
+  and the nav drawer read `get_app_version` (`CARGO_PKG_VERSION`), so they
+  follow the Cargo version; the About fallback string was also updated. The
+  HTTP user agent now says `Stash/0.2.3`. Publishing the `v0.2.3` tag was not
+  performed here (see gaps).
+- **Palette**: switched `tokens.css` from the v0.2.0 plum/marigold palette to
+  the browser-verified slate-blue/cyan register (`#101822` → `#1b2838`,
+  `#66c0f4`/`#1a9fff`, `#c7d5e0`/`#8f98a0`). The ember progress line keeps its
+  shape and now ends in blue. Hard-coded purple scrims in Layout, Library and
+  Game were changed to slate. Focus ring stays 2px + glow + 1.03 scale.
+- **News images**: added `services/news_images.rs` and the `get_news_image`
+  command. The webview sends the feed URL to Rust; Rust allows only an exact
+  host list (Steam static CDNs and Google/G_static image hosts), requires
+  `image/png|jpeg|webp`, enforces a 5 MB limit (Content-Length plus the
+  downloaded bytes), sniffs and decodes the image, then caches it under
+  `$APPDATA/news-images` with a hashed filename (temp-file + rename). The
+  asset-protocol scope was extended to that folder; the CSP no longer allows
+  arbitrary `https:` images (only the SteamGridDB CDN used by the artwork
+  picker). `NewsCard` resolves the returned path with `convertFileSrc` and
+  renders no image area at all when the proxy fails or exceeds an 8 s timeout.
+- **News layout**: deleted `gradientFor()` and every placeholder/initial/icon
+  fallback. Each item is one full-width row: fixed 240×135 (`--news-thumb-w`/
+  `--news-thumb-h`, both 1.4× in Big Picture) `object-cover` thumbnail on the
+  left, text on the right. First four rows use `loading="eager"`, the rest
+  `lazy`; every image is `decoding="async"` with a fixed 16:9 box. Filters,
+  unread dot, Official badge, last-updated note, skeletons and empty state
+  are unchanged. The Game Page news list uses the same row component.
+- **"Image 1" / S mark**: the owner confirmed the marked element was the
+  letter-"S" badge. Removed it from the real header (`Layout.tsx`) and all
+  `rail-logo`/`loading-logo` nodes in the prototype (loading, update, sign-in,
+  install and closing screens) plus the two CSS rules that drew the S. No
+  `display:none` hack, commented markup or stray `S` marks remain. No other
+  decorative image was deleted.
+- **Cover sizing**: real cover cards and prototype store tiles now share one
+  token (`--card-width`); both use the 2:3 `--card-aspect` box. Real cover
+  images use `object-contain` over a neutral `--surface-1` letterbox instead
+  of `object-cover`; no object-position crop or scale-to-fill. The prototype
+  covers are CSS gradients (there are no `<img>` assets in it), so
+  `object-fit` is not applicable there — only the shared sizing token is.
+- **Game detail**: `GamePage` was rebuilt to the browser-verified Big Picture
+  detail layout — full-bleed banner with bottom/left slate scrim, title +
+  year, translucent panel with the large circular blue play button, PLAY,
+  YOU'VE PLAYED / LAST PLAYED / STEAM CLOUD rows, derived achievement tiles
+  with a `+N` chip, and illustrative friend avatar circles. Contextual tabs
+  and bottom nav use real routes: COMMUNITY/PROFILE had no route, so they
+  became CONTROLS and GAME. Achievements are derived from local playtime and
+  favourites (no Steam achievement data is fetched); friends are illustrative.
+  "STEAM CLOUD: Synchronized" is a visual replica label, not a claim of Stash
+  cloud-sync integration. Hint bar asks for `[A] SELECT [B] BACK [≡] OPTIONS`.
+- **Icons**: added `components/icons.tsx` with original 24px-grid SVGs
+  (magnifier, gear, Wi-Fi, clock, link, green check/play, circular play,
+  star, controller, achievement, friend) and upgraded the hint-bar glyphs to
+  filled circular A/B/X/Y and PlayStation symbol SVGs. No icon fonts, remote
+  icons or trademarked artwork.
+- **Controller guide**: replaced the hand-drawn `PadDiagram` with three
+  original local SVGs in `public/controllers/` (Xbox, PlayStation, Generic),
+  640×360 with baked-in labels and gradients — authored for Stash, no
+  third-party source and no licence/hotlink dependency. They are decorative
+  (`aria-hidden`); the Legend remains the accessible source of truth. A fixed
+  `aspect-[16/9]` box prevents layout shift when switching tabs; the keyboard
+  diagram and all four tabs are unchanged.
+- **Browser verification (real Chromium, via a temporary local IPC stub
+  because `getCurrentWindow()` cannot mount outside Tauri)**: at 1440×900 and
+  1024×640 the news list showed one item per row, the proxied image in the
+  first row only, and pure text cards (zero `<img>`, zero gradient elements)
+  for the no-image/failed items; the Home header had no "S"; cover boxes were
+  2:3 with `object-contain`; the Game Page showed the panel, achievements
+  chip, friend circles, tabs and nav without horizontal overflow; Xbox,
+  PlayStation and Generic tabs each loaded a 640×360 SVG with the matching
+  legend, and the Keyboard tab still rendered. `data-big-picture="true"` and
+  `--scale: 1.25` were active. The temporary harness and tab were removed.
+
+### Gaps / not verified here
+
+- `cargo clippy --all-targets -- -D warnings` and `cargo test` could not run:
+  the Rust toolchain is installed but no MSVC `cl.exe` (or any C compiler) is
+  available in this environment, so `ring`/`libsqlite3-sys`/`vswhom-sys`
+  build scripts fail. The new Rust code is reviewed but not compiled; it is
+  rustfmt-clean (`rustfmt --check src\services\news_images.rs` passes). The
+  pre-existing tree is not rustfmt-clean under this toolchain, so no
+  whole-tree reformat was kept.
+- The news proxy's real network path (allowlist, MIME/size rejection, disk
+  cache, asset URL) was not exercised end-to-end, because the Tauri backend
+  cannot be built here. The browser check mocked `get_news_image`.
+- Big Picture fullscreen window toggling, real gamepad/OSK/rumble, tray,
+  updater, offline news and the Xbox/PlayStation hardware walkthrough remain
+  manual checks on a PC with WebView2 and a controller.
+- No `v0.2.3` tag was pushed: the tree is uncommitted and pushing triggers a
+  signed release workflow; create the tag after the Rust checks pass on a
+  machine with MSVC Build Tools.

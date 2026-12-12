@@ -7,6 +7,7 @@ use crate::db::{games as game_queries, news as news_queries};
 use crate::error::{AppError, AppResult};
 use crate::models::NewsItem;
 use crate::services::news::{self, NewsContext, NewsQueue};
+use crate::services::news_images;
 use crate::AppState;
 
 #[derive(Debug, Clone, Serialize)]
@@ -80,6 +81,20 @@ pub async fn refresh_news(
             Ok(u32::from(queued))
         }
         None => Ok(news::enqueue_stale(&ctx, &queue, news::PAGE_STALE_SECS)),
+    }
+}
+
+/// Fetch a feed image once into the local cache and return its path, or
+/// `null` when the URL is disallowed/fails. The webview then loads it through
+/// the asset protocol instead of hotlinking an arbitrary remote host.
+#[tauri::command]
+pub async fn get_news_image(state: State<'_, AppState>, url: String) -> AppResult<Option<String>> {
+    match news_images::cache_news_image(&state.http, &state.data_dir, &url).await {
+        Ok(path) => Ok(Some(path.to_string_lossy().into_owned())),
+        Err(error) => {
+            tracing::debug!(%error, "news image unavailable");
+            Ok(None)
+        }
     }
 }
 

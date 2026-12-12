@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Generic game controller layout">
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#3c5068"/>
+      <stop offset="0.55" stop-color="#25364a"/>
+      <stop offset="1" stop-color="#162231"/>
+    </linearGradient>
+    <linearGradient id="grip" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2c3e54"/>
+      <stop offset="1" stop-color="#131e2a"/>
+    </linearGradient>
+    <radialGradient id="stick" cx="0.35" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#4c637d"/>
+      <stop offset="0.7" stop-color="#26384c"/>
+      <stop offset="1" stop-color="#101923"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9fc9e4"/>
+      <stop offset="1" stop-color="#3f6076"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="9" flood-color="#000" flood-opacity="0.45"/>
+    </filter>
+    <filter id="tiny" x="-50%" y="-50%" width="200%" height="200%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.5"/>
+    </filter>
+  </defs>
+
+  <!-- shoulder buttons -->
+  <g filter="url(#tiny)" font-family="Segoe UI, Arial, sans-serif" font-weight="700" text-anchor="middle">
+    <rect x="126" y="34" width="112" height="30" rx="12" fill="#1a2938" stroke="#54738c" stroke-width="2"/>
+    <text x="182" y="54" font-size="15" fill="#9fc9e4">L2 / LT</text>
+    <rect x="402" y="34" width="112" height="30" rx="12" fill="#1a2938" stroke="#54738c" stroke-width="2"/>
+    <text x="458" y="54" font-size="15" fill="#9fc9e4">R2 / RT</text>
+    <rect x="150" y="74" width="92" height="26" rx="10" fill="#24364a" stroke="#54738c" stroke-width="2"/>
+    <text x="196" y="92" font-size="13" fill="#c7d5e0">L1 / LB</text>
+    <rect x="398" y="74" width="92" height="26" rx="10" fill="#24364a" stroke="#54738c" stroke-width="2"/>
+    <text x="444" y="92" font-size="13" fill="#c7d5e0">R1 / RB</text>
+  </g>
+
+  <!-- body -->
+  <g filter="url(#soft)">
+    <path d="M214 98 H426 C480 98 512 130 532 184 L566 272 C578 306 548 330 520 310 L444 250 H196 L120 310 C92 330 62 306 74 272 L108 184 C128 130 160 98 214 98 Z"
+          fill="url(#shell)" stroke="#6b8ba4" stroke-width="3"/>
+    <path d="M214 98 H426 C480 98 512 130 532 184 L566 272 C578 306 548 330 520 310 L444 250 H196 L120 310 C92 330 62 306 74 272 L108 184 C128 130 160 98 214 98 Z"
+          fill="none" stroke="#a9c9dd" stroke-opacity="0.28" stroke-width="2"/>
+    <path d="M150 150 C190 118 250 110 320 110 C390 110 450 118 490 150" fill="none" stroke="#bcd8ea" stroke-opacity="0.16" stroke-width="4" stroke-linecap="round"/>
+    <path d="M110 274 C100 298 118 314 138 302 L196 254 M530 274 C540 298 522 314 502 302 L444 254" fill="none" stroke="#0c151e" stroke-opacity="0.5" stroke-width="8" stroke-linecap="round"/>
+  </g>
+
+  <!-- d-pad -->
+  <g filter="url(#tiny)">
+    <path d="M170 146 h30 v30 h30 v30 h-30 v30 h-30 v-30 h-30 v-30 h30 Z" fill="#1b2a39" stroke="#5e7e96" stroke-width="2"/>
+    <path d="M185 151 v25 h-25 v10 h25 v25 h10 v-25 h25 v-10 h-25 v-25 Z" fill="#2d4358"/>
+  </g>
+  <text x="185" y="264" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#9fb1c2">D-pad · Move</text>
+
+  <!-- center buttons -->
+  <g font-family="Segoe UI, Arial, sans-serif" font-weight="700" text-anchor="middle" filter="url(#tiny)">
+    <rect x="286" y="158" width="66" height="28" rx="14" fill="#1b2a39" stroke="#5e7e96" stroke-width="2"/>
+    <text x="319" y="177" font-size="13" fill="#c7d5e0">Select</text>
+    <rect x="360" y="158" width="66" height="28" rx="14" fill="#1b2a39" stroke="#5e7e96" stroke-width="2"/>
+    <text x="393" y="177" font-size="13" fill="#c7d5e0">Start</text>
+  </g>
+
+  <!-- face buttons -->
+  <g font-family="Segoe UI, Arial, sans-serif" font-weight="800" text-anchor="middle" filter="url(#tiny)">
+    <circle cx="470" cy="156" r="20" fill="#1e2f41" stroke="#7fa4bd" stroke-width="2.5"/><text x="470" y="161" font-size="15" fill="#e2edf5">4</text>
+    <circle cx="438" cy="188" r="20" fill="#1e2f41" stroke="#7fa4bd" stroke-width="2.5"/><text x="438" y="193" font-size="15" fill="#e2edf5">3</text>
+    <circle cx="502" cy="188" r="20" fill="#1e2f41" stroke="#7fa4bd" stroke-width="2.5"/><text x="502" y="193" font-size="15" fill="#e2edf5">2</text>
+    <circle cx="470" cy="220" r="20" fill="#1e2f41" stroke="#7fa4bd" stroke-width="2.5"/><text x="470" y="225" font-size="15" fill="#e2edf5">1</text>
+  </g>
+
+  <!-- analog sticks -->
+  <g filter="url(#tiny)">
+    <circle cx="248" cy="238" r="38" fill="#14202c" stroke="url(#rim)" stroke-width="3"/>
+    <circle cx="248" cy="238" r="26" fill="url(#stick)" stroke="#0b131b" stroke-width="2"/>
+    <circle cx="248" cy="238" r="10" fill="#6d90a8" opacity="0.45"/>
+    <circle cx="420" cy="238" r="38" fill="#14202c" stroke="url(#rim)" stroke-width="3"/>
+    <circle cx="420" cy="238" r="26" fill="url(#stick)" stroke="#0b131b" stroke-width="2"/>
+    <circle cx="420" cy="238" r="10" fill="#6d90a8" opacity="0.45"/>
+  </g>
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#9fb1c2" text-anchor="middle">
+    <text x="248" y="296">Left stick · Move</text>
+    <text x="420" y="296">Right stick · Scroll</text>
+  </g>
+</svg>

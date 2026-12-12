@@ -24,20 +24,6 @@ body.no-backdrop {
   text-align: center;
 }
 
-.loading-logo {
-  width: 88px;
-  height: 88px;
-  border-radius: 24px;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-head);
-  font-size: 46px;
-  font-weight: 800;
-  color: var(--accent-ink);
-  background: linear-gradient(140deg, var(--accent), #ff8a3c);
-  box-shadow: 0 0 60px rgba(255, 178, 46, 0.35);
-}
-
 .loading-status { color: var(--muted); font-size: var(--fs-sm); letter-spacing: 0.02em; }
 .loading .ember { width: 100%; }
 

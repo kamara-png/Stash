@@ -120,12 +120,13 @@ export function NewsPage() {
           ))}
         </div>
       ) : news && news.items.length > 0 ? (
-        <div className="grid gap-[var(--sp-3)] [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
-          {news.items.map((item) => (
+        <div className="flex flex-col gap-[var(--sp-3)]">
+          {news.items.map((item, index) => (
             <NewsCard
               key={item.id}
               item={item}
               gameTitle={selectedGame ? undefined : titles.get(item.gameId)}
+              eager={index < 4}
               onSelect={(selected) => void newsActions.select(selected)}
             />
           ))}

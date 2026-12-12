@@ -9,10 +9,12 @@ Stash handles artwork, launching, playtime and news.
 Grab the latest installer from the [Releases page](https://github.com/kamara-png/Stash/releases).
 Once installed, Stash can update itself: **Settings → About → Check for updates**.
 
-> Status: **v0.2.0** — Steam Big Picture-inspired purple redesign: top
-> navigation, hero and shelves, ember progress line, Bricolage Grotesque +
-> Figtree. All v1 features (library, launching, playtime, artwork, news,
-> controller, tray, data tools, installer and self-updates) are in place.
+> Status: **v0.2.3** — patch release. Slate-blue/cyan Big Picture language;
+> news images are fetched and cached by the backend (no webview hotlinks) and
+> shown one-per-row as text-first cards; the selected-game page follows the
+> Steam Big Picture detail layout; controller guide uses sharp local SVG pads;
+> the letter "S" brand mark is gone. Library, launching, playtime, artwork,
+> news, controller, tray, data tools, installer and self-updates remain intact.
 
 ## Prerequisites
 

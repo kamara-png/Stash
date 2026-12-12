@@ -3,37 +3,39 @@
  * duration used by components lives here so the look can be retuned centrally.
  * Big Picture mode raises --scale (text) and --card-scale (cards).
  *
- * Identity: an evening games room. Warm plum surfaces, marigold accent and the
- * ember line as the signature progress element.
+ * Identity: a 10-foot games room in the dark slate-blue/cyan register, with a
+ * restrained cyan focus accent. The ember line remains the progress element.
  */
 :root {
   /* Base scale. Big Picture overrides these two only. */
   --scale: 1;
   --card-scale: 1;
 
-  /* Palette */
-  --bg: #231a2e;
-  --surface-1: #322642;
-  --surface-2: #3b2e4e;
-  --surface-hover: #47385c;
-  --text: #f3eff7;
-  --text-muted: #b7aac7;
-  --text-faint: #8f7fa3;
-  /* Steam Big Picture energy, in Stash purple. */
-  --accent: #b18cff;
-  --accent-2: #d9c2ff;
-  --accent-rgb: 177, 140, 255;
-  --accent-ink: #1c1030;
-  --border: rgba(243, 239, 247, 0.09);
-  --border-strong: rgba(243, 239, 247, 0.18);
+  /* Palette — dark slate-blue surfaces, cyan/blue accent. */
+  --bg: #101822;
+  --surface-1: #1b2838;
+  --surface-2: #243347;
+  --surface-hover: #2c3e54;
+  --text: #c7d5e0;
+  --text-muted: #8f98a0;
+  --text-faint: #738394;
+  --accent: #66c0f4;
+  --accent-2: #1a9fff;
+  --accent-rgb: 102, 192, 244;
+  --accent-ink: #07131f;
+  --border: rgba(199, 213, 224, 0.1);
+  --border-strong: rgba(199, 213, 224, 0.2);
   --danger: #ff6b6b;
   --success: #5fd3a6;
   --warning: #ffd98a;
+  /* Play / confirm green, used by the small play and check glyphs. */
+  --green: #8bc34a;
+  --panel: rgba(10, 16, 24, 0.78);
 
-  /* Focus ring (2px accent + soft glow + 1.03 scale) */
+  /* Focus ring (2px cyan-blue + soft glow + 1.03 scale) */
   --focus-width: 2px;
-  --focus-glow-blur: 26px;
-  --focus-glow-alpha: 0.35;
+  --focus-glow-blur: 18px;
+  --focus-glow-alpha: 0.55;
   --focus-scale: 1.03;
 
   /* Spacing scale — 8px base */
@@ -82,6 +84,9 @@
   --card-aspect: 2 / 3;
   --banner-h: calc(320px * var(--scale));
   --logo-max-width: 40%;
+  /* One item per news row: a fixed 16:9 thumbnail beside the text. */
+  --news-thumb-w: calc(240px * var(--card-scale));
+  --news-thumb-h: calc(135px * var(--card-scale));
 
   /* Motion */
   --dur-fast: 150ms;

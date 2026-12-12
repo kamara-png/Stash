@@ -136,7 +136,7 @@
     return `
       <div class="shell">
         <aside class="rail">
-          <div class="rail-brand"><div class="rail-logo">S</div><div class="rail-name">Stash</div></div>
+          <div class="rail-brand"><div class="rail-name">Stash</div></div>
           <nav class="rail-nav">
             ${railItem("Store", "store", "#/store", ["store", "game"].includes(route))}
             ${railItem("Library", "library", "#/library", ["library", "libraryDetail"].includes(route))}

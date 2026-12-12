@@ -129,7 +129,7 @@ export function GameCard({
           event.preventDefault();
           setMenuOpen((open) => !open);
         }}
-        className={`group relative aspect-[var(--card-aspect)] overflow-hidden rounded-[var(--radius-card)] text-left ${
+        className={`group relative aspect-[var(--card-aspect)] w-[var(--card-width)] overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-1)] text-left ${
           coverFocused ? "focus-ring" : ""
         }`}
       >
@@ -149,7 +149,7 @@ export function GameCard({
             loading="lazy"
             decoding="async"
             onError={() => setImageFailed(true)}
-            className="absolute inset-0 h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-contain"
           />
         )}
 

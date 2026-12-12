@@ -51,6 +51,7 @@ pub fn run() -> AppResult<()> {
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
             fs::create_dir_all(data_dir.join("artwork"))?;
+            fs::create_dir_all(data_dir.join("news-images"))?;
             fs::create_dir_all(data_dir.join("backups"))?;
             logging::init(&data_dir.join("logs"))?;
 
@@ -58,7 +59,7 @@ pub fn run() -> AppResult<()> {
             let sessions = Arc::new(SessionManager::default());
             let http = reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(15))
-                .user_agent("Stash/0.1.0")
+                .user_agent("Stash/0.2.3")
                 .build()
                 .map_err(|error| {
                     error::AppError::internal(format!("Could not create HTTP client: {error}"))
@@ -200,6 +201,7 @@ pub fn run() -> AppResult<()> {
             commands::artwork::sgdb_key_status,
             commands::news::get_news,
             commands::news::refresh_news,
+            commands::news::get_news_image,
             commands::news::mark_news_read,
             commands::settings::get_settings,
             commands::settings::update_settings,

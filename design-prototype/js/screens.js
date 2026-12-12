@@ -40,7 +40,6 @@
   S.loading = () => `
     <div class="loading">
       <div class="loading-inner">
-        <div class="loading-logo">S</div>
         <div class="display" style="font-size:26px">Stash</div>
         ${ember(window.STATE.updateProgress, "thick")}
         <div class="loading-status" id="loading-status">Checking for updates…</div>
@@ -56,7 +55,6 @@
     <div class="content" style="display:grid;place-items:center">
       <div class="update-card">
         <div class="row row-2">
-          <div class="rail-logo" style="width:48px;height:48px">S</div>
           <div class="grow">
             <h2>Stash 0.9.4 is ready</h2>
             <div class="muted small">A new version is available to install.</div>
@@ -80,7 +78,7 @@
   /* ------------------------------------------------------------------ */
   S.signin = () => `
     <div class="content"><div class="signin-wrap"><div class="signin">
-      <div class="brand"><div class="rail-logo">S</div><div class="rail-name">Stash</div></div>
+      <div class="brand"><div class="rail-name">Stash</div></div>
       <h2>Welcome back</h2>
       <p class="muted small">Sign in to your Stash account to reach your library.</p>
       <div class="field"><label for="signin-user">Username or email</label>
@@ -389,7 +387,6 @@
     <div class="content" style="display:grid;place-items:center">
       <div class="update-card">
         <div class="row row-2">
-          <div class="rail-logo" style="width:48px;height:48px">S</div>
           <div class="grow"><h2>Installing…</h2><div class="muted small">You can keep browsing while this finishes.</div></div>
           <span class="version-pill">${window.STATE.installProgress}%</span>
         </div>
@@ -752,7 +749,6 @@
   S.closing = () => `
     <div class="closing">
       <div class="closing-inner">
-        <div class="loading-logo" style="width:64px;height:64px;font-size:32px;border-radius:18px">S</div>
         <h2>See you next time</h2>
         <p class="muted small">${window.STATE.exitChoice === "tray" ? "Stash keeps running in the tray, so your downloads and games stay ready." : "All downloads paused. Your library is safe on this PC."}</p>
         ${ember(100, "thick")}

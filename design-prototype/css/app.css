@@ -134,20 +134,6 @@ button:disabled,
   padding: 0 var(--sp-1) var(--sp-2);
 }
 
-.rail-logo {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(140deg, var(--accent), #ff8a3c);
-  color: var(--accent-ink);
-  font-family: var(--font-head);
-  font-weight: 800;
-  font-size: 20px;
-  box-shadow: 0 0 24px rgba(255, 178, 46, 0.3);
-}
-
 .rail-name {
   font-family: var(--font-head);
   font-size: 19px;
@@ -549,7 +535,7 @@ button:disabled,
 /* ---------- Grid ---------- */
 .grid-games {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--card-width), 1fr));
   gap: var(--sp-3);
 }
 
@@ -802,6 +788,7 @@ button:disabled,
     --fs-hero: 34px;
     --fs-3xl: 26px;
     --fs-2xl: 21px;
+    --card-width: 150px;
   }
 
   .rail { padding: var(--sp-2) 10px; align-items: center; }

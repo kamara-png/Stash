@@ -132,7 +132,7 @@ export function Layout() {
         style={
           backdrop
             ? {
-                backgroundImage: `linear-gradient(rgba(27,20,36,0.72), rgba(35,26,46,0.92)), url("${backdrop.url}")`,
+                backgroundImage: `linear-gradient(rgba(16,24,34,0.72), rgba(16,24,34,0.92)), url("${backdrop.url}")`,
                 opacity: 1,
               }
             : { opacity: 0 }
@@ -158,9 +158,6 @@ export function Layout() {
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
               <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
-            <div className="grid h-8 w-8 place-items-center rounded-[9px] bg-gradient-to-br from-[var(--accent)] to-[#7c4dff] font-[var(--font-display)] text-[17px] font-extrabold text-[var(--accent-ink)]">
-              S
-            </div>
             <span className="text-display text-[var(--text-lg)] text-[var(--text)]">Stash</span>
           </FocusableButton>
         </div>

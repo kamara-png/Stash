@@ -120,7 +120,7 @@ a:hover {
   height: 100%;
   width: var(--p, 0%);
   border-radius: inherit;
-  background: linear-gradient(90deg, #ff8a3c, var(--accent) 60%, var(--accent-2));
+  background: linear-gradient(90deg, var(--accent-2), var(--accent) 60%, #b6e3ff);
   box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.75);
   transition: width var(--dur-normal) var(--ease-out);
   position: relative;

@@ -91,6 +91,9 @@
   --radius-lg: 20px;
   --radius-pill: 999px;
 
+  /* One cover token for store tiles and library cards (2:3 portrait). */
+  --card-width: 184px;
+
   /* Elevation */
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
   --shadow: 0 18px 48px rgba(0, 0, 0, 0.42);

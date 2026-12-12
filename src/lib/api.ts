@@ -55,6 +55,8 @@ export const api = {
   getNews: (gameId: string | null, officialOnly: boolean, unreadOnly: boolean) =>
     invoke<NewsResponse>("get_news", { gameId, officialOnly, unreadOnly }),
   refreshNews: (gameId?: string) => invoke<number>("refresh_news", { gameId }),
+  /** Resolve a feed image to a locally cached path (null when unavailable). */
+  getNewsImage: (url: string) => invoke<string | null>("get_news_image", { url }),
   markNewsRead: (ids: string[]) => invoke<void>("mark_news_read", { ids }),
 
   getSettings: () => invoke<Settings>("get_settings"),

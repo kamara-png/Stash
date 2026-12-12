@@ -33,20 +33,39 @@ export function useGlyphStyle(): GlyphStyle {
   return override === "auto" ? controllerKind : override;
 }
 
+/** Original filled face-button SVG (no icon font, no brand artwork). */
+function FaceGlyph({ label }: { label: string }) {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="11" fill="currentColor" />
+      <circle cx="12" cy="12" r="9.3" fill="none" stroke="var(--bg)" strokeOpacity="0.25" strokeWidth="1" />
+      <text
+        x="12"
+        y="12.5"
+        textAnchor="middle"
+        dominantBaseline="middle"
+        fontSize={label.length > 1 ? 9 : 12}
+        fontWeight="800"
+        fill="var(--bg)"
+      >
+        {label}
+      </text>
+    </svg>
+  );
+}
+
 export function Glyph({ button }: { button: string }) {
   const style = useGlyphStyle();
   const label = (style === "xbox" ? xbox : playstation)[button] ?? button;
-  const long = label.length > 1;
-  return (
-    <span
-      aria-hidden="true"
-      className={`inline-grid place-items-center rounded-full border border-[var(--border-strong)] bg-[var(--surface-2)] font-bold text-[var(--text)] ${
-        long
-          ? "h-6 min-w-6 px-1.5 text-[10px]"
-          : "h-6 w-6 text-[11px]"
-      }`}
-    >
-      {label}
-    </span>
-  );
+  if (label.length > 1) {
+    return (
+      <span
+        aria-hidden="true"
+        className="inline-grid h-6 min-w-6 place-items-center rounded-full bg-current px-1.5 text-[10px] font-bold text-[var(--bg)]"
+      >
+        {label}
+      </span>
+    );
+  }
+  return <FaceGlyph label={label} />;
 }
