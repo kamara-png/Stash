@@ -36,7 +36,7 @@ export function EmptyState() {
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-[var(--sp-3)] text-center">
-      <div className="grid h-20 w-20 place-items-center rounded-[22px] bg-gradient-to-br from-[var(--accent)] to-[#ff8a3c] font-[var(--font-display)] text-[42px] font-extrabold text-[var(--accent-ink)] shadow-[0_0_60px_rgba(var(--accent-rgb),0.3)]">
+      <div className="grid h-20 w-20 place-items-center rounded-[22px] bg-gradient-to-br from-[var(--accent)] to-[#7c4dff] font-[var(--font-display)] text-[42px] font-extrabold text-[var(--accent-ink)]">
         S
       </div>
       <h1 className="text-display text-[var(--text-3xl)]">Your library is empty</h1>

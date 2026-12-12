@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 
 import { EmptyState } from "../components/EmptyState";
 import { FocusableButton } from "../components/FocusableButton";
-import { GameCard } from "../components/GameCard";
 import { VirtualGameGrid } from "../components/VirtualGameGrid";
 import { api } from "../lib/api";
 import { artworkOf, artworkSrc } from "../lib/artwork";
@@ -51,22 +50,25 @@ function ContinuePlaying({ game, onPlay }: { game: Game; onPlay: () => void }) {
             <img
               src={logoSrc}
               alt={game.title}
-              className="mt-[var(--sp-2)] max-h-24 object-contain"
+              className="mt-[var(--sp-2)] max-h-24 object-contain opacity-90"
               style={{ maxWidth: "min(var(--logo-max-width), 360px)" }}
             />
           ) : (
-            <h2 className="text-display mt-[var(--sp-2)] text-[var(--text-3xl)] leading-tight">
+            <h2 className="text-display mt-[var(--sp-2)] text-[var(--text-3xl)] leading-tight text-[var(--text-muted)]">
               {game.title}
             </h2>
           )}
-          <p className="mt-[var(--sp-2)] text-[var(--text-sm)] text-[var(--text-muted)]">
+          <p className="mt-[var(--sp-1)] font-[var(--font-label)] text-[var(--text-xs)] text-[var(--text-faint)]">
             {formatPlaytime(game.totalPlaytimeSecs)} played
           </p>
           <button
             type="button"
             onClick={onPlay}
-            className="mt-[var(--sp-4)] rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-6)] py-[var(--sp-3)] text-[var(--text-base)] font-bold text-[var(--accent-ink)]"
+            className="mt-[var(--sp-4)] inline-flex items-center gap-[var(--sp-2)] rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-5)] py-[var(--sp-2)] text-[var(--text-base)] font-semibold text-[var(--accent-ink)] hover:bg-[var(--accent-2)]"
           >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+            </svg>
             Play
           </button>
         </div>
@@ -162,16 +164,6 @@ export function LibraryPage() {
     return sorted;
   }, [games, filter, search, sort, showHidden]);
 
-  // Steam-Big-Picture-style shelf: the last played games, most recent first.
-  const recentShelf = useMemo(
-    () =>
-      (games ?? [])
-        .filter((game) => !game.hidden && game.lastPlayedAt !== null)
-        .sort((a, b) => (b.lastPlayedAt ?? 0) - (a.lastPlayedAt ?? 0))
-        .slice(0, 8),
-    [games],
-  );
-
   const continueGame = useMemo(
     () => (games ?? []).reduce<Game | null>(
       (best, game) =>
@@ -236,12 +228,12 @@ export function LibraryPage() {
         />
       )}
 
-      <div className="mb-[var(--sp-5)] flex flex-wrap items-center gap-[var(--sp-3)]">
+      <div className="mb-[var(--sp-4)] flex flex-wrap items-center gap-[var(--sp-3)]">
         <select
           aria-label="Sort games"
           value={sort}
           onChange={(event) => setSort(event.target.value as SortKey)}
-          className="rounded-[var(--radius-pill)] border border-[var(--border)] bg-[var(--surface-1)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] outline-none focus:border-[var(--accent)]"
+          className="cursor-pointer border-0 bg-transparent px-0 py-[var(--sp-1)] font-[var(--font-label)] text-[var(--text-sm)] text-[var(--text-muted)] outline-none hover:text-[var(--text)]"
         >
           {sorts.map((option) => (
             <option key={option.key} value={option.key}>
@@ -249,48 +241,29 @@ export function LibraryPage() {
             </option>
           ))}
         </select>
-        <div className="flex flex-wrap gap-[var(--sp-1)]">
+        <div className="flex flex-wrap gap-[var(--sp-3)]">
           {filters.map((option) => (
             <FocusableButton
               key={option.key}
               id={`filter-${option.key}`}
               group="filters"
               onSelect={() => setFilter(option.key)}
-              className={`rounded-[var(--radius-pill)] border px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold ${
+              className={`px-0 py-[var(--sp-1)] font-[var(--font-label)] text-[var(--text-sm)] ${
                 filter === option.key
-                  ? "border-[rgba(var(--accent-rgb),0.5)] bg-[rgba(var(--accent-rgb),0.14)] text-[var(--accent)]"
-                  : "border-transparent bg-[var(--surface-1)] text-[var(--text-muted)] hover:text-[var(--text)]"
+                  ? "text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-[6px]"
+                  : "text-[var(--text-muted)] hover:text-[var(--text)]"
               }`}
             >
               {option.label}
             </FocusableButton>
           ))}
         </div>
-        <span className="ml-auto text-[var(--text-sm)] text-[var(--text-muted)]">
+        <span className="ml-auto font-[var(--font-label)] text-[var(--text-sm)] text-[var(--text-faint)]">
           {visible.length} {visible.length === 1 ? "game" : "games"}
         </span>
       </div>
 
-      {recentShelf.length > 0 && (
-        <section className="mb-[var(--sp-6)]">
-          <h2 className="text-display mb-[var(--sp-3)] text-[var(--text-xl)]">
-            Recently played
-          </h2>
-          <div className="flex gap-[var(--sp-3)] overflow-x-auto pb-[var(--sp-2)]">
-            {recentShelf.map((game) => (
-              <GameCard
-                key={`shelf-${game.id}`}
-                idPrefix="shelf"
-                game={game}
-                startedAt={running[game.id] ?? null}
-                onPlay={() => launch.mutate(game.id)}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
-      <h2 className="text-display mb-[var(--sp-3)] text-[var(--text-xl)]">
+      <h2 className="mb-[var(--sp-3)] font-[var(--font-label)] text-[var(--text-sm)] font-semibold uppercase tracking-[0.14em] text-[var(--text-faint)]">
         Your games
       </h2>
 

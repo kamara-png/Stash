@@ -11,6 +11,7 @@ import { useUiStore } from "../store/uiStore";
 const items = [
   { to: "/library", label: "Library" },
   { to: "/news", label: "News" },
+  { to: "/controls", label: "Controls" },
   { to: "/settings", label: "Settings" },
 ] as const;
 
@@ -98,16 +99,12 @@ export function NavDrawer() {
             exit={{ x: "-100%" }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="flex items-center gap-[var(--sp-2)] px-[var(--sp-2)] pb-[var(--sp-2)]">
-              <div className="grid h-9 w-9 place-items-center rounded-[10px] bg-gradient-to-br from-[var(--accent)] to-[#7c4dff] font-[var(--font-display)] text-[20px] font-extrabold text-[var(--accent-ink)]">
-                S
-              </div>
-              <span className="text-display text-[var(--text-xl)]">Stash</span>
+            <div className="flex items-center justify-end pb-[var(--sp-1)]">
               <button
                 type="button"
                 aria-label="Close menu"
                 onClick={() => setOpen(false)}
-                className="ml-auto rounded-[var(--radius-sm)] px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+                className="rounded-[var(--radius-sm)] px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
               >
                 ✕
               </button>

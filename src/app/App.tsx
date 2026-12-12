@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { Layout } from "./Layout";
+import { ControlsPage } from "../pages/ControlsPage";
 import { GamePage } from "../pages/GamePage";
 import { LibraryPage } from "../pages/LibraryPage";
 import { NewsPage } from "../pages/NewsPage";
@@ -40,6 +41,7 @@ export function App() {
             <Route path="/game/:id" element={<GamePage />} />
             <Route path="/news" element={<NewsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/controls" element={<ControlsPage />} />
           </Route>
         </Routes>
       </HashRouter>

@@ -31,7 +31,6 @@ function defaultHints(pathname: string): Hint[] {
   return [
     { button: "select", label: "Select" },
     { button: "options", label: "Options" },
-    { button: "search", label: "Search" },
     { button: "tabPrev", label: "Tabs" },
     { button: "view", label: "Sort" },
     { button: "menu", label: "Menu" },

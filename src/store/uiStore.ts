@@ -97,7 +97,8 @@ let toastId = 0;
 
 export const useUiStore = create<UiState>((set) => ({
   inputMode: "mouse",
-  bigPicture: false,
+  // Stash is a 10-foot-first launcher: it opens in Big Picture mode.
+  bigPicture: true,
   activeModal: null,
   search: "",
   drafts: [],

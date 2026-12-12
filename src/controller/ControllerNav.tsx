@@ -6,8 +6,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { isPlayStationGamepad, rumble, useGamepad } from "./gamepad";
 import type { GamepadAction } from "./gamepad";
 import { oskShortcut } from "./oskBridge";
-import { moveFocus, moveGroup, optionsFocused, selectFocused } from "./registry";
+import { getFocusedId, moveFocus, moveGroup, optionsFocused, selectFocused } from "./registry";
 import { api } from "../lib/api";
+import { playBack, playMove, playOpen, playSelect, setSoundsEnabled } from "../lib/sounds";
 import { useUiStore } from "../store/uiStore";
 import type { GlyphOverride } from "../store/uiStore";
 
@@ -33,6 +34,10 @@ export function ControllerNav() {
       setGlyphOverride(value as GlyphOverride);
     }
   }, [settings?.buttonGlyphs, setGlyphOverride]);
+
+  useEffect(() => {
+    setSoundsEnabled(settings?.interfaceSounds !== false);
+  }, [settings?.interfaceSounds]);
 
   const bigPicture = useUiStore((state) => state.bigPicture);
   useEffect(() => {
@@ -69,11 +74,7 @@ export function ControllerNav() {
         case "search":
           if (state.osk) {
             oskShortcut("space");
-            return;
           }
-          // Focusing the search field opens the on-screen keyboard in
-          // controller mode (see useOskInput).
-          document.getElementById("app-search")?.focus();
           break;
         case "tabPrev":
         case "tabNext": {
@@ -119,16 +120,26 @@ export function ControllerNav() {
     [location.pathname, navigate],
   );
 
+  const moveWithSound = useCallback((direction: Parameters<typeof moveFocus>[0]) => {
+    const before = getFocusedId();
+    moveFocus(direction);
+    if (getFocusedId() !== before) playMove();
+  }, []);
+
   const handlers = useMemo(
     () => ({
       onDirection: (direction: Parameters<typeof moveFocus>[0]) => {
         const state = useUiStore.getState();
         if (state.inputMode !== "controller") state.setInputMode("controller");
-        moveFocus(direction);
+        moveWithSound(direction);
       },
       onAction: (action: GamepadAction) => {
         const state = useUiStore.getState();
         if (state.inputMode !== "controller") state.setInputMode("controller");
+        if (action === "select") playSelect();
+        else if (action === "back") playBack();
+        else if (action === "menu") playOpen();
+        else if (action === "tabPrev" || action === "tabNext") playMove();
         dispatch(action);
       },
       onScroll: (deltaY: number) => {
@@ -145,7 +156,7 @@ export function ControllerNav() {
         useUiStore.getState().setInputMode("mouse");
       },
     }),
-    [dispatch, settings?.bigPictureOnController],
+    [dispatch, moveWithSound, settings?.bigPictureOnController],
   );
 
   useGamepad(handlers);
@@ -173,30 +184,33 @@ export function ControllerNav() {
       switch (event.key) {
         case "ArrowUp":
           event.preventDefault();
-          moveFocus("up");
+          moveWithSound("up");
           break;
         case "ArrowDown":
           event.preventDefault();
-          moveFocus("down");
+          moveWithSound("down");
           break;
         case "ArrowLeft":
           event.preventDefault();
-          moveFocus("left");
+          moveWithSound("left");
           break;
         case "ArrowRight":
           event.preventDefault();
-          moveFocus("right");
+          moveWithSound("right");
           break;
         case "Enter":
           event.preventDefault();
+          playSelect();
           selectFocused();
           break;
         case "Backspace":
           event.preventDefault();
+          playBack();
           dispatch("back");
           break;
         case "Tab":
           event.preventDefault();
+          playMove();
           moveGroup(event.shiftKey);
           break;
       }
@@ -206,7 +220,19 @@ export function ControllerNav() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [dispatch]);
+  }, [dispatch, moveWithSound]);
+
+  // Mouse clicks on controls get the same soft click as controller selects.
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const target = (event.target as HTMLElement).closest(
+        "[data-focusable], button, a",
+      );
+      if (target) playSelect();
+    };
+    window.addEventListener("pointerdown", onPointerDown);
+    return () => window.removeEventListener("pointerdown", onPointerDown);
+  }, []);
 
   // Any real mouse movement switches back to mouse mode.
   useEffect(() => {

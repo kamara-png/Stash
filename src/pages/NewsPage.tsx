@@ -120,7 +120,7 @@ export function NewsPage() {
           ))}
         </div>
       ) : news && news.items.length > 0 ? (
-        <div className="flex flex-col gap-[var(--sp-2)]">
+        <div className="grid gap-[var(--sp-3)] [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
           {news.items.map((item) => (
             <NewsCard
               key={item.id}

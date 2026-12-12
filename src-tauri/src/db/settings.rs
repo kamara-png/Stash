@@ -49,6 +49,7 @@ pub fn defaults() -> HashMap<String, Value> {
     map.insert("bigPictureOnController".into(), Value::Bool(false));
     map.insert("buttonGlyphs".into(), Value::String("auto".into()));
     map.insert("vibration".into(), Value::Bool(true));
+    map.insert("interfaceSounds".into(), Value::Bool(true));
     map.insert("newsEnabled".into(), Value::Bool(true));
     map.insert("newsOfficialOnly".into(), Value::Bool(true));
     map.insert("newsRefreshMinutes".into(), Value::from(360));

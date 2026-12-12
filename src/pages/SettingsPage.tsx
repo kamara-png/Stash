@@ -6,6 +6,7 @@ import type { Update } from "@tauri-apps/plugin-updater";
 import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 
 import { FocusableButton } from "../components/FocusableButton";
 import { useFocusableInput } from "../controller/useFocusableInput";
@@ -217,6 +218,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export function SettingsPage() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { data: settings } = useQuery({
     queryKey: settingsKey,
     queryFn: () => api.getSettings(),
@@ -279,6 +281,28 @@ export function SettingsPage() {
           checked={bool("vibration", true)}
           onChange={(value) => update("vibration", value)}
         />
+        <Toggle
+          label="Interface sounds"
+          description="Soft clicks while navigating with a controller or keyboard."
+          checked={bool("interfaceSounds", true)}
+          onChange={(value) => update("interfaceSounds", value)}
+        />
+        <div className="flex items-center justify-between gap-[var(--sp-6)] border-b border-[var(--border)] py-[var(--sp-3)]">
+          <div>
+            <div className="text-[var(--text-base)] font-medium">Controller layouts</div>
+            <div className="text-[var(--text-sm)] text-[var(--text-muted)]">
+              What every button does on Xbox, PlayStation, generic pads and keyboard.
+            </div>
+          </div>
+          <FocusableButton
+            id="settings-controls"
+            group="settings"
+            onSelect={() => navigate("/controls")}
+            className="shrink-0 rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
+          >
+            View layouts
+          </FocusableButton>
+        </div>
         <SelectRow
           label="Button glyphs"
           value={String(settings?.buttonGlyphs ?? "auto")}

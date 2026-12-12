@@ -18,7 +18,6 @@ import { ToastHost } from "../components/ToastHost";
 import { FocusableButton } from "../components/FocusableButton";
 import { ControllerNav } from "../controller/ControllerNav";
 import { enterPage } from "../controller/registry";
-import { useOskInput } from "../controller/useOskInput";
 import { api } from "../lib/api";
 import { useAppEvents, useRunningSessions } from "../lib/events";
 import { emptyDraft, useUiStore } from "../store/uiStore";
@@ -43,8 +42,6 @@ async function pathToDraft(path: string): Promise<GameInput> {
 export function Layout() {
   const location = useLocation();
   const queryClient = useQueryClient();
-  const search = useUiStore((state) => state.search);
-  const setSearch = useUiStore((state) => state.setSearch);
   const activeModal = useUiStore((state) => state.activeModal);
   const drafts = useUiStore((state) => state.drafts);
   const propertiesGameId = useUiStore((state) => state.propertiesGameId);
@@ -55,7 +52,6 @@ export function Layout() {
   const closeProperties = useUiStore((state) => state.closeProperties);
   const closeArtwork = useUiStore((state) => state.closeArtwork);
   const setActiveModal = useUiStore((state) => state.setActiveModal);
-  const searchOsk = useOskInput(search, setSearch);
 
   useAppEvents();
 
@@ -169,23 +165,13 @@ export function Layout() {
           </FocusableButton>
         </div>
         <div className="ml-auto flex items-center gap-[var(--sp-3)]">
-          <input
-            id="app-search"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            {...searchOsk}
-            placeholder="Search games"
-            aria-label="Search games"
-            className="w-64 rounded-[var(--radius-pill)] border border-transparent bg-[var(--surface-1)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] outline-none transition-colors placeholder:text-[var(--text-faint)] focus:border-[var(--accent)]"
-          />
           <FocusableButton
             id="header-add-game"
             group="header"
             onSelect={() => void browse()}
-            className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-bold text-[var(--accent-ink)]"
+            className="rounded-[var(--radius-sm)] px-[var(--sp-2)] py-[var(--sp-2)] text-[var(--text-sm)] font-medium text-[var(--text-muted)] hover:text-[var(--text)]"
           >
-            Add Game
+            Add a game
           </FocusableButton>
         </div>
       </header>

@@ -115,7 +115,7 @@ export function GameCard({
 
   return (
     <div
-      className="relative flex flex-col gap-[var(--sp-2)] transition-transform duration-150 ease-out hover:-translate-y-0.5"
+      className="relative flex flex-col gap-[var(--sp-1)] rounded-[var(--radius-card)] p-[var(--sp-1)] transition-transform duration-150 ease-out hover:-translate-y-0.5"
       style={{ width: "var(--card-width)" }}
     >
       <button
@@ -154,7 +154,7 @@ export function GameCard({
         )}
 
         {game.metadataStatus === "pending" && (
-          <div className="absolute inset-0 animate-pulse bg-[var(--surface-1)]/60" />
+          <div className="absolute inset-0 bg-[var(--surface-1)]/40" />
         )}
         {game.unreadNews && (
           <span
@@ -175,12 +175,12 @@ export function GameCard({
       <button
         type="button"
         onClick={() => navigate(`/game/${game.id}`)}
-        className="truncate text-left font-semibold hover:text-[var(--accent)]"
+        className="truncate px-[var(--sp-1)] text-left text-[var(--text-sm)] font-semibold hover:text-[var(--accent)]"
       >
         {game.title}
       </button>
 
-      <div className="flex items-center gap-[var(--sp-1)] text-[var(--text-xs)] text-[var(--text-muted)]">
+      <div className="flex items-center gap-[var(--sp-1)] px-[var(--sp-1)] font-[var(--font-label)] text-[0.6875rem] text-[var(--text-faint)]">
         <span>
           {game.totalPlaytimeSecs > 0
             ? formatPlaytime(game.totalPlaytimeSecs)
