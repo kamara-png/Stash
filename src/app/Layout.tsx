@@ -1,4 +1,5 @@
 import { open } from "@tauri-apps/plugin-dialog";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
@@ -20,7 +21,7 @@ import { ControllerNav } from "../controller/ControllerNav";
 import { enterPage } from "../controller/registry";
 import { useOskInput } from "../controller/useOskInput";
 import { api } from "../lib/api";
-import { useAppEvents } from "../lib/events";
+import { useAppEvents, useRunningSessions } from "../lib/events";
 import { emptyDraft, useUiStore } from "../store/uiStore";
 import type { GameInput } from "../types";
 
@@ -63,6 +64,29 @@ export function Layout() {
   useEffect(() => {
     enterPage(location.pathname);
   }, [location.pathname]);
+
+  // Pause animations while a game is running (performance target).
+  const running = useRunningSessions();
+  useEffect(() => {
+    document.documentElement.dataset.gaming =
+      Object.keys(running).length > 0 ? "true" : "false";
+  }, [running]);
+
+  // The tray's "Big Picture mode" entry asks the UI to switch.
+  useEffect(() => {
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    void listen("big-picture-requested", () => {
+      useUiStore.getState().setBigPicture(true);
+    }).then((fn) => {
+      if (disposed) fn();
+      else unlisten = fn;
+    });
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, []);
 
   const addFiles = async (paths: string[]) => {
     if (paths.length === 0) return;

@@ -1,4 +1,5 @@
 pub mod args;
+pub mod backup;
 pub mod launcher;
 pub mod metadata_queue;
 pub mod news;
@@ -10,3 +11,4 @@ pub mod shortcut;
 pub mod steam;
 pub mod steamgriddb;
 pub mod title;
+pub mod tray;

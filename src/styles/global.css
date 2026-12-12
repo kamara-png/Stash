@@ -117,6 +117,12 @@ a:hover {
   border: 0;
 }
 
+/* While a game runs, decorative animations pause so Stash stays out of the way. */
+[data-gaming="true"] .animate-pulse,
+[data-gaming="true"] .animate-spin {
+  animation-play-state: paused !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

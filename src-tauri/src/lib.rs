@@ -86,14 +86,89 @@ pub fn run() -> AppResult<()> {
                 news_queue.clone(),
             );
 
+            // Daily snapshot of the database, keeping the last five.
+            {
+                let db = database
+                    .lock()
+                    .map_err(|_| error::AppError::internal("database lock is poisoned"))?;
+                if let Err(error) = services::backup::backup_if_needed(&db.conn, &data_dir) {
+                    tracing::warn!(%error, "database backup failed");
+                }
+            }
+
             app.manage(AppState {
-                db: database,
-                data_dir,
+                db: database.clone(),
+                data_dir: data_dir.clone(),
                 http,
             });
             app.manage(sessions);
             app.manage(MetadataQueue::new());
             app.manage(news_queue);
+
+            services::tray::setup(&app.handle().clone())?;
+
+            // Closing the window hides to the tray by default.
+            if let Some(window) = app.get_webview_window("main") {
+                let window_handle = window.clone();
+                window.on_window_event(move |event| {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        let state = window_handle.state::<AppState>();
+                        let (hide, notice_shown) = state
+                            .db
+                            .lock()
+                            .ok()
+                            .and_then(|db| crate::db::settings::all(&db.conn).ok())
+                            .map(|settings| {
+                                (
+                                    settings
+                                        .get("closeHidesToTray")
+                                        .and_then(serde_json::Value::as_bool)
+                                        .unwrap_or(true),
+                                    settings
+                                        .get("trayNoticeShown")
+                                        .and_then(serde_json::Value::as_bool)
+                                        .unwrap_or(false),
+                                )
+                            })
+                            .unwrap_or((true, true));
+
+                        if hide {
+                            api.prevent_close();
+                            let _ = window_handle.hide();
+                            if !notice_shown {
+                                use tauri_plugin_dialog::DialogExt;
+                                window_handle
+                                    .dialog()
+                                    .message("Stash keeps running in the system tray. Right-click the tray icon to quit.")
+                                    .title("Stash is still running")
+                                    .show(|_| {});
+                                if let Ok(mut db) = state.db.lock() {
+                                    let mut patch = std::collections::HashMap::new();
+                                    patch.insert(
+                                        "trayNoticeShown".to_string(),
+                                        serde_json::Value::Bool(true),
+                                    );
+                                    let _ = crate::db::settings::set_many(&mut db.conn, &patch);
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // Optional: open straight to the tray.
+                let start_minimized = app
+                    .state::<AppState>()
+                    .db
+                    .lock()
+                    .ok()
+                    .and_then(|db| crate::db::settings::all(&db.conn).ok())
+                    .and_then(|settings| settings.get("startMinimized").cloned())
+                    .and_then(|value| value.as_bool())
+                    .unwrap_or(false);
+                if start_minimized {
+                    let _ = window.hide();
+                }
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -127,6 +202,11 @@ pub fn run() -> AppResult<()> {
             commands::settings::get_settings,
             commands::settings::update_settings,
             commands::settings::get_app_version,
+            commands::data::export_library,
+            commands::data::import_library,
+            commands::data::open_data_folder,
+            commands::data::open_logs_folder,
+            commands::data::clear_news_cache,
         ])
         .run(tauri::generate_context!())?;
 

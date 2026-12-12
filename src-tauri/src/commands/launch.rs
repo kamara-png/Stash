@@ -13,6 +13,7 @@ use crate::services::args::split_args;
 use crate::services::launcher::launch_exe;
 use crate::services::process::ProcessInfo;
 use crate::services::process_watch::{self, SessionManager, SessionSpec};
+use crate::services::tray;
 use crate::AppState;
 
 #[derive(Debug, Clone, Serialize)]
@@ -22,25 +23,22 @@ pub struct LaunchResult {
     pub pid: Option<u32>,
 }
 
-fn lock_db(
-    state: &AppState,
-) -> AppResult<std::sync::MutexGuard<'_, crate::db::Db>> {
+fn lock_db(state: &AppState) -> AppResult<std::sync::MutexGuard<'_, crate::db::Db>> {
     state
         .db
         .lock()
         .map_err(|_| AppError::internal("database lock is poisoned"))
 }
 
-#[tauri::command]
-pub async fn launch_game(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    sessions: State<'_, Arc<SessionManager>>,
-    id: String,
+async fn launch_impl(
+    app: &AppHandle,
+    state: &AppState,
+    sessions: &Arc<SessionManager>,
+    id: &str,
 ) -> AppResult<LaunchResult> {
     let game = {
-        let db = lock_db(&state)?;
-        game_queries::get(&db.conn, &id)?
+        let db = lock_db(state)?;
+        game_queries::get(&db.conn, id)?
     };
 
     let started_at = game_queries::now_secs();
@@ -79,8 +77,8 @@ pub async fn launch_game(
     let can_track = game.track_process.is_some() || pid.is_some();
     let session_id = if can_track {
         let session_id = {
-            let db = lock_db(&state)?;
-            game_queries::create_session(&db.conn, &id, started_at, "stash")?
+            let db = lock_db(state)?;
+            game_queries::create_session(&db.conn, id, started_at, "stash")?
         };
         let _ = app.emit(
             "game-started",
@@ -90,9 +88,9 @@ pub async fn launch_game(
         process_watch::spawn_session(
             app.clone(),
             state.db.clone(),
-            sessions.inner().clone(),
+            sessions.clone(),
             SessionSpec {
-                game_id: id.clone(),
+                game_id: id.to_string(),
                 session_id,
                 track_process: game.track_process.clone(),
                 pid,
@@ -106,7 +104,7 @@ pub async fn launch_game(
         // Window behaviour on launch (only meaningful when a session will
         // restore the window later).
         let behaviour = {
-            let db = lock_db(&state)?;
+            let db = lock_db(state)?;
             setting_queries::all(&db.conn)
                 .ok()
                 .and_then(|settings| settings.get("windowOnLaunch").cloned())
@@ -129,7 +127,25 @@ pub async fn launch_game(
         None
     };
 
+    tray::rebuild(app);
     Ok(LaunchResult { session_id, pid })
+}
+
+#[tauri::command]
+pub async fn launch_game(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    sessions: State<'_, Arc<SessionManager>>,
+    id: String,
+) -> AppResult<LaunchResult> {
+    launch_impl(&app, state.inner(), sessions.inner(), &id).await
+}
+
+/// Entry point shared with the tray menu.
+pub async fn launch_by_id(app: &AppHandle, id: &str) -> AppResult<LaunchResult> {
+    let state = app.state::<AppState>();
+    let sessions = app.state::<Arc<SessionManager>>();
+    launch_impl(app, state.inner(), sessions.inner(), id).await
 }
 
 #[tauri::command]

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { NewsCard } from "../components/NewsCard";
@@ -12,7 +12,20 @@ export function NewsPage() {
   const [params, setParams] = useSearchParams();
   const selectedGame = params.get("game");
   const [officialOnly, setOfficialOnly] = useState(false);
+  const [officialApplied, setOfficialApplied] = useState(false);
   const newsActions = useNewsActions();
+
+  const { data: settings } = useQuery({
+    queryKey: ["settings"],
+    queryFn: api.getSettings,
+  });
+
+  // Apply the "Official only by default" preference once.
+  useEffect(() => {
+    if (officialApplied || !settings) return;
+    setOfficialOnly(Boolean(settings.newsOfficialOnly ?? true));
+    setOfficialApplied(true);
+  }, [settings, officialApplied]);
 
   const { data: games } = useQuery<Game[]>({
     queryKey: ["games"],

@@ -61,4 +61,10 @@ export const api = {
   updateSettings: (patch: Settings) =>
     invoke<void>("update_settings", { patch }),
   getAppVersion: () => invoke<string>("get_app_version"),
+
+  exportLibrary: (path: string) => invoke<number>("export_library", { path }),
+  importLibrary: (path: string) => invoke<number>("import_library", { path }),
+  openDataFolder: () => invoke<void>("open_data_folder"),
+  openLogsFolder: () => invoke<void>("open_logs_folder"),
+  clearNewsCache: () => invoke<void>("clear_news_cache"),
 };

@@ -4,10 +4,10 @@ A fast, beautiful, controller-friendly game launcher for Windows. Stash does not
 sell, download or install games — you add games that are already on your PC, and
 Stash handles artwork, launching, playtime and news.
 
-> Status: **Milestone 6 — Controller and Big Picture**. The whole app can be
-> driven with an Xbox or PlayStation controller: spatial focus navigation, a
-> hint bar, an on-screen keyboard, Big Picture mode and rumble. Tray, data tools
-> and packaging follow.
+> Status: **Milestone 7 — Tray, settings and polish**. Stash now lives in the
+> system tray, starts with Windows if asked, hides on close, backs up its
+> database daily, and can export/import your library. The library grid is
+> virtualized for large collections. Packaging is the last step.
 
 ## Prerequisites
 
@@ -76,13 +76,31 @@ Ambiguities and deliberate trade-offs are recorded in [DECISIONS.md](DECISIONS.m
 
 ## Manual test checklist
 
-The full checklist is built up alongside the milestones:
+Automated tests cover the logic (`npm test`, `cargo test`); these flows need a
+real PC and a human:
 
-- [ ] Add an `.exe`, a `.lnk` and a `steam://rungameid/...` URL
-- [ ] Launch a game started through another launcher and see it tracked
-- [ ] Kill Stash mid-game, restart and confirm playtime is recovered
-- [ ] Start Stash offline and confirm launching and playtime still work
-- [ ] Walk through every screen with an Xbox controller and a PlayStation controller
+- [ ] Add a game from an `.exe`, from a `.lnk` shortcut and from a
+      `steam://rungameid/...` URL; each appears and launches.
+- [ ] Add the same executable twice: Stash refuses the duplicate.
+- [ ] Play a game for two minutes: the Game Page shows about two minutes and
+      the 14-day chart gains a bar.
+- [ ] Start a game through another launcher with **Track process** set: the
+      session is recorded as "outside".
+- [ ] Kill Stash mid-game, restart: the session is recovered (at most 30 s
+      lost).
+- [ ] Start Stash offline: launching and playtime still work; cached news is
+      shown with a "Last updated" note.
+- [ ] Add a SteamGridDB key, add a well-known game: cover, banner and logo
+      appear within a few seconds and still show when offline.
+- [ ] Steam game shows its latest news; a non-Steam game shows web results or
+      a clean empty state.
+- [ ] Full controller walkthrough with an Xbox pad and with a PlayStation pad:
+      tabs, grid, options menu, modals, on-screen keyboard, Big Picture.
+- [ ] Close the window: Stash stays in the tray; the tray menu can reopen it,
+      launch a recent game, enter Big Picture and quit.
+- [ ] Export the library, remove a game, import the file: the game returns
+      with its playtime.
+- [ ] Sleep the PC during a session: the sleep time is not counted.
 
 ## License
 

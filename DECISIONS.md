@@ -176,6 +176,31 @@ made that is not dictated by the build prompt.
 - **Known gap**: the main lists, actions, modals and OSK are navigable, but not
   every text field in Properties is wired to the on-screen keyboard yet.
 
+## M7 — Tray, settings and polish
+
+- **Tray menu is rebuilt** after every launch, session end and library import
+  because Tauri menus are static once attached; this keeps the five recent
+  games current.
+- **First hide-to-tray notice** is a one-time native dialog (flag
+  `trayNoticeShown`), since the notification plugin is not in the allowed
+  plugin list.
+- **Backups** use `VACUUM INTO`, which produces a consistent snapshot even with
+  WAL active, and keep the five newest files.
+- **Export/import format** is versioned JSON: games, sessions and settings.
+  Secrets (any key containing key/secret/token) are excluded. Import merges,
+  skips duplicates by id or launch target, keeps session ids where free,
+  recomputes per-game totals from sessions, and marks imported games
+  `pending` so artwork can be re-fetched (artwork files are not exported).
+- **Start with Windows** toggles the autostart plugin's login entry.
+- **Library virtualization** is row-based with the fixed `--card-width` token,
+  using `@tanstack/react-virtual` against the main scroll container
+  (`scrollMargin` accounts for the header and filter bar above the grid).
+- **Pause while gaming**: decorative animations pause via CSS, the news
+  scheduler waits, and the gamepad loop already stops when the window is
+  unfocused. The process watcher keeps running because it is timing the game.
+- **"This week"** in Settings' default sort options refers to the same rolling
+  seven days as the stats.
+
 ## API verification (checked 2026-12-10 against live endpoints / official docs)
 
 - **SteamGridDB**: live docs are at `https://www.steamgriddb.com/api`. The

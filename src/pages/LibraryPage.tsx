@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 import { EmptyState } from "../components/EmptyState";
 import { FocusableButton } from "../components/FocusableButton";
-import { GameCard } from "../components/GameCard";
+import { VirtualGameGrid } from "../components/VirtualGameGrid";
 import { api } from "../lib/api";
 import { artworkOf, artworkSrc } from "../lib/artwork";
 import { useRunningSessions } from "../lib/events";
@@ -93,6 +93,23 @@ export function LibraryPage() {
     queryKey: ["sgdbKeyStatus"],
     queryFn: api.sgdbKeyStatus,
   });
+  const { data: settings } = useQuery({
+    queryKey: ["settings"],
+    queryFn: api.getSettings,
+  });
+
+  // Apply the saved default sort once, without overriding later manual choices.
+  const [sortApplied, setSortApplied] = useState(false);
+  useEffect(() => {
+    if (sortApplied || !settings) return;
+    const saved = settings.defaultSort;
+    if (typeof saved === "string" && sorts.some((option) => option.key === saved)) {
+      setSort(saved as SortKey);
+    }
+    setSortApplied(true);
+  }, [settings, sortApplied]);
+
+  const showHidden = Boolean(settings?.showHidden);
 
   const launch = useMutation({
     mutationFn: (id: string) => api.launchGame(id),
@@ -110,7 +127,7 @@ export function LibraryPage() {
         case "hidden":
           return game.hidden;
         default:
-          return !game.hidden;
+          return showHidden || !game.hidden;
       }
     });
 
@@ -132,7 +149,7 @@ export function LibraryPage() {
         sorted.sort((a, b) => (b.lastPlayedAt ?? 0) - (a.lastPlayedAt ?? 0));
     }
     return sorted;
-  }, [games, filter, search, sort]);
+  }, [games, filter, search, sort, showHidden]);
 
   const continueGame = useMemo(
     () => (games ?? []).reduce<Game | null>(
@@ -238,16 +255,11 @@ export function LibraryPage() {
           No games match this view.
         </p>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(var(--card-width),1fr))] gap-[var(--sp-5)]">
-          {visible.map((game) => (
-            <GameCard
-              key={game.id}
-              game={game}
-              startedAt={running[game.id] ?? null}
-              onPlay={() => launch.mutate(game.id)}
-            />
-          ))}
-        </div>
+        <VirtualGameGrid
+          games={visible}
+          running={running}
+          onPlay={(game) => launch.mutate(game.id)}
+        />
       )}
 
       {launch.isError && (

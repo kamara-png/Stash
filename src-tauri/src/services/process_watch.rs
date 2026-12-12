@@ -264,6 +264,8 @@ fn finalize(
         return kept;
     };
     manager.remove(game_id);
+    // Recent games in the tray menu changed.
+    crate::services::tray::rebuild(app);
 
     if !restore_window || !manager.running().is_empty() {
         return kept;

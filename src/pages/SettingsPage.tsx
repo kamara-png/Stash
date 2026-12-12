@@ -1,3 +1,4 @@
+import { open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -289,6 +290,11 @@ export function SettingsPage() {
 
       <Section title="Startup">
         <Toggle
+          label="Start with Windows"
+          checked={bool("startWithWindows")}
+          onChange={(value) => update("startWithWindows", value)}
+        />
+        <Toggle
           label="Close button hides to tray"
           checked={bool("closeHidesToTray", true)}
           onChange={(value) => update("closeHidesToTray", value)}
@@ -311,7 +317,138 @@ export function SettingsPage() {
           checked={bool("newsOfficialOnly", true)}
           onChange={(value) => update("newsOfficialOnly", value)}
         />
+        <SelectRow
+          label="Refresh interval"
+          value={String(settings?.newsRefreshMinutes ?? 360)}
+          options={[
+            { value: "60", label: "Every hour" },
+            { value: "360", label: "Every 6 hours" },
+            { value: "720", label: "Every 12 hours" },
+            { value: "1440", label: "Every day" },
+          ]}
+          onChange={(value) => update("newsRefreshMinutes", Number(value))}
+        />
       </Section>
+
+      <Section title="Library">
+        <SelectRow
+          label="Default sort"
+          value={String(settings?.defaultSort ?? "recent")}
+          options={[
+            { value: "recent", label: "Recently played" },
+            { value: "az", label: "A to Z" },
+            { value: "played", label: "Most played" },
+            { value: "added", label: "Recently added" },
+          ]}
+          onChange={(value) => update("defaultSort", value)}
+        />
+        <Toggle
+          label="Show hidden games in the library"
+          checked={bool("showHidden")}
+          onChange={(value) => update("showHidden", value)}
+        />
+      </Section>
+
+      <DataSection />
+      <AboutSection />
     </div>
+  );
+}
+
+function DataSection() {
+  const pushToast = useUiStore((state) => state.pushToast);
+  const queryClient = useQueryClient();
+
+  const run = async (task: () => Promise<string>) => {
+    try {
+      pushToast("info", await task());
+    } catch (cause) {
+      pushToast("error", cause instanceof Error ? cause.message : String(cause));
+    }
+  };
+
+  const exportLibrary = () =>
+    run(async () => {
+      const path = await save({
+        defaultPath: "stash-library.json",
+        filters: [{ name: "JSON", extensions: ["json"] }],
+      });
+      if (!path) return "Export cancelled.";
+      const count = await api.exportLibrary(path);
+      return `Exported ${count} game${count === 1 ? "" : "s"}.`;
+    });
+
+  const importLibrary = () =>
+    run(async () => {
+      const path = await open({
+        multiple: false,
+        filters: [{ name: "Stash export", extensions: ["json"] }],
+      });
+      if (typeof path !== "string") return "Import cancelled.";
+      const count = await api.importLibrary(path);
+      void queryClient.invalidateQueries();
+      return `Imported ${count} game${count === 1 ? "" : "s"}.`;
+    });
+
+  const clearNews = () =>
+    run(async () => {
+      await api.clearNewsCache();
+      void queryClient.invalidateQueries({ queryKey: ["news"] });
+      return "News cache cleared.";
+    });
+
+  const item =
+    "rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]";
+
+  return (
+    <Section title="Data">
+      <div className="flex flex-wrap gap-[var(--sp-2)]">
+        <FocusableButton
+          id="data-folder"
+          group="settings"
+          onSelect={() => void run(async () => { await api.openDataFolder(); return "Opened the data folder."; })}
+          className={item}
+        >
+          Open data folder
+        </FocusableButton>
+        <FocusableButton
+          id="data-logs"
+          group="settings"
+          onSelect={() => void run(async () => { await api.openLogsFolder(); return "Opened the logs folder."; })}
+          className={item}
+        >
+          Open logs folder
+        </FocusableButton>
+        <FocusableButton id="data-export" group="settings" onSelect={() => void exportLibrary()} className={item}>
+          Export library…
+        </FocusableButton>
+        <FocusableButton id="data-import" group="settings" onSelect={() => void importLibrary()} className={item}>
+          Import library…
+        </FocusableButton>
+        <FocusableButton id="data-clear-news" group="settings" onSelect={() => void clearNews()} className={item}>
+          Clear news cache
+        </FocusableButton>
+      </div>
+      <p className="mt-[var(--sp-3)] text-[var(--text-xs)] text-[var(--text-muted)]">
+        Exports contain your games, sessions and settings, never your API key.
+        Importing merges into the current library and skips duplicates.
+      </p>
+    </Section>
+  );
+}
+
+function AboutSection() {
+  const { data: version } = useQuery({
+    queryKey: ["appVersion"],
+    queryFn: api.getAppVersion,
+  });
+
+  return (
+    <Section title="About">
+      <p className="text-[var(--text-base)]">Stash {version ?? ""}</p>
+      <p className="mt-[var(--sp-1)] text-[var(--text-sm)] text-[var(--text-muted)]">
+        A fast, controller-friendly game launcher for Windows. Made by Ckay.
+      </p>
+    </Section>
   );
 }

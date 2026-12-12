@@ -347,6 +347,25 @@ pub fn game_is_stale(ctx: &NewsContext, game_id: &str, older_than: i64) -> bool 
 }
 
 /// Startup refresh, then every six hours, paused while a game runs.
+fn news_settings(ctx: &NewsContext) -> (bool, i64) {
+    let settings = ctx
+        .db
+        .lock()
+        .ok()
+        .and_then(|db| crate::db::settings::all(&db.conn).ok())
+        .unwrap_or_default();
+    let enabled = settings
+        .get("newsEnabled")
+        .and_then(|value| value.as_bool())
+        .unwrap_or(true);
+    let minutes = settings
+        .get("newsRefreshMinutes")
+        .and_then(|value| value.as_i64())
+        .unwrap_or(360)
+        .clamp(15, 24 * 60);
+    (enabled, minutes)
+}
+
 pub fn spawn_scheduler(
     ctx: NewsContext,
     sessions: Arc<SessionManager>,
@@ -355,10 +374,17 @@ pub fn spawn_scheduler(
     tauri::async_runtime::spawn(async move {
         // Let the window become interactive before touching the network.
         tokio::time::sleep(Duration::from_secs(10)).await;
-        enqueue_stale(&ctx, &queue, STARTUP_STALE_SECS);
+        if news_settings(&ctx).0 {
+            enqueue_stale(&ctx, &queue, STARTUP_STALE_SECS);
+        }
 
         loop {
-            tokio::time::sleep(Duration::from_secs(6 * 3600)).await;
+            let (enabled, minutes) = news_settings(&ctx);
+            tokio::time::sleep(Duration::from_secs((minutes * 60) as u64)).await;
+            if !enabled {
+                continue;
+            }
+            // Pause while a game runs so Stash never competes with it.
             while !sessions.running().is_empty() {
                 tokio::time::sleep(Duration::from_secs(10 * 60)).await;
             }

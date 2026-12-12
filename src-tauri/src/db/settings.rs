@@ -41,6 +41,8 @@ pub fn defaults() -> HashMap<String, Value> {
     let mut map = HashMap::new();
     map.insert("closeHidesToTray".into(), Value::Bool(true));
     map.insert("startMinimized".into(), Value::Bool(false));
+    map.insert("startWithWindows".into(), Value::Bool(false));
+    map.insert("trayNoticeShown".into(), Value::Bool(false));
     map.insert("windowOnLaunch".into(), Value::String("minimizeToTray".into()));
     map.insert("restoreOnGameClose".into(), Value::Bool(true));
     map.insert("trackOutsideLaunches".into(), Value::Bool(false));
