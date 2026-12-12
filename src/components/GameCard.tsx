@@ -20,11 +20,14 @@ export function GameCard({
   game,
   startedAt,
   onPlay,
+  idPrefix = "game",
 }: {
   game: Game;
   /** Session start time when the game is running, otherwise null. */
   startedAt: number | null;
   onPlay: () => void;
+  /** Distinguishes the same game shown in a shelf and in the grid. */
+  idPrefix?: string;
 }) {
   const elapsed = useElapsed(startedAt);
   const navigate = useNavigate();
@@ -35,8 +38,8 @@ export function GameCard({
   const [imageFailed, setImageFailed] = useState(false);
 
   const { ref: coverRef, focused: coverFocused } = useFocusable({
-    id: `game-${game.id}`,
-    group: "grid",
+    id: `${idPrefix}-${game.id}`,
+    group: idPrefix === "shelf" ? "shelf" : "grid",
     onSelect: () => navigate(`/game/${game.id}`),
     // X opens the same context menu the mouse gets with right-click.
     onOptions: () => setMenuOpen((open) => !open),
@@ -147,7 +150,7 @@ export function GameCard({
           />
         )}
         {startedAt !== null && (
-          <span className="absolute left-[var(--sp-2)] top-[var(--sp-2)] rounded-[var(--radius-pill)] bg-[var(--accent)] px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-xs)] font-bold tabular-nums text-white">
+          <span className="absolute left-[var(--sp-2)] top-[var(--sp-2)] rounded-[var(--radius-pill)] bg-[var(--accent)] px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-xs)] font-bold tabular-nums text-[var(--accent-ink)]">
             Playing {formatClock(elapsed)}
           </span>
         )}
@@ -159,10 +162,27 @@ export function GameCard({
       <button
         type="button"
         onClick={() => navigate(`/game/${game.id}`)}
-        className="truncate text-left text-[var(--text-sm)] text-[var(--text-muted)] hover:text-[var(--text)]"
+        className="truncate text-left font-semibold hover:text-[var(--accent)]"
       >
         {game.title}
       </button>
+
+      <div className="flex items-center gap-[var(--sp-1)] text-[var(--text-xs)] text-[var(--text-muted)]">
+        <span>
+          {game.totalPlaytimeSecs > 0
+            ? formatPlaytime(game.totalPlaytimeSecs)
+            : "Not played"}
+        </span>
+        {startedAt !== null && (
+          <span className="text-[var(--accent)]">· Playing</span>
+        )}
+        {game.unreadNews && (
+          <span
+            aria-label="Unread news"
+            className="ml-auto h-1.5 w-1.5 rounded-full bg-[var(--accent)]"
+          />
+        )}
+      </div>
 
       {menuOpen && (
         <div className="absolute left-0 top-0 z-30 w-52 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--surface-2)] p-[var(--sp-1)] shadow-[var(--shadow-lg)]">

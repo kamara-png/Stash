@@ -9,10 +9,10 @@ Stash handles artwork, launching, playtime and news.
 Grab the latest installer from the [Releases page](https://github.com/kamara-png/Stash/releases).
 Once installed, Stash can update itself: **Settings → About → Check for updates**.
 
-> Status: **Milestone 7 — Tray, settings and polish**. Stash now lives in the
-> system tray, starts with Windows if asked, hides on close, backs up its
-> database daily, and can export/import your library. The library grid is
-> virtualized for large collections. Packaging is the last step.
+> Status: **v0.2.0** — Steam Big Picture-inspired purple redesign: top
+> navigation, hero and shelves, ember progress line, Bricolage Grotesque +
+> Figtree. All v1 features (library, launching, playtime, artwork, news,
+> controller, tray, data tools, installer and self-updates) are in place.
 
 ## Prerequisites
 

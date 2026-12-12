@@ -136,8 +136,17 @@ export function Layout() {
       <ControllerNav />
       {/* Big Picture is fullscreen, so the custom window bar is pointless. */}
       {!bigPicture && <TitleBar />}
-      <header className="flex shrink-0 items-center gap-[var(--sp-4)] border-b border-[var(--border)] px-[var(--sp-6)]">
-        <NavTabs />
+      <div className="flex min-h-0 flex-1 flex-col">
+      <header
+        className="flex shrink-0 items-center gap-[var(--sp-4)] border-b border-[var(--border)] px-[var(--sp-6)]"
+        style={{ height: "var(--tabbar-h)" }}
+      >
+        <div className="flex items-center gap-[var(--sp-2)]">
+          <div className="grid h-8 w-8 place-items-center rounded-[9px] bg-gradient-to-br from-[var(--accent)] to-[#7c4dff] font-[var(--font-display)] text-[17px] font-extrabold text-[var(--accent-ink)]">
+            S
+          </div>
+          <NavTabs />
+        </div>
         <div className="ml-auto flex items-center gap-[var(--sp-3)]">
           <input
             id="app-search"
@@ -147,21 +156,13 @@ export function Layout() {
             {...searchOsk}
             placeholder="Search games"
             aria-label="Search games"
-            className="w-56 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-1)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--accent)]"
+            className="w-64 rounded-[var(--radius-pill)] border border-transparent bg-[var(--surface-1)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] outline-none transition-colors placeholder:text-[var(--text-faint)] focus:border-[var(--accent)]"
           />
-          <FocusableButton
-            id="header-bigpicture"
-            group="header"
-            onSelect={() => useUiStore.getState().toggleBigPicture()}
-            className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
-          >
-            Big Picture
-          </FocusableButton>
           <FocusableButton
             id="header-add-url"
             group="header"
             onSelect={() => void addByUrl()}
-            className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
+            className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
           >
             Add by URL
           </FocusableButton>
@@ -169,7 +170,7 @@ export function Layout() {
             id="header-add-game"
             group="header"
             onSelect={() => void browse()}
-            className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-white"
+            className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-bold text-[var(--accent-ink)]"
           >
             Add Game
           </FocusableButton>
@@ -227,6 +228,7 @@ export function Layout() {
       <OnScreenKeyboard />
       <ButtonHints />
       <ToastHost />
+      </div>
     </div>
   );
 }

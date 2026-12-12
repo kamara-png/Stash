@@ -85,7 +85,7 @@ export function NewsPage() {
           onClick={() => setGame(null)}
           className={`rounded-[var(--radius-pill)] px-[var(--sp-3)] py-[var(--sp-1)] text-[var(--text-sm)] ${
             selectedGame === null
-              ? "bg-[var(--accent)] text-white"
+              ? "bg-[var(--accent)] text-[var(--accent-ink)]"
               : "bg-[var(--surface-1)] text-[var(--text-muted)] hover:text-[var(--text)]"
           }`}
         >
@@ -98,7 +98,7 @@ export function NewsPage() {
             onClick={() => setGame(game.id)}
             className={`flex items-center gap-[var(--sp-2)] rounded-[var(--radius-pill)] px-[var(--sp-3)] py-[var(--sp-1)] text-[var(--text-sm)] ${
               selectedGame === game.id
-                ? "bg-[var(--accent)] text-white"
+                ? "bg-[var(--accent)] text-[var(--accent-ink)]"
                 : "bg-[var(--surface-1)] text-[var(--text-muted)] hover:text-[var(--text)]"
             }`}
           >

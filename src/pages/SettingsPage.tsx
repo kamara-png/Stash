@@ -108,7 +108,7 @@ function SgdbKeySection() {
           type="button"
           disabled={key.trim() === ""}
           onClick={() => save.mutate()}
-          className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-white disabled:opacity-40"
+          className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-40"
         >
           Save key
         </button>
@@ -521,7 +521,7 @@ function UpdateButton() {
             id="about-install-update"
             group="settings"
             onSelect={() => void install()}
-            className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-white"
+            className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-[var(--accent-ink)]"
           >
             Install {version} and restart
           </FocusableButton>

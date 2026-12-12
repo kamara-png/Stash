@@ -170,7 +170,7 @@ export function GamePage() {
             <button
               type="button"
               disabled
-              className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-6)] py-[var(--sp-3)] text-[var(--text-base)] font-bold tabular-nums text-white"
+              className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-6)] py-[var(--sp-3)] text-[var(--text-base)] font-bold tabular-nums text-[var(--accent-ink)]"
             >
               Playing {formatClock(elapsed)}
             </button>
@@ -188,7 +188,7 @@ export function GamePage() {
             id="game-play"
             group="actions"
             onSelect={() => launch.mutate()}
-            className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-6)] py-[var(--sp-3)] text-[var(--text-base)] font-bold text-white"
+            className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-6)] py-[var(--sp-3)] text-[var(--text-base)] font-bold text-[var(--accent-ink)]"
           >
             Play
           </FocusableButton>

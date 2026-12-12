@@ -137,7 +137,7 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
               }}
               className={`rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] ${
                 tab === item.kind
-                  ? "bg-[var(--accent)] text-white"
+                  ? "bg-[var(--accent)] text-[var(--accent-ink)]"
                   : "bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-[var(--text)]"
               }`}
             >
@@ -265,7 +265,7 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
                     group="artwork"
                     disabled={setArtwork.isPending}
                     onSelect={() => setArtwork.mutate(selected)}
-                    className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-white disabled:opacity-50"
+                    className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-50"
                   >
                     {setArtwork.isPending ? "Applying…" : "Use this artwork"}
                   </FocusableButton>

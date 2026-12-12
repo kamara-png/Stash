@@ -233,7 +233,7 @@ export function AddGameModal({
             onClick={() => set("launchType", "exe")}
             className={`rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] ${
               form.launchType === "exe"
-                ? "bg-[var(--accent)] text-white"
+                ? "bg-[var(--accent)] text-[var(--accent-ink)]"
                 : "bg-[var(--surface-2)] text-[var(--text-muted)]"
             }`}
           >
@@ -244,7 +244,7 @@ export function AddGameModal({
             onClick={() => set("launchType", "url")}
             className={`rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] ${
               form.launchType === "url"
-                ? "bg-[var(--accent)] text-white"
+                ? "bg-[var(--accent)] text-[var(--accent-ink)]"
                 : "bg-[var(--surface-2)] text-[var(--text-muted)]"
             }`}
           >
@@ -332,7 +332,7 @@ export function AddGameModal({
             group="modal"
             disabled={busy}
             onSelect={() => void save()}
-            className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-white disabled:opacity-50"
+            className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-50"
           >
             {busy ? "Adding…" : queueLength > 1 ? `Add and continue (${queueLength})` : "Add game"}
           </FocusableButton>

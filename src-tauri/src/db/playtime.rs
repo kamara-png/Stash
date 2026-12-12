@@ -53,15 +53,6 @@ pub fn active_sessions(conn: &Connection) -> AppResult<Vec<ActiveSessionRow>> {
     Ok(sessions)
 }
 
-pub fn active_session_for_game(
-    conn: &Connection,
-    game_id: &str,
-) -> AppResult<Option<ActiveSessionRow>> {
-    Ok(active_sessions(conn)?
-        .into_iter()
-        .find(|session| session.game_id == game_id))
-}
-
 pub fn heartbeat(conn: &Connection, id: i64, at: i64) -> AppResult<()> {
     conn.execute(
         "UPDATE play_sessions SET last_heartbeat_at = ?2 WHERE id = ?1 AND ended_at IS NULL",

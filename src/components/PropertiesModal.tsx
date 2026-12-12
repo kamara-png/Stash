@@ -244,7 +244,7 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
               type="button"
               disabled={mutation.isPending}
               onClick={() => mutation.mutate()}
-              className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-white disabled:opacity-50"
+              className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-50"
             >
               Save
             </button>

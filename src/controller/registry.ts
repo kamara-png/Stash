@@ -160,10 +160,6 @@ export function focusFirstInGroup(group: string): boolean {
   return true;
 }
 
-export function hasEntry(id: string): boolean {
-  return entries.has(id);
-}
-
 /** Call on route changes: saves the old page's focus and restores the new one. */
 export function enterPage(key: string): void {
   if (focusedId) lastFocusByPage.set(currentPageKey, focusedId);

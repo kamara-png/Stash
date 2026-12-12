@@ -22,7 +22,7 @@ function Tab({ to, label }: { to: string; label: string }) {
       to={to}
       data-focusable="true"
       className={({ isActive }) =>
-        `relative rounded-[var(--radius-sm)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-base)] font-medium transition-colors ${
+        `rounded-[var(--radius-pill)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-base)] font-semibold transition-colors ${
           isActive
             ? "bg-[var(--surface-2)] text-[var(--text)]"
             : "text-[var(--text-muted)] hover:bg-[var(--surface-1)] hover:text-[var(--text)]"
@@ -36,11 +36,7 @@ function Tab({ to, label }: { to: string; label: string }) {
 
 export function NavTabs() {
   return (
-    <nav
-      aria-label="Main navigation"
-      className="flex items-center gap-[var(--sp-1)]"
-      style={{ height: "var(--tabbar-h)" }}
-    >
+    <nav aria-label="Main navigation" className="flex items-center gap-[var(--sp-1)]">
       {tabs.map((tab) => (
         <Tab key={tab.to} to={tab.to} label={tab.label} />
       ))}

@@ -260,26 +260,6 @@ impl Sgdb {
         Ok(games)
     }
 
-    /// Full-text search (used by "Search a different game" in the picker).
-    pub async fn search_exact(&self, term: &str) -> AppResult<Vec<SgdbGame>> {
-        let mut url = self.url("/search")?;
-        url.path_segments_mut()
-            .map_err(|_| AppError::internal("Bad SteamGridDB search URL"))?
-            .push(term);
-        let games: Vec<SgdbGame> = self.get(url, &[]).await?;
-        Ok(games)
-    }
-
-    pub async fn game_by_id(&self, id: i64) -> AppResult<Option<SgdbGame>> {
-        let url = self.url(&format!("/games/id/{id}"))?;
-        match self.get::<SgdbGame>(url, &[]).await {
-            Ok(game) => Ok(Some(game)),
-            // A 404 is a normal "not found", not an error worth a toast.
-            Err(AppError::Network { .. }) => Ok(None),
-            Err(other) => Err(other),
-        }
-    }
-
     /// Artwork alternatives for one kind, 50 per API page (24 shown at a time).
     pub async fn list_images(
         &self,

@@ -35,16 +35,19 @@ export function EmptyState() {
   };
 
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-[var(--sp-5)] text-center">
-      <div className="text-display text-[var(--text-3xl)]">Your library is empty</div>
-      <p className="max-w-md text-[var(--text-base)] text-[var(--text-muted)]">
-        Stash keeps track of games already installed on your PC. Add an executable,
-        a shortcut or a launcher link to get started.
+    <div className="flex h-full flex-col items-center justify-center gap-[var(--sp-3)] text-center">
+      <div className="grid h-20 w-20 place-items-center rounded-[22px] bg-gradient-to-br from-[var(--accent)] to-[#ff8a3c] font-[var(--font-display)] text-[42px] font-extrabold text-[var(--accent-ink)] shadow-[0_0_60px_rgba(var(--accent-rgb),0.3)]">
+        S
+      </div>
+      <h1 className="text-display text-[var(--text-3xl)]">Your library is empty</h1>
+      <p className="max-w-md text-[var(--text-base)] leading-relaxed text-[var(--text-muted)]">
+        Stash keeps track of the games already installed on your PC. Add an
+        executable, a shortcut or a launcher link to get started.
       </p>
       <button
         type="button"
         onClick={() => void addGame()}
-        className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-6)] py-[var(--sp-3)] text-[var(--text-lg)] font-bold text-white"
+        className="mt-[var(--sp-2)] rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-6)] py-[var(--sp-3)] text-[var(--text-lg)] font-bold text-[var(--accent-ink)] shadow-[0_8px_30px_rgba(var(--accent-rgb),0.25)]"
       >
         Add your first game
       </button>
@@ -54,7 +57,7 @@ export function EmptyState() {
           type="button"
           className="text-[var(--accent)] underline underline-offset-2"
           onClick={() =>
-            void openUrl("https://www.steamgriddb.com/profile/preferences/api")
+            void openUrl("https://www.steamgriddb.com/profile/preferences")
           }
         >
           How do I get a key?

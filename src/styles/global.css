@@ -93,6 +93,8 @@ a:hover {
   transform: none;
 }
 
+
+
 [data-input-mode="controller"] body,
 [data-input-mode="controller"] * {
   cursor: none !important;
@@ -102,6 +104,47 @@ a:hover {
   font-family: var(--font-display);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-tight);
+}
+
+/* The ember line: signature progress element for loading, updates, installs. */
+.ember {
+  position: relative;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: rgba(var(--accent-rgb), 0.14);
+  overflow: hidden;
+}
+
+.ember > i {
+  display: block;
+  height: 100%;
+  width: var(--p, 0%);
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff8a3c, var(--accent) 60%, var(--accent-2));
+  box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.75);
+  transition: width var(--dur-normal) var(--ease-out);
+  position: relative;
+}
+
+.ember > i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: translateX(-100%);
+  animation: ember-shimmer 1.6s infinite;
+}
+
+@keyframes ember-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ember > i::after {
+    animation: none;
+  }
 }
 
 .truncate {

@@ -123,7 +123,7 @@ export function OnScreenKeyboard() {
           {osk.value || " "}
         </span>
         {shift && (
-          <span className="rounded-[var(--radius-pill)] bg-[var(--accent)] px-[var(--sp-2)] text-[var(--text-xs)] font-bold text-white">
+          <span className="rounded-[var(--radius-pill)] bg-[var(--accent)] px-[var(--sp-2)] text-[var(--text-xs)] font-bold text-[var(--accent-ink)]">
             Shift
           </span>
         )}

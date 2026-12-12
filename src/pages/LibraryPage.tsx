@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 import { EmptyState } from "../components/EmptyState";
 import { FocusableButton } from "../components/FocusableButton";
+import { GameCard } from "../components/GameCard";
 import { VirtualGameGrid } from "../components/VirtualGameGrid";
 import { api } from "../lib/api";
 import { artworkOf, artworkSrc } from "../lib/artwork";
@@ -64,7 +65,7 @@ function ContinuePlaying({ game, onPlay }: { game: Game; onPlay: () => void }) {
           <button
             type="button"
             onClick={onPlay}
-            className="mt-[var(--sp-4)] rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-6)] py-[var(--sp-3)] text-[var(--text-base)] font-bold text-white"
+            className="mt-[var(--sp-4)] rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-6)] py-[var(--sp-3)] text-[var(--text-base)] font-bold text-[var(--accent-ink)]"
           >
             Play
           </button>
@@ -161,6 +162,16 @@ export function LibraryPage() {
     return sorted;
   }, [games, filter, search, sort, showHidden]);
 
+  // Steam-Big-Picture-style shelf: the last played games, most recent first.
+  const recentShelf = useMemo(
+    () =>
+      (games ?? [])
+        .filter((game) => !game.hidden && game.lastPlayedAt !== null)
+        .sort((a, b) => (b.lastPlayedAt ?? 0) - (a.lastPlayedAt ?? 0))
+        .slice(0, 8),
+    [games],
+  );
+
   const continueGame = useMemo(
     () => (games ?? []).reduce<Game | null>(
       (best, game) =>
@@ -211,7 +222,7 @@ export function LibraryPage() {
           <button
             type="button"
             onClick={() => navigate("/settings")}
-            className="shrink-0 rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-white"
+            className="shrink-0 rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-[var(--accent-ink)]"
           >
             Open Settings
           </button>
@@ -230,7 +241,7 @@ export function LibraryPage() {
           aria-label="Sort games"
           value={sort}
           onChange={(event) => setSort(event.target.value as SortKey)}
-          className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-1)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)]"
+          className="rounded-[var(--radius-pill)] border border-[var(--border)] bg-[var(--surface-1)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] outline-none focus:border-[var(--accent)]"
         >
           {sorts.map((option) => (
             <option key={option.key} value={option.key}>
@@ -238,17 +249,17 @@ export function LibraryPage() {
             </option>
           ))}
         </select>
-        <div className="flex gap-[var(--sp-1)] rounded-[var(--radius-sm)] bg-[var(--surface-1)] p-[var(--sp-1)]">
+        <div className="flex flex-wrap gap-[var(--sp-1)]">
           {filters.map((option) => (
             <FocusableButton
               key={option.key}
               id={`filter-${option.key}`}
               group="filters"
               onSelect={() => setFilter(option.key)}
-              className={`rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-1)] text-[var(--text-sm)] ${
+              className={`rounded-[var(--radius-pill)] border px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold ${
                 filter === option.key
-                  ? "bg-[var(--surface-2)] text-[var(--text)]"
-                  : "text-[var(--text-muted)] hover:text-[var(--text)]"
+                  ? "border-[rgba(var(--accent-rgb),0.5)] bg-[rgba(var(--accent-rgb),0.14)] text-[var(--accent)]"
+                  : "border-transparent bg-[var(--surface-1)] text-[var(--text-muted)] hover:text-[var(--text)]"
               }`}
             >
               {option.label}
@@ -259,6 +270,25 @@ export function LibraryPage() {
           {visible.length} {visible.length === 1 ? "game" : "games"}
         </span>
       </div>
+
+      {recentShelf.length > 0 && (
+        <section className="mb-[var(--sp-6)]">
+          <h2 className="text-display mb-[var(--sp-3)] text-[var(--text-xl)]">
+            Recently played
+          </h2>
+          <div className="flex gap-[var(--sp-3)] overflow-x-auto pb-[var(--sp-2)]">
+            {recentShelf.map((game) => (
+              <GameCard
+                key={`shelf-${game.id}`}
+                idPrefix="shelf"
+                game={game}
+                startedAt={running[game.id] ?? null}
+                onPlay={() => launch.mutate(game.id)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       <h2 className="text-display mb-[var(--sp-3)] text-[var(--text-xl)]">
         Your games
