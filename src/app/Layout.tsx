@@ -129,10 +129,13 @@ export function Layout() {
 
   const pageTransition: CSSProperties = { height: "100%" };
 
+  const bigPicture = useUiStore((state) => state.bigPicture);
+
   return (
-    <div className="flex h-full flex-col bg-[var(--bg)] text-[var(--text)]">
+    <div className="flex h-full flex-col bg-transparent text-[var(--text)]">
       <ControllerNav />
-      <TitleBar />
+      {/* Big Picture is fullscreen, so the custom window bar is pointless. */}
+      {!bigPicture && <TitleBar />}
       <header className="flex shrink-0 items-center gap-[var(--sp-4)] border-b border-[var(--border)] px-[var(--sp-6)]">
         <NavTabs />
         <div className="ml-auto flex items-center gap-[var(--sp-3)]">

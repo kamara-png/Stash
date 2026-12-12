@@ -235,9 +235,19 @@ pub async fn fetch_kind(
     sgdb_game_id: i64,
     kind: ArtworkKind,
 ) -> AppResult<bool> {
-    let images = sgdb
+    // Some games reject the dimension filter with HTTP 400; retry once
+    // without it rather than losing the artwork entirely.
+    let images = match sgdb
         .list_images(kind, sgdb_game_id, 0, kind.dimensions())
-        .await?;
+        .await
+    {
+        Ok(images) => images,
+        Err(error @ AppError::InvalidInput { .. }) if !kind.dimensions().is_empty() => {
+            tracing::warn!(%error, ?kind, "dimension filter rejected; retrying without it");
+            sgdb.list_images(kind, sgdb_game_id, 0, &[]).await?
+        }
+        Err(error) => return Err(error),
+    };
     let static_images: Vec<SgdbImage> = images.into_iter().filter(usable).collect();
     let Some(best) = steamgriddb::pick_best(&static_images) else {
         return Ok(false);

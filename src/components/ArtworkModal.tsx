@@ -15,6 +15,21 @@ const tabs: Array<{ kind: ArtworkKind; label: string }> = [
   { kind: "icon", label: "Icon" },
 ];
 
+/**
+ * Each artwork kind has its own shape: covers are portrait, banners wide,
+ * logos wide with transparency and icons square. Matching the preview to the
+ * real orientation keeps thumbnails from being cropped into nonsense.
+ */
+const layoutFor: Record<
+  ArtworkKind,
+  { aspect: string; fit: "cover" | "contain"; minWidth: string; preview: string }
+> = {
+  grid: { aspect: "aspect-[2/3]", fit: "cover", minWidth: "120px", preview: "max-h-40" },
+  hero: { aspect: "aspect-video", fit: "cover", minWidth: "220px", preview: "max-h-28" },
+  logo: { aspect: "aspect-video", fit: "contain", minWidth: "220px", preview: "max-h-24" },
+  icon: { aspect: "aspect-square", fit: "contain", minWidth: "96px", preview: "max-h-16" },
+};
+
 export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () => void }) {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<ArtworkKind>("grid");
@@ -162,7 +177,11 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
 
         {currentSrc && (
           <div className="flex items-center gap-[var(--sp-4)] rounded-[var(--radius-sm)] bg-[var(--surface-2)] p-[var(--sp-3)]">
-            <img src={currentSrc} alt="Current artwork" className="max-h-24 max-w-40 rounded-[var(--radius-sm)] object-contain" />
+            <img
+              src={currentSrc}
+              alt="Current artwork"
+              className={`${layoutFor[tab].preview} max-w-52 rounded-[var(--radius-sm)] bg-black/30 object-contain`}
+            />
             <div className="text-[var(--text-sm)] text-[var(--text-muted)]">
               Current {tab} · {current?.source === "local" ? "local image" : "SteamGridDB"}
             </div>
@@ -178,7 +197,12 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
           <p className="py-[var(--sp-6)] text-center text-[var(--text-muted)]">Loading alternatives…</p>
         ) : (
           <>
-            <div className="grid max-h-[46vh] grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-[var(--sp-3)] overflow-auto">
+            <div
+              className="grid max-h-[46vh] gap-[var(--sp-3)] overflow-auto"
+              style={{
+                gridTemplateColumns: `repeat(auto-fill, minmax(${layoutFor[tab].minWidth}, 1fr))`,
+              }}
+            >
               {(options?.items ?? []).map((option) => (
                 <button
                   key={option.id}
@@ -192,7 +216,9 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
                     alt=""
                     loading="lazy"
                     decoding="async"
-                    className="aspect-[2/3] w-full object-cover transition-transform group-hover:scale-[1.02]"
+                    className={`${layoutFor[tab].aspect} w-full ${
+                      layoutFor[tab].fit === "cover" ? "object-cover" : "object-contain p-2"
+                    } transition-transform group-hover:scale-[1.02]`}
                   />
                 </button>
               ))}

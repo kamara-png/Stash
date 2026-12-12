@@ -14,7 +14,12 @@ body,
 }
 
 body {
-  background: var(--bg);
+  /* Cinematic ambience: a soft accent glow behind the content. */
+  background:
+    radial-gradient(1100px 520px at 50% -12%, rgba(var(--accent-rgb), 0.16), transparent 70%),
+    radial-gradient(800px 500px at 110% 8%, rgba(var(--accent-rgb), 0.07), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-ui);
   font-size: var(--text-base);

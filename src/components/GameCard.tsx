@@ -100,7 +100,10 @@ export function GameCard({
   ];
 
   return (
-    <div className="relative flex flex-col gap-[var(--sp-2)]" style={{ width: "var(--card-width)" }}>
+    <div
+      className="relative flex flex-col gap-[var(--sp-2)] transition-transform duration-150 ease-out hover:-translate-y-0.5"
+      style={{ width: "var(--card-width)" }}
+    >
       <button
         ref={coverRef as React.RefObject<HTMLButtonElement>}
         type="button"

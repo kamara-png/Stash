@@ -127,9 +127,16 @@ pub async fn list_artwork_options(
     let start = (offset % API_PAGE_SIZE) as usize;
 
     let sgdb = Sgdb::new(state.http.clone(), key);
-    let images = sgdb
+    let images = match sgdb
         .list_images(kind, sgdb_id, api_page, kind.dimensions())
-        .await?;
+        .await
+    {
+        Ok(images) => images,
+        Err(AppError::InvalidInput { .. }) if !kind.dimensions().is_empty() => {
+            sgdb.list_images(kind, sgdb_id, api_page, &[]).await?
+        }
+        Err(error) => return Err(error),
+    };
 
     let items: Vec<ArtworkOption> = images
         .into_iter()

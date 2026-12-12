@@ -31,6 +31,7 @@ const filters: Array<{ key: FilterKey; label: string }> = [
 
 function ContinuePlaying({ game, onPlay }: { game: Game; onPlay: () => void }) {
   const heroSrc = artworkSrc(artworkOf(game, "hero"));
+  const logoSrc = artworkSrc(artworkOf(game, "logo"));
   return (
     <section className="mb-[var(--sp-6)] overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-1)]">
       <div
@@ -45,9 +46,18 @@ function ContinuePlaying({ game, onPlay }: { game: Game; onPlay: () => void }) {
           <span className="text-[var(--text-xs)] uppercase tracking-widest text-[var(--text-muted)]">
             Continue playing
           </span>
-          <h2 className="text-display mt-[var(--sp-2)] text-[var(--text-3xl)] leading-tight">
-            {game.title}
-          </h2>
+          {logoSrc ? (
+            <img
+              src={logoSrc}
+              alt={game.title}
+              className="mt-[var(--sp-2)] max-h-24 object-contain"
+              style={{ maxWidth: "min(var(--logo-max-width), 360px)" }}
+            />
+          ) : (
+            <h2 className="text-display mt-[var(--sp-2)] text-[var(--text-3xl)] leading-tight">
+              {game.title}
+            </h2>
+          )}
           <p className="mt-[var(--sp-2)] text-[var(--text-sm)] text-[var(--text-muted)]">
             {formatPlaytime(game.totalPlaytimeSecs)} played
           </p>
@@ -249,6 +259,10 @@ export function LibraryPage() {
           {visible.length} {visible.length === 1 ? "game" : "games"}
         </span>
       </div>
+
+      <h2 className="text-display mb-[var(--sp-3)] text-[var(--text-xl)]">
+        Your games
+      </h2>
 
       {visible.length === 0 ? (
         <p className="py-[var(--sp-10)] text-center text-[var(--text-muted)]">

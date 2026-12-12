@@ -164,9 +164,25 @@ impl Sgdb {
                 return Err(AppError::invalid("SteamGridDB rejected the API key"));
             }
             if !status.is_success() {
-                return Err(AppError::network(format!(
-                    "SteamGridDB returned HTTP {status}"
-                )));
+                // The API explains bad requests in the body; keep it short and
+                // never include the request (the key lives in a header).
+                let detail = response
+                    .text()
+                    .await
+                    .unwrap_or_default()
+                    .chars()
+                    .take(200)
+                    .collect::<String>();
+                let message = if detail.trim().is_empty() {
+                    format!("SteamGridDB returned HTTP {status}")
+                } else {
+                    format!("SteamGridDB returned HTTP {status}: {detail}")
+                };
+                return if status.is_client_error() {
+                    Err(AppError::invalid(message))
+                } else {
+                    Err(AppError::network(message))
+                };
             }
 
             let envelope: Envelope<T> = response.json().await.map_err(|error| {
