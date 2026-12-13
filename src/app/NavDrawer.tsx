@@ -6,7 +6,6 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   ClockIcon,
   ControllerIcon,
-  GridIcon,
   HomeIcon,
   NewsIcon,
   PlusIcon,
@@ -211,8 +210,6 @@ function DrawerButton({
 export function NavDrawer() {
   const open = useUiStore((state) => state.drawerOpen);
   const setOpen = useUiStore((state) => state.setDrawerOpen);
-  const bigPicture = useUiStore((state) => state.bigPicture);
-  const toggleBigPicture = useUiStore((state) => state.toggleBigPicture);
   const inputMode = useUiStore((state) => state.inputMode);
   const glyphStyle = useUiStore((state) =>
     state.glyphOverride === "auto" ? state.controllerKind : state.glyphOverride,
@@ -278,13 +275,6 @@ export function NavDrawer() {
             />
             <DrawerLink to="/settings" label="Settings" icon={<SlidersIcon size={22} />} />
             <DrawerLink to="/controls" label="Controllers" icon={<ControllerIcon size={22} />} />
-            <DrawerButton
-              id="tab-big-picture"
-              label="Big Art Mode"
-              icon={<GridIcon size={22} />}
-              active={bigPicture}
-              onActivate={toggleBigPicture}
-            />
           </nav>
 
           <div className="mt-auto flex flex-col gap-[var(--sp-3)] pt-[var(--sp-4)]">

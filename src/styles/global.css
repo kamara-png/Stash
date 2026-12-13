@@ -93,6 +93,15 @@ a:hover {
   padding-inline: clamp(var(--sp-6), 3.75vw, calc(72px * var(--scale)));
 }
 
+/* Horizontal carousels (Big Art) scroll without a visible scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 [data-input-mode="controller"] [data-focusable="true"] {
   cursor: default;
 }

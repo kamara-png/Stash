@@ -12,12 +12,14 @@ import { AddGameModal } from "../components/AddGameModal";
 import { ArtworkModal } from "../components/ArtworkModal";
 import { ButtonHints } from "../components/ButtonHints";
 import { OnScreenKeyboard } from "../components/OnScreenKeyboard";
+import { QuickAccess } from "../components/QuickAccess";
+import { Screensaver } from "../components/Screensaver";
 import { PropertiesModal } from "../components/PropertiesModal";
 import { ToastHost } from "../components/ToastHost";
 import { FocusableButton } from "../components/FocusableButton";
 import { ControllerNav } from "../controller/ControllerNav";
 import { enterPage } from "../controller/registry";
-import { ControllerIcon, WifiIcon } from "../components/icons";
+import { ControllerIcon, MagnifierIcon, WifiIcon } from "../components/icons";
 import { pathToDraft, pickGamesToAdd } from "../lib/addGame";
 import { api } from "../lib/api";
 import { useAppEvents, useRunningSessions } from "../lib/events";
@@ -114,8 +116,9 @@ export function Layout() {
 
   const pageTransition: CSSProperties = { height: "100%" };
 
-  const bigPicture = useUiStore((state) => state.bigPicture);
   const backdrop = useUiStore((state) => state.backdrop);
+  const search = useUiStore((state) => state.search);
+  const setSearch = useUiStore((state) => state.setSearch);
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-transparent text-[var(--text)]">
@@ -126,7 +129,8 @@ export function Layout() {
         style={
           backdrop
             ? {
-                backgroundImage: `linear-gradient(rgba(33,23,46,0.72), rgba(33,23,46,0.92)), url("${backdrop.url}")`,
+                // Big Art treatment: vivid up top, darkening to the carousel.
+                backgroundImage: `linear-gradient(to bottom, rgba(33,23,46,0.38) 0%, rgba(33,23,46,0.5) 38%, rgba(33,23,46,0.78) 68%, rgba(33,23,46,0.97) 100%), url("${backdrop.url}")`,
                 opacity: 1,
               }
             : { opacity: 0 }
@@ -134,8 +138,8 @@ export function Layout() {
       />
       <div className="relative z-10 flex h-full min-h-0 flex-col">
       <ControllerNav />
-      {/* Big Picture is fullscreen, so the custom window bar is pointless. */}
-      {!bigPicture && <TitleBar />}
+      {/* Always visible, even fullscreen — Fortnite-style window controls. */}
+      <TitleBar />
       <div className="flex min-h-0 flex-1">
       <NavDrawer />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -166,13 +170,39 @@ export function Layout() {
           >
             Add a game
           </FocusableButton>
+          {search ? (
+            <FocusableButton
+              id="header-search-clear"
+              group="header"
+              onSelect={() => setSearch("")}
+              aria-label={`Clear search for ${search}`}
+              className="max-w-40 truncate rounded-[var(--radius-pill)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-1)] text-[length:var(--text-sm)] text-[var(--text)]"
+            >
+              {search} ✕
+            </FocusableButton>
+          ) : (
+            <FocusableButton
+              id="header-search"
+              group="header"
+              onSelect={() =>
+                useUiStore.getState().openOsk(search, (value) => setSearch(value))
+              }
+              aria-label="Search games"
+              className="grid h-[calc(40px*var(--scale))] w-[calc(40px*var(--scale))] place-items-center rounded-full text-[var(--text-muted)] hover:bg-[var(--surface-1)] hover:text-[var(--text)]"
+            >
+              <MagnifierIcon size={20} />
+            </FocusableButton>
+          )}
           <HeaderClock />
-          <span
-            aria-hidden="true"
+          <FocusableButton
+            id="header-qam"
+            group="header"
+            onSelect={() => useUiStore.getState().toggleQam()}
+            aria-label="Quick access"
             className="grid h-[calc(36px*var(--scale))] w-[calc(36px*var(--scale))] place-items-center rounded-full bg-[var(--accent)] text-[var(--bg)]"
           >
             <ControllerIcon size={19} />
-          </span>
+          </FocusableButton>
         </div>
       </header>
 
@@ -221,6 +251,8 @@ export function Layout() {
       )}
 
       <OnScreenKeyboard />
+      <QuickAccess />
+      <Screensaver />
       <ButtonHints />
       <ToastHost />
       </div>

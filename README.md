@@ -9,7 +9,7 @@ Stash handles artwork, launching, playtime and news.
 Grab the latest installer from the [Releases page](https://github.com/kamara-png/Stash/releases).
 Once installed, Stash can update itself: **Settings → About → Check for updates**.
 
-> Status: **v0.2.4** — Figma plum/lavender redesign (generic controller), sidebar panel, homepage news strip;
+> Status: **v0.2.5** — Big Art Mode home in Big Picture (selected-game artwork background, Recently Played carousel, What's New/Friends/Recommended tabs), Quick Access panel and artwork screensaver on top of the v0.2.4 plum design;
 > news images are fetched and cached by the backend (no webview hotlinks) and
 > shown one-per-row as text-first cards; the selected-game page follows the
 > Steam Big Picture detail layout; controller guide uses sharp local SVG pads;

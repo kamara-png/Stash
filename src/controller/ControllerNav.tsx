@@ -79,6 +79,12 @@ export function ControllerNav() {
         case "tabPrev":
         case "tabNext": {
           if (state.osk) return;
+          // Pages (Big Art home tabs) may claim LB/RB before route cycling.
+          const handled =
+            action === "tabNext"
+              ? state.pageActions.tabNext?.()
+              : state.pageActions.tabPrev?.();
+          if (handled) return;
           const index = TABS.findIndex((tab) => location.pathname.startsWith(tab));
           const delta = action === "tabNext" ? 1 : TABS.length - 1;
           const next = TABS[((index < 0 ? 0 : index) + delta) % TABS.length];
@@ -180,6 +186,12 @@ export function ControllerNav() {
         return;
       }
       if (isText) return;
+
+      if (event.key === "F1") {
+        event.preventDefault();
+        state.toggleQam();
+        return;
+      }
 
       switch (event.key) {
         case "ArrowUp":

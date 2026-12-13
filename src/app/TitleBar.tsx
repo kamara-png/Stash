@@ -22,8 +22,8 @@ function Icon({ name }: { name: "min" | "max" | "restore" | "close" }) {
   };
   return (
     <svg
-      width="12"
-      height="12"
+      width="13"
+      height="13"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -37,19 +37,24 @@ function Icon({ name }: { name: "min" | "max" | "restore" | "close" }) {
   );
 }
 
+/**
+ * Window controls, always visible at the top-right — including fullscreen
+ * Big Art Mode, the way Fortnite keeps minimize/close reachable over the
+ * game screen. Transparent so the artwork shows through; the bar remains
+ * a drag region when the window is not fullscreen.
+ */
 export function TitleBar() {
   const [maximized, setMaximized] = useState(false);
 
   useEffect(() => {
     let disposed = false;
+    let removeListener: (() => void) | undefined;
     void appWindow.isMaximized().then((value) => {
       if (!disposed) setMaximized(value);
     });
-    let removeListener: (() => void) | undefined;
     void appWindow.onResized(() => {
-      void appWindow.isMaximized().then((value) => {
-        if (!disposed) setMaximized(value);
-      });
+      if (disposed) return;
+      void appWindow.isMaximized().then(setMaximized);
     }).then((fn) => {
       if (disposed) fn();
       else removeListener = fn;
@@ -67,19 +72,15 @@ export function TitleBar() {
   return (
     <div
       data-tauri-drag-region
-      className="flex shrink-0 items-center justify-between bg-[var(--bg)] pl-[var(--sp-4)]"
+      className="flex shrink-0 items-center justify-end bg-transparent"
       style={{ height: "var(--titlebar-h)" }}
     >
-      <div data-tauri-drag-region className="flex items-center gap-[var(--sp-2)] select-none">
-        <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
-        <span className="text-display text-[length:var(--text-sm)] tracking-wide">STASH</span>
-      </div>
       <div className="flex h-full">
         <button
           type="button"
           aria-label="Minimize"
           onClick={() => void appWindow.minimize()}
-          className="grid h-full w-11 place-items-center text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+          className="grid h-full w-12 place-items-center bg-black/25 text-[var(--text)] backdrop-blur-sm transition-colors hover:bg-white/10 hover:text-[var(--text)]"
         >
           <Icon name="min" />
         </button>
@@ -87,7 +88,7 @@ export function TitleBar() {
           type="button"
           aria-label={maximized ? "Restore" : "Maximize"}
           onClick={toggleMaximize}
-          className="grid h-full w-11 place-items-center text-[var(--text-muted)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
+          className="grid h-full w-12 place-items-center bg-black/25 text-[var(--text)] backdrop-blur-sm transition-colors hover:bg-white/10 hover:text-[var(--text)]"
         >
           <Icon name={maximized ? "restore" : "max"} />
         </button>
@@ -95,7 +96,7 @@ export function TitleBar() {
           type="button"
           aria-label="Close"
           onClick={() => void appWindow.close()}
-          className="grid h-full w-11 place-items-center text-[var(--text-muted)] transition-colors hover:bg-[var(--danger)] hover:text-white"
+          className="grid h-full w-12 place-items-center bg-black/25 text-[var(--text)] backdrop-blur-sm transition-colors hover:bg-[var(--danger)] hover:text-white"
         >
           <Icon name="close" />
         </button>

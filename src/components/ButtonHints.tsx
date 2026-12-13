@@ -54,21 +54,26 @@ export function ButtonHints() {
       ]
     : (pageActions.hints ?? defaultHints(location.pathname));
 
+  const menuHint = hints.find((hint) => hint.button === "menu");
+  const rest = hints.filter((hint) => hint.button !== "menu");
+  const renderHint = (hint: Hint) => (
+    <span
+      key={`${hint.button}-${hint.label}`}
+      className="flex items-center gap-[var(--sp-2)] text-[length:var(--text-xs)] text-[var(--text-muted)]"
+    >
+      <Glyph button={hint.button} />
+      {hint.label}
+    </span>
+  );
+
   return (
     <footer
-      className="page-pad flex shrink-0 items-center justify-end gap-[var(--sp-6)] bg-transparent"
+      className="page-pad flex shrink-0 items-center justify-between gap-[var(--sp-6)] bg-transparent"
       style={{ height: "var(--hintbar-h)" }}
       aria-label="Controller hints"
     >
-      {hints.map((hint) => (
-        <span
-          key={`${hint.button}-${hint.label}`}
-          className="flex items-center gap-[var(--sp-2)] text-[length:var(--text-xs)] text-[var(--text-muted)]"
-        >
-          <Glyph button={hint.button} />
-          {hint.label}
-        </span>
-      ))}
+      <span>{menuHint ? renderHint(menuHint) : null}</span>
+      <span className="flex items-center gap-[var(--sp-6)]">{rest.map(renderHint)}</span>
     </footer>
   );
 }

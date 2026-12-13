@@ -22,6 +22,9 @@ export interface PageActions {
   view?: () => void;
   pageUp?: () => void;
   pageDown?: () => void;
+  /** LB/RB overrides (e.g. Big Art home tabs). Return true when handled. */
+  tabPrev?: () => boolean;
+  tabNext?: () => boolean;
   hints?: Hint[];
 }
 
@@ -64,12 +67,13 @@ interface UiState {
   glyphOverride: GlyphOverride;
   pageActions: PageActions;
   drawerOpen: boolean;
+  /** Quick Access panel (right slide-over; F1 or the header avatar). */
+  qamOpen: boolean;
   /** Game art shown behind the app while a card is hovered or focused. */
   backdrop: { id: string; url: string } | null;
 
   setInputMode: (mode: InputMode) => void;
   setBigPicture: (value: boolean) => void;
-  toggleBigPicture: () => void;
   setActiveModal: (modal: ModalName) => void;
   closeActiveModal: () => void;
   setSearch: (value: string) => void;
@@ -89,6 +93,8 @@ interface UiState {
   setPageActions: (actions: PageActions) => void;
   setDrawerOpen: (open: boolean) => void;
   toggleDrawer: () => void;
+  setQamOpen: (open: boolean) => void;
+  toggleQam: () => void;
   setBackdrop: (id: string, url: string) => void;
   clearBackdrop: (id: string) => void;
 }
@@ -112,7 +118,6 @@ export const useUiStore = create<UiState>((set) => ({
 
   setInputMode: (inputMode) => set({ inputMode }),
   setBigPicture: (bigPicture) => set({ bigPicture }),
-  toggleBigPicture: () => set((state) => ({ bigPicture: !state.bigPicture })),
   setActiveModal: (activeModal) => set({ activeModal }),
   closeActiveModal: () =>
     set({
@@ -154,6 +159,9 @@ export const useUiStore = create<UiState>((set) => ({
   backdrop: null,
   setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
   toggleDrawer: () => set((state) => ({ drawerOpen: !state.drawerOpen })),
+  qamOpen: false,
+  setQamOpen: (qamOpen) => set({ qamOpen }),
+  toggleQam: () => set((state) => ({ qamOpen: !state.qamOpen })),
   setBackdrop: (id, url) => set({ backdrop: { id, url } }),
   // Only the card that set the backdrop may clear it, so moving between two
   // cards never flashes back to the plain background.

@@ -84,6 +84,8 @@ export function GameCard({
   startedAt,
   onPlay,
   idPrefix = "game",
+  width = "var(--card-width)",
+  onFocusChange,
 }: {
   game: Game;
   /** Session start time when the game is running, otherwise null. */
@@ -91,6 +93,10 @@ export function GameCard({
   onPlay: () => void;
   /** Distinguishes the same game shown in a shelf and in the grid. */
   idPrefix?: string;
+  /** CSS width for the card (Big Art carousel overrides the grid token). */
+  width?: string;
+  /** Notified when controller focus enters/leaves this card. */
+  onFocusChange?: (focused: boolean) => void;
 }) {
   const elapsed = useElapsed(startedAt);
   const navigate = useNavigate();
@@ -120,7 +126,8 @@ export function GameCard({
   useEffect(() => {
     if (coverFocused && backdropUrl) setBackdrop(backdropId, backdropUrl);
     if (!coverFocused) clearBackdrop(backdropId);
-  }, [coverFocused, backdropUrl, backdropId, setBackdrop, clearBackdrop]);
+    onFocusChange?.(coverFocused);
+  }, [coverFocused, backdropUrl, backdropId, setBackdrop, clearBackdrop, onFocusChange]);
 
   const run = async (action: () => Promise<unknown>) => {
     setMenuOpen(false);
@@ -178,8 +185,8 @@ export function GameCard({
 
   return (
     <div
-      className="relative transition-transform duration-150 ease-out hover:-translate-y-0.5"
-      style={{ width: "var(--card-width)" }}
+      className="relative shrink-0 transition-transform duration-150 ease-out hover:-translate-y-0.5"
+      style={{ width }}
     >
       <button
         ref={coverRef as React.RefObject<HTMLButtonElement>}
@@ -193,7 +200,8 @@ export function GameCard({
           event.preventDefault();
           setMenuOpen((open) => !open);
         }}
-        className={`group relative block aspect-[var(--card-aspect)] w-[var(--card-width)] overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-1)] text-left ${
+        style={{ width }}
+        className={`group relative block aspect-[var(--card-aspect)] w-full overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-1)] text-left ${
           coverFocused ? "focus-ring" : ""
         }`}
       >

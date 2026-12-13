@@ -239,6 +239,15 @@ export function SettingsPage() {
     <div className="mx-auto max-w-3xl">
       <h1 className="text-display mb-[var(--sp-6)] text-[length:var(--text-2xl)]">Settings</h1>
 
+      <Section title="Home">
+        <Toggle
+          label="Screensaver in Big Picture"
+          description="After 90 seconds idle in Big Picture, cycle artwork from your recent games. Any input dismisses it."
+          checked={bool("screensaver", true)}
+          onChange={(value) => update("screensaver", value)}
+        />
+      </Section>
+
       <Section title="SteamGridDB">
         <p className="mb-[var(--sp-3)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
           Stash uses your own free SteamGridDB key to fetch artwork. The key is
@@ -271,11 +280,6 @@ export function SettingsPage() {
       </Section>
 
       <Section title="Controller">
-        <Toggle
-          label="Big Picture when a controller connects"
-          checked={bool("bigPictureOnController")}
-          onChange={(value) => update("bigPictureOnController", value)}
-        />
         <Toggle
           label="Vibration"
           checked={bool("vibration", true)}
@@ -582,7 +586,7 @@ function AboutSection() {
 
   return (
     <Section title="About">
-      <p className="text-[length:var(--text-base)]">Stash {version ?? "0.2.4"}</p>
+      <p className="text-[length:var(--text-base)]">Stash {version ?? "0.2.5"}</p>
       <p className="mt-[var(--sp-1)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
         A fast, controller-friendly game launcher for Windows. Made by Ckay.
       </p>

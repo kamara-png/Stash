@@ -403,3 +403,55 @@ screen redesigns.
   committed. Rust was not compiled here (no MSVC `cl.exe` on this machine);
   the only Rust change is the version bump + user-agent string, and the
   `v0.2.4` tag triggers the signed release workflow like v0.2.3.
+
+## v0.2.5 (2026-12-13) — Big Art home is the only mode; always-on window controls
+
+- **Correction superseding the v0.2.4 toggle framing**: Big Art Mode is a
+  Home-screen presentation inside Big Picture, not a separate redesign of
+  every page and not a switchable alternative home. Per the owner's final
+  direction there is now **no other mode**: the app opens fullscreen in Big
+  Picture scale (`bigPicture` defaults true) and the library route renders
+  only the Big Art home. The v0.2.4 standard homepage (hero banner, sort/
+  filter bar, virtualised grid, news strip), the Big Picture drawer/QAM
+  toggles, the Settings Big Art toggle, `VirtualGameGrid`, and the NewsCard
+  `compact` variant were removed. Search (header OSK) and the saved default
+  sort still shape the carousel list; hidden games follow `showHidden`.
+- **Big Art home** (`pages/BigArtHome.tsx`): the selected game's hero/grid
+  artwork fills the viewport behind the UI (Layout backdrop, Big Art
+  gradient: vivid top → dark bottom), a Recently Played carousel
+  (portrait cards at `calc(182px * scale)`, focus drives background +
+  metadata via `GameCard.onFocusChange`), selected-game metadata with
+  last-two-weeks playtime from `get_playtime_stats`, and
+  WHAT'S NEW / FRIENDS / RECOMMENDED tabs — What's New is a new vertical
+  `NewsCard` `bigArt` variant over cached news; Friends honestly shows the
+  player's own recent activity (Stash has no friends service — no invented
+  people); Recommended is favourites → most played → unplayed adds.
+  LB/RB cycle tabs via new `PageActions.tabPrev/tabNext` overrides in
+  ControllerNav instead of cycling routes.
+- **Window controls always visible**: `TitleBar` is no longer hidden in
+  fullscreen — transparent/drag-region bar with minimize/maximize-or-
+  restore/close chips at the top-right over the artwork (Fortnite-style),
+  per the owner's request. The duplicated STASH brand text was dropped
+  (the app header carries the wordmark).
+- **Quick Access** (`components/QuickAccess.tsx`, F1 or header avatar):
+  right slide-over with unread-news notifications and quick toggles
+  (Screensaver, Interface sounds). The Guide+A chord is not bound (standard
+  mapping has no guide button action); F1 + avatar button are the entries.
+- **Screensaver** (`components/Screensaver.tsx`): 90 s idle in Big Picture
+  (mouse/keyboard/gamepad polling; never over modals/OSK/drawer/QAM)
+  cycles library hero/grid art every 12 s; any input wakes to the prior
+  screen. Toggle: Settings → Home → Screensaver in Big Picture.
+- **Not built, deliberately**: Store/Downloads/Friends-Chat/Profile/Power
+  pages do not exist in Stash and were not invented; the Steam Menu
+  equivalent is the existing drawer (Home, News, Add a game, Settings,
+  Controllers). The Figma prototype link shared for confirmation returned
+  404 unauthenticated, so the implementation follows the written spec plus
+  the Figma homepage exports already in hand.
+- **Verification**: typecheck + 19 tests + clean build pass. Browser
+  screenshots (temporary IPC stub in gitignored `dist/`, rebuilt clean
+  afterwards) at 1920×1080 confirm the Big Art home over full-bleed art,
+  Quick Access panel, Friends tab activity, and always-visible title-bar
+  controls; the stub's per-game stats are synthetic. Screensaver idle
+  timing was code-reviewed but not screenshot-verified. Rust unchanged
+  except the version bump/user agent; `v0.2.5` tag triggers the signed
+  OTA release workflow.
