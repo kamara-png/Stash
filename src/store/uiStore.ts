@@ -162,7 +162,15 @@ export const useUiStore = create<UiState>((set) => ({
   qamOpen: false,
   setQamOpen: (qamOpen) => set({ qamOpen }),
   toggleQam: () => set((state) => ({ qamOpen: !state.qamOpen })),
-  setBackdrop: (id, url) => set({ backdrop: { id, url } }),
+  // No-op when the same backdrop is already showing: callers re-assert the
+  // backdrop on every render/focus change, and minting a fresh object each
+  // time needlessly re-renders everything subscribed to `backdrop`.
+  setBackdrop: (id, url) =>
+    set((state) =>
+      state.backdrop?.id === id && state.backdrop?.url === url
+        ? {}
+        : { backdrop: { id, url } },
+    ),
   // Only the card that set the backdrop may clear it, so moving between two
   // cards never flashes back to the plain background.
   clearBackdrop: (id) =>

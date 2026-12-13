@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useFocusable } from "../controller/useFocusable";
@@ -123,11 +123,22 @@ export function GameCard({
   const backdropSource = artworkOf(game, "hero") ?? grid;
   const backdropUrl = artworkSrc(backdropSource);
   const backdropId = `${idPrefix}-${game.id}`;
+  // Keep the latest callback in a ref and out of the effect deps: parents
+  // pass a fresh `onFocusChange` closure on every render, and depending on
+  // it re-ran this effect after each backdrop update — an infinite render
+  // loop (Maximum update depth exceeded) that blanked the whole app the
+  // moment a card took focus.
+  const onFocusChangeRef = useRef(onFocusChange);
+  onFocusChangeRef.current = onFocusChange;
+
   useEffect(() => {
     if (coverFocused && backdropUrl) setBackdrop(backdropId, backdropUrl);
     if (!coverFocused) clearBackdrop(backdropId);
-    onFocusChange?.(coverFocused);
-  }, [coverFocused, backdropUrl, backdropId, setBackdrop, clearBackdrop, onFocusChange]);
+  }, [coverFocused, backdropUrl, backdropId, setBackdrop, clearBackdrop]);
+
+  useEffect(() => {
+    onFocusChangeRef.current?.(coverFocused);
+  }, [coverFocused]);
 
   const run = async (action: () => Promise<unknown>) => {
     setMenuOpen(false);
