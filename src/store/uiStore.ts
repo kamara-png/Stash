@@ -9,7 +9,7 @@ export type ModalName =
   | "confirm"
   | null;
 
-export type GlyphStyle = "xbox" | "playstation";
+export type GlyphStyle = "xbox" | "playstation" | "generic";
 export type GlyphOverride = "auto" | GlyphStyle;
 
 export interface Hint {

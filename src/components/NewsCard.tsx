@@ -15,12 +15,15 @@ export function NewsCard({
   gameTitle,
   onSelect,
   eager = false,
+  compact = false,
 }: {
   item: NewsItem;
   gameTitle?: string;
   onSelect: (item: NewsItem) => void;
   /** Eager loading for the first few visible rows; lazy for the rest. */
   eager?: boolean;
+  /** Homepage strip card: accent bar, game name, headline (Figma design). */
+  compact?: boolean;
 }) {
   const [imageFailed, setImageFailed] = useState(false);
   const { ref, focused } = useFocusable({
@@ -48,6 +51,38 @@ export function NewsCard({
     retry: false,
     staleTime: Infinity,
   });
+
+  if (compact) {
+    return (
+      <button
+        ref={ref as React.RefObject<HTMLButtonElement>}
+        type="button"
+        data-focusable="true"
+        onClick={() => onSelect(item)}
+        className={`relative flex h-full w-full items-stretch gap-[var(--sp-3)] rounded-[var(--radius-card)] bg-[var(--surface-1)] p-[var(--sp-3)] text-left transition-colors hover:bg-[var(--surface-2)] ${
+          focused ? "focus-ring" : ""
+        }`}
+      >
+        <span aria-hidden="true" className="w-1 shrink-0 rounded-full bg-[var(--accent)]" />
+        <span className="flex min-w-0 flex-col gap-[var(--sp-1)]">
+          {gameTitle && (
+            <span className="truncate font-[var(--font-label)] text-[length:var(--text-sm)] text-[var(--accent)]">
+              {gameTitle}
+            </span>
+          )}
+          <span className="text-[length:var(--text-base)] font-bold leading-snug line-clamp-2">
+            {item.title}
+          </span>
+        </span>
+        {!item.read && (
+          <span
+            aria-label="Unread"
+            className="absolute right-[var(--sp-3)] top-[var(--sp-3)] h-2 w-2 rounded-full bg-[var(--accent-bright)]"
+          />
+        )}
+      </button>
+    );
+  }
 
   const imageSrc = (() => {
     if (!localPath || imageFailed) return null;
@@ -103,7 +138,7 @@ export function NewsCard({
         </div>
         <h3 className="line-clamp-2 font-semibold leading-snug">{item.title}</h3>
         {item.summary && (
-          <p className="line-clamp-2 text-[var(--text-sm)] leading-relaxed text-[var(--text-muted)]">
+          <p className="line-clamp-2 text-[length:var(--text-sm)] leading-relaxed text-[var(--text-muted)]">
             {item.summary}
           </p>
         )}

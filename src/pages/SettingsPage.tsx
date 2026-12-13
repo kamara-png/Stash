@@ -63,7 +63,7 @@ function SgdbKeySection() {
 
   return (
     <>
-      <div className="mb-[var(--sp-3)] flex items-center gap-[var(--sp-2)] text-[var(--text-sm)]">
+      <div className="mb-[var(--sp-3)] flex items-center gap-[var(--sp-2)] text-[length:var(--text-sm)]">
         <span
           className={`h-2 w-2 rounded-full ${
             status?.hasKey ? "bg-[var(--success)]" : "bg-[var(--warning)]"
@@ -90,7 +90,7 @@ function SgdbKeySection() {
         <button
           type="button"
           onClick={() => setShow((value) => !value)}
-          className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
+          className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
         >
           {show ? "Hide" : "Show"}
         </button>
@@ -101,7 +101,7 @@ function SgdbKeySection() {
           type="button"
           disabled={!status?.hasKey && key.trim() === ""}
           onClick={() => test.mutate()}
-          className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)] disabled:opacity-40"
+          className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)] disabled:opacity-40"
         >
           Test key
         </button>
@@ -109,14 +109,14 @@ function SgdbKeySection() {
           type="button"
           disabled={key.trim() === ""}
           onClick={() => save.mutate()}
-          className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-40"
+          className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-40"
         >
           Save key
         </button>
         <button
           type="button"
           onClick={() => void openUrl("https://www.steamgriddb.com/profile/preferences")}
-          className="text-[var(--text-sm)] text-[var(--accent)] underline underline-offset-2"
+          className="text-[length:var(--text-sm)] text-[var(--accent)] underline underline-offset-2"
         >
           Get a free API key
         </button>
@@ -127,7 +127,7 @@ function SgdbKeySection() {
           type="button"
           disabled={!status?.hasKey || fixMissing.isPending}
           onClick={() => fixMissing.mutate()}
-          className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)] disabled:opacity-40"
+          className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)] disabled:opacity-40"
         >
           {fixMissing.isPending ? "Queueing…" : "Fix missing artwork"}
         </button>
@@ -152,9 +152,9 @@ function Toggle({
   return (
     <div className="flex items-center justify-between gap-[var(--sp-6)] border-b border-[var(--border)] py-[var(--sp-3)] last:border-0">
       <div>
-        <div className="text-[var(--text-base)] font-medium">{label}</div>
+        <div className="text-[length:var(--text-base)] font-medium">{label}</div>
         {description && (
-          <div className="text-[var(--text-sm)] text-[var(--text-muted)]">{description}</div>
+          <div className="text-[length:var(--text-sm)] text-[var(--text-muted)]">{description}</div>
         )}
       </div>
       <FocusableButton
@@ -191,11 +191,11 @@ function SelectRow({
 }) {
   return (
     <label className="flex items-center justify-between gap-[var(--sp-6)] border-b border-[var(--border)] py-[var(--sp-3)] last:border-0">
-      <span className="text-[var(--text-base)] font-medium">{label}</span>
+      <span className="text-[length:var(--text-base)] font-medium">{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] outline-none focus:border-[var(--accent)]"
+        className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] outline-none focus:border-[var(--accent)]"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -210,7 +210,7 @@ function SelectRow({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mb-[var(--sp-6)] rounded-[var(--radius-card)] bg-[var(--surface-1)] p-[var(--sp-5)]">
-      <h2 className="text-display mb-[var(--sp-3)] text-[var(--text-lg)]">{title}</h2>
+      <h2 className="text-display mb-[var(--sp-3)] text-[length:var(--text-lg)]">{title}</h2>
       {children}
     </section>
   );
@@ -237,10 +237,10 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="text-display mb-[var(--sp-6)] text-[var(--text-2xl)]">Settings</h1>
+      <h1 className="text-display mb-[var(--sp-6)] text-[length:var(--text-2xl)]">Settings</h1>
 
       <Section title="SteamGridDB">
-        <p className="mb-[var(--sp-3)] text-[var(--text-sm)] text-[var(--text-muted)]">
+        <p className="mb-[var(--sp-3)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
           Stash uses your own free SteamGridDB key to fetch artwork. The key is
           stored securely on this PC and is never included in exports.
         </p>
@@ -289,8 +289,8 @@ export function SettingsPage() {
         />
         <div className="flex items-center justify-between gap-[var(--sp-6)] border-b border-[var(--border)] py-[var(--sp-3)]">
           <div>
-            <div className="text-[var(--text-base)] font-medium">Controller layouts</div>
-            <div className="text-[var(--text-sm)] text-[var(--text-muted)]">
+            <div className="text-[length:var(--text-base)] font-medium">Controller layouts</div>
+            <div className="text-[length:var(--text-sm)] text-[var(--text-muted)]">
               What every button does on Xbox, PlayStation, generic pads and keyboard.
             </div>
           </div>
@@ -298,7 +298,7 @@ export function SettingsPage() {
             id="settings-controls"
             group="settings"
             onSelect={() => navigate("/controls")}
-            className="shrink-0 rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
+            className="shrink-0 rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
           >
             View layouts
           </FocusableButton>
@@ -310,6 +310,7 @@ export function SettingsPage() {
             { value: "auto", label: "Auto" },
             { value: "xbox", label: "Xbox" },
             { value: "playstation", label: "PlayStation" },
+            { value: "generic", label: "Generic" },
           ]}
           onChange={(value) => update("buttonGlyphs", value)}
         />
@@ -425,7 +426,7 @@ function DataSection() {
     });
 
   const item =
-    "rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]";
+    "rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]";
 
   return (
     <Section title="Data">
@@ -456,7 +457,7 @@ function DataSection() {
           Clear news cache
         </FocusableButton>
       </div>
-      <p className="mt-[var(--sp-3)] text-[var(--text-xs)] text-[var(--text-muted)]">
+      <p className="mt-[var(--sp-3)] text-[length:var(--text-xs)] text-[var(--text-muted)]">
         Exports contain your games, sessions and settings, never your API key.
         Importing merges into the current library and skips duplicates.
       </p>
@@ -536,7 +537,7 @@ function UpdateButton() {
           group="settings"
           disabled={state === "checking" || state === "installing"}
           onSelect={() => void checkNow()}
-          className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)] disabled:opacity-50"
+          className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)] disabled:opacity-50"
         >
           {label}
         </FocusableButton>
@@ -545,13 +546,13 @@ function UpdateButton() {
             id="about-install-update"
             group="settings"
             onSelect={() => void install()}
-            className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-[var(--accent-ink)]"
+            className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-[var(--accent-ink)]"
           >
             Install {version} and restart
           </FocusableButton>
         )}
         {state === "uptodate" && (
-          <span className="text-[var(--text-sm)] text-[var(--success)]">
+          <span className="text-[length:var(--text-sm)] text-[var(--success)]">
             You&apos;re up to date.
           </span>
         )}
@@ -565,7 +566,7 @@ function UpdateButton() {
         </div>
       )}
       {error && (
-        <p className="mt-[var(--sp-2)] text-[var(--text-sm)] text-[var(--danger)]">
+        <p className="mt-[var(--sp-2)] text-[length:var(--text-sm)] text-[var(--danger)]">
           Couldn&apos;t check for updates: {error}
         </p>
       )}
@@ -581,8 +582,8 @@ function AboutSection() {
 
   return (
     <Section title="About">
-      <p className="text-[var(--text-base)]">Stash {version ?? "0.2.3"}</p>
-      <p className="mt-[var(--sp-1)] text-[var(--text-sm)] text-[var(--text-muted)]">
+      <p className="text-[length:var(--text-base)]">Stash {version ?? "0.2.4"}</p>
+      <p className="mt-[var(--sp-1)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
         A fast, controller-friendly game launcher for Windows. Made by Ckay.
       </p>
       <UpdateButton />

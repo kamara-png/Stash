@@ -10,7 +10,7 @@ function defaultHints(pathname: string): Hint[] {
       { button: "select", label: "Play" },
       { button: "options", label: "Options" },
       { button: "back", label: "Back" },
-      { button: "menu", label: "Menu" },
+      { button: "menu", label: "Panel" },
     ];
   }
   if (pathname.startsWith("/news")) {
@@ -25,15 +25,14 @@ function defaultHints(pathname: string): Hint[] {
     return [
       { button: "select", label: "Toggle" },
       { button: "back", label: "Back" },
-      { button: "menu", label: "Menu" },
+      { button: "menu", label: "Panel" },
     ];
   }
   return [
-    { button: "select", label: "Select" },
+    { button: "select", label: "Play" },
     { button: "options", label: "Options" },
-    { button: "tabPrev", label: "Tabs" },
     { button: "view", label: "Sort" },
-    { button: "menu", label: "Menu" },
+    { button: "menu", label: "Panel" },
   ];
 }
 
@@ -57,14 +56,14 @@ export function ButtonHints() {
 
   return (
     <footer
-      className="flex shrink-0 items-center justify-center gap-[var(--sp-5)] border-t border-[var(--border)] bg-[var(--surface-1)] px-[var(--sp-4)]"
+      className="page-pad flex shrink-0 items-center justify-end gap-[var(--sp-6)] bg-transparent"
       style={{ height: "var(--hintbar-h)" }}
       aria-label="Controller hints"
     >
       {hints.map((hint) => (
         <span
           key={`${hint.button}-${hint.label}`}
-          className="flex items-center gap-[var(--sp-2)] text-[var(--text-xs)] text-[var(--text-muted)]"
+          className="flex items-center gap-[var(--sp-2)] text-[length:var(--text-xs)] text-[var(--text-muted)]"
         >
           <Glyph button={hint.button} />
           {hint.label}

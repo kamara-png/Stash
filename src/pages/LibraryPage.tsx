@@ -4,13 +4,14 @@ import { useNavigate } from "react-router-dom";
 
 import { EmptyState } from "../components/EmptyState";
 import { FocusableButton } from "../components/FocusableButton";
+import { NewsCard } from "../components/NewsCard";
 import { VirtualGameGrid } from "../components/VirtualGameGrid";
 import { api } from "../lib/api";
 import { artworkOf, artworkSrc } from "../lib/artwork";
 import { useRunningSessions } from "../lib/events";
-import { formatPlaytime } from "../lib/format";
+import { useNewsActions } from "../lib/useNewsActions";
 import { useUiStore } from "../store/uiStore";
-import type { Game } from "../types";
+import type { Game, NewsResponse } from "../types";
 
 type SortKey = "recent" | "az" | "played" | "added";
 type FilterKey = "all" | "favorites" | "unplayed" | "hidden";
@@ -33,44 +34,58 @@ function ContinuePlaying({ game, onPlay }: { game: Game; onPlay: () => void }) {
   const heroSrc = artworkSrc(artworkOf(game, "hero"));
   const logoSrc = artworkSrc(artworkOf(game, "logo"));
   return (
-    <section className="mb-[var(--sp-6)] overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-1)]">
-      <div
-        className="flex min-h-[var(--banner-h)] items-end p-[var(--sp-6)]"
-        style={{
-          background: heroSrc
-            ? `linear-gradient(90deg, rgba(11,11,13,0.95), rgba(11,11,13,0.15)), url("${heroSrc}") center / cover no-repeat`
-            : "linear-gradient(90deg, rgba(11,11,13,0.95), rgba(11,11,13,0.15)), linear-gradient(150deg, var(--accent), var(--surface-2))",
-        }}
-      >
-        <div className="max-w-lg">
-          <span className="text-[var(--text-xs)] uppercase tracking-widest text-[var(--text-muted)]">
-            Continue playing
-          </span>
+    <section
+      className="relative mb-[var(--sp-6)] overflow-hidden rounded-[var(--radius-card)]"
+      style={{
+        backgroundColor: "#50366b",
+        backgroundImage: heroSrc
+          ? `linear-gradient(90deg, rgba(33,23,46,0.88), rgba(33,23,46,0.25) 60%), url("${heroSrc}")`
+          : undefined,
+        backgroundSize: heroSrc ? "cover" : undefined,
+        backgroundPosition: heroSrc ? "center" : undefined,
+        backgroundRepeat: heroSrc ? "no-repeat" : undefined,
+      }}
+    >
+      {/* Lavender moon + plum peaks, as drawn behind the Figma hero. */}
+      {!heroSrc && (
+        <svg
+          viewBox="0 0 640 400"
+          preserveAspectRatio="xMaxYMax meet"
+          className="absolute inset-y-0 right-0 h-full w-[62%] min-w-[340px]"
+          aria-hidden="true"
+        >
+          <circle cx="470" cy="150" r="115" fill="#c696eb" />
+          <path d="M190 400 L375 215 L445 292 L500 242 L640 400 Z" fill="#21172e" />
+        </svg>
+      )}
+      <div className="relative z-10 flex min-h-[var(--banner-h)] items-end p-[var(--sp-8)]">
+        <div className="max-w-2xl">
           {logoSrc ? (
             <img
               src={logoSrc}
               alt={game.title}
-              className="mt-[var(--sp-2)] max-h-24 object-contain opacity-90"
-              style={{ maxWidth: "min(var(--logo-max-width), 360px)" }}
+              className="max-h-28 object-contain"
+              style={{ maxWidth: "min(480px, 60vw)" }}
             />
           ) : (
-            <h2 className="text-display mt-[var(--sp-2)] text-[var(--text-3xl)] leading-tight text-[var(--text-muted)]">
+            <h2
+              className="text-display leading-[1.02] text-[var(--text)]"
+              style={{ fontSize: "clamp(2.2rem, 4.6vw, calc(76px * var(--scale)))" }}
+            >
               {game.title}
             </h2>
           )}
-          <p className="mt-[var(--sp-1)] font-[var(--font-label)] text-[var(--text-xs)] text-[var(--text-faint)]">
-            {formatPlaytime(game.totalPlaytimeSecs)} played
-          </p>
-          <button
-            type="button"
-            onClick={onPlay}
-            className="mt-[var(--sp-4)] inline-flex items-center gap-[var(--sp-2)] rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-5)] py-[var(--sp-2)] text-[var(--text-base)] font-semibold text-[var(--accent-ink)] hover:bg-[var(--accent-2)]"
+          <FocusableButton
+            id="hero-play"
+            group="hero"
+            onSelect={onPlay}
+            className="mt-[var(--sp-5)] inline-flex items-center gap-[var(--sp-2)] rounded-[var(--radius-sm)] bg-[var(--accent-bright)] px-[var(--sp-6)] py-[var(--sp-3)] text-[length:var(--text-lg)] font-bold text-[var(--accent-ink)] hover:bg-[var(--accent-2)]"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M8 5.5v13l11-6.5-11-6.5Z" />
             </svg>
             Play
-          </button>
+          </FocusableButton>
         </div>
       </div>
     </section>
@@ -86,6 +101,8 @@ export function LibraryPage() {
   const running = useRunningSessions();
   const setPageActions = useUiStore((state) => state.setPageActions);
 
+  const newsActions = useNewsActions();
+
   // View cycles the sort order so it works with a controller alone.
   useEffect(() => {
     setPageActions({
@@ -94,6 +111,12 @@ export function LibraryPage() {
           const index = sorts.findIndex((option) => option.key === current);
           return sorts[(index + 1) % sorts.length].key;
         }),
+      hints: [
+        { button: "select", label: "Play" },
+        { button: "options", label: "Options" },
+        { button: "view", label: "Sort" },
+        { button: "menu", label: "Panel" },
+      ],
     });
     return () => setPageActions({});
   }, [setPageActions]);
@@ -109,6 +132,12 @@ export function LibraryPage() {
   const { data: settings } = useQuery({
     queryKey: ["settings"],
     queryFn: api.getSettings,
+  });
+  // Homepage news strip (Figma): the latest cached headlines across games.
+  const { data: homeNews } = useQuery<NewsResponse>({
+    queryKey: ["news", null, false, false],
+    queryFn: () => api.getNews(null, false, false),
+    enabled: Boolean(games && games.length > 0),
   });
 
   // Apply the saved default sort once, without overriding later manual choices.
@@ -193,7 +222,7 @@ export function LibraryPage() {
     return (
       <div className="rounded-[var(--radius-card)] border border-[var(--danger)] bg-[var(--surface-1)] p-[var(--sp-6)]">
         <p className="font-semibold">Couldn&apos;t load your library</p>
-        <p className="mt-[var(--sp-2)] text-[var(--text-sm)] text-[var(--text-muted)]">
+        <p className="mt-[var(--sp-2)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
           {error instanceof Error ? error.message : String(error)}
         </p>
       </div>
@@ -208,13 +237,13 @@ export function LibraryPage() {
     <div>
       {keyStatus && !keyStatus.hasKey && (
         <div className="mb-[var(--sp-5)] flex items-center justify-between gap-[var(--sp-4)] rounded-[var(--radius-card)] border border-[var(--warning)]/40 bg-[var(--surface-1)] px-[var(--sp-4)] py-[var(--sp-3)]">
-          <span className="text-[var(--text-sm)]">
+          <span className="text-[length:var(--text-sm)]">
             Add a free SteamGridDB key to fetch covers, banners and logos automatically.
           </span>
           <button
             type="button"
             onClick={() => navigate("/settings")}
-            className="shrink-0 rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-[var(--accent-ink)]"
+            className="shrink-0 rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-[var(--accent-ink)]"
           >
             Open Settings
           </button>
@@ -233,7 +262,7 @@ export function LibraryPage() {
           aria-label="Sort games"
           value={sort}
           onChange={(event) => setSort(event.target.value as SortKey)}
-          className="cursor-pointer border-0 bg-transparent px-0 py-[var(--sp-1)] font-[var(--font-label)] text-[var(--text-sm)] text-[var(--text-muted)] outline-none hover:text-[var(--text)]"
+          className="cursor-pointer border-0 bg-transparent px-0 py-[var(--sp-1)] font-[var(--font-label)] text-[length:var(--text-sm)] text-[var(--text-muted)] outline-none hover:text-[var(--text)]"
         >
           {sorts.map((option) => (
             <option key={option.key} value={option.key}>
@@ -248,7 +277,7 @@ export function LibraryPage() {
               id={`filter-${option.key}`}
               group="filters"
               onSelect={() => setFilter(option.key)}
-              className={`px-0 py-[var(--sp-1)] font-[var(--font-label)] text-[var(--text-sm)] ${
+              className={`px-0 py-[var(--sp-1)] font-[var(--font-label)] text-[length:var(--text-sm)] ${
                 filter === option.key
                   ? "text-[var(--text)] underline decoration-[var(--accent)] decoration-2 underline-offset-[6px]"
                   : "text-[var(--text-muted)] hover:text-[var(--text)]"
@@ -258,12 +287,12 @@ export function LibraryPage() {
             </FocusableButton>
           ))}
         </div>
-        <span className="ml-auto font-[var(--font-label)] text-[var(--text-sm)] text-[var(--text-faint)]">
+        <span className="ml-auto font-[var(--font-label)] text-[length:var(--text-sm)] text-[var(--text-faint)]">
           {visible.length} {visible.length === 1 ? "game" : "games"}
         </span>
       </div>
 
-      <h2 className="mb-[var(--sp-3)] font-[var(--font-label)] text-[var(--text-sm)] font-semibold uppercase tracking-[0.14em] text-[var(--text-faint)]">
+      <h2 className="mb-[var(--sp-3)] text-[length:var(--text-xl)] font-bold text-[var(--text)]">
         Your games
       </h2>
 
@@ -280,9 +309,28 @@ export function LibraryPage() {
       )}
 
       {launch.isError && (
-        <p className="mt-[var(--sp-4)] text-[var(--text-sm)] text-[var(--danger)]">
+        <p className="mt-[var(--sp-4)] text-[length:var(--text-sm)] text-[var(--danger)]">
           {launch.error instanceof Error ? launch.error.message : String(launch.error)}
         </p>
+      )}
+
+      {homeNews && homeNews.items.length > 0 && (
+        <section className="mt-[var(--sp-8)]">
+          <h2 className="mb-[var(--sp-3)] text-[length:var(--text-xl)] font-bold text-[var(--text)]">
+            News
+          </h2>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-[var(--sp-4)]">
+            {homeNews.items.slice(0, 4).map((item) => (
+              <NewsCard
+                key={item.id}
+                item={item}
+                compact
+                gameTitle={(games ?? []).find((g) => g.id === item.gameId)?.title}
+                onSelect={(selected) => void newsActions.select(selected)}
+              />
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );

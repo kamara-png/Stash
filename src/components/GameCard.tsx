@@ -9,11 +9,74 @@ import { formatClock, formatPlaytime } from "../lib/format";
 import { useUiStore } from "../store/uiStore";
 import type { Game } from "../types";
 
-function gradientFor(title: string) {
+/** Flat plum shades sampled from the Figma homepage cards. */
+const CARD_PALETTE = ["#50366b", "#3b2c55", "#343055", "#62445f", "#493967", "#443157"];
+
+function hashOf(title: string) {
   let hash = 0;
   for (const char of title) hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  const hue = Math.abs(hash) % 360;
-  return `linear-gradient(150deg, hsl(${hue} 42% 28%), var(--surface-1) 70%)`;
+  return Math.abs(hash);
+}
+
+/** Simple lavender motif for games without artwork, as in the Figma cards. */
+function CardMotif({ title }: { title: string }) {
+  const motif = hashOf(title) % 5;
+  const common = "absolute left-1/2 top-[34%] -translate-x-1/2 -translate-y-1/2";
+  if (motif === 0) {
+    return (
+      <svg viewBox="0 0 100 100" className={`${common} w-2/5`} aria-hidden="true">
+        <circle cx="50" cy="50" r="26" fill="#c696eb" />
+      </svg>
+    );
+  }
+  if (motif === 1) {
+    return (
+      <svg viewBox="0 0 100 100" className={`${common} w-3/5`} aria-hidden="true">
+        <ellipse cx="50" cy="50" rx="34" ry="13" fill="none" stroke="#f4f1e8" strokeWidth="3" />
+        <circle cx="50" cy="50" r="13" fill="#f4f1e8" />
+      </svg>
+    );
+  }
+  if (motif === 2) {
+    return (
+      <svg viewBox="0 0 100 100" className={`${common} w-3/5`} aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <path
+            key={i}
+            d={`M8 ${34 + i * 18} Q 25 ${22 + i * 18} 42 ${34 + i * 18} T 76 ${34 + i * 18} T 92 ${30 + i * 18}`}
+            fill="none"
+            stroke="#ac93d4"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+        ))}
+      </svg>
+    );
+  }
+  if (motif === 3) {
+    return (
+      <svg viewBox="0 0 100 100" className={`${common} w-2/5`} aria-hidden="true">
+        {[0, 1, 2].flatMap((row) =>
+          [0, 1, 2].map((col) => (
+            <rect
+              key={`${row}-${col}`}
+              x={14 + col * 26}
+              y={14 + row * 26}
+              width="18"
+              height="18"
+              rx="4"
+              fill="#dec2f7"
+            />
+          )),
+        )}
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 100 100" className={`${common} w-3/5`} aria-hidden="true">
+      <path d="M10 78 L38 38 L52 58 L64 44 L90 78 Z" fill="#d9cae8" />
+    </svg>
+  );
 }
 
 export function GameCard({
@@ -115,13 +178,14 @@ export function GameCard({
 
   return (
     <div
-      className="relative flex flex-col gap-[var(--sp-1)] rounded-[var(--radius-card)] p-[var(--sp-1)] transition-transform duration-150 ease-out hover:-translate-y-0.5"
+      className="relative transition-transform duration-150 ease-out hover:-translate-y-0.5"
       style={{ width: "var(--card-width)" }}
     >
       <button
         ref={coverRef as React.RefObject<HTMLButtonElement>}
         type="button"
         data-focusable="true"
+        aria-label={`${game.title}${game.totalPlaytimeSecs > 0 ? `, ${formatPlaytime(game.totalPlaytimeSecs)} played` : ", not played yet"}`}
         onClick={() => navigate(`/game/${game.id}`)}
         onMouseEnter={() => backdropUrl && setBackdrop(backdropId, backdropUrl)}
         onMouseLeave={() => clearBackdrop(backdropId)}
@@ -129,17 +193,18 @@ export function GameCard({
           event.preventDefault();
           setMenuOpen((open) => !open);
         }}
-        className={`group relative aspect-[var(--card-aspect)] w-[var(--card-width)] overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-1)] text-left ${
+        className={`group relative block aspect-[var(--card-aspect)] w-[var(--card-width)] overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-1)] text-left ${
           coverFocused ? "focus-ring" : ""
         }`}
       >
+        {/* Flat plum card + lavender motif underneath real artwork. */}
         <div
-          className="absolute inset-0 grid place-items-center p-[var(--sp-4)] text-center"
-          style={{ background: gradientFor(game.title) }}
+          className="absolute inset-0"
+          style={{
+            background: CARD_PALETTE[hashOf(game.title) % CARD_PALETTE.length],
+          }}
         >
-          <span className="text-display text-[var(--text-lg)] leading-tight line-clamp-4">
-            {game.title}
-          </span>
+          <CardMotif title={game.title} />
         </div>
 
         {gridSrc && (
@@ -149,9 +214,15 @@ export function GameCard({
             loading="lazy"
             decoding="async"
             onError={() => setImageFailed(true)}
-            className="absolute inset-0 h-full w-full object-contain"
+            className="absolute inset-0 h-full w-full object-cover"
           />
         )}
+
+        {/* Title sits inside the card, bottom-left, as in the Figma design. */}
+        <span className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/55 to-transparent" />
+        <span className="absolute bottom-0 left-0 max-w-full px-[var(--sp-2)] py-[var(--sp-2)] text-[length:var(--text-base)] font-bold leading-tight text-[var(--text)] line-clamp-2">
+          {game.title}
+        </span>
 
         {game.metadataStatus === "pending" && (
           <div className="absolute inset-0 bg-[var(--surface-1)]/40" />
@@ -159,43 +230,15 @@ export function GameCard({
         {game.unreadNews && (
           <span
             aria-label="Unread official news"
-            className="absolute right-[var(--sp-2)] top-[var(--sp-2)] h-2.5 w-2.5 rounded-full bg-[var(--accent)] shadow-[0_0_8px_rgba(var(--accent-rgb),0.9)]"
+            className="absolute right-[var(--sp-2)] top-[var(--sp-2)] h-2.5 w-2.5 rounded-full bg-[var(--accent-bright)] shadow-[0_0_8px_rgba(var(--accent-rgb),0.9)]"
           />
         )}
         {startedAt !== null && (
-          <span className="absolute left-[var(--sp-2)] top-[var(--sp-2)] rounded-[var(--radius-pill)] bg-[var(--accent)] px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-xs)] font-bold tabular-nums text-[var(--accent-ink)]">
+          <span className="absolute left-[var(--sp-2)] top-[var(--sp-2)] rounded-[var(--radius-pill)] bg-[var(--accent-bright)] px-[var(--sp-2)] py-[var(--sp-1)] text-[length:var(--text-xs)] font-bold tabular-nums text-[var(--accent-ink)]">
             Playing {formatClock(elapsed)}
           </span>
         )}
-        <span className="absolute bottom-[var(--sp-2)] right-[var(--sp-2)] rounded-[var(--radius-sm)] bg-black/70 px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-xs)] text-white opacity-0 transition-opacity group-hover:opacity-100">
-          {game.totalPlaytimeSecs > 0 ? formatPlaytime(game.totalPlaytimeSecs) : "Not played"}
-        </span>
       </button>
-
-      <button
-        type="button"
-        onClick={() => navigate(`/game/${game.id}`)}
-        className="truncate px-[var(--sp-1)] text-left text-[var(--text-sm)] font-semibold hover:text-[var(--accent)]"
-      >
-        {game.title}
-      </button>
-
-      <div className="flex items-center gap-[var(--sp-1)] px-[var(--sp-1)] font-[var(--font-label)] text-[0.6875rem] text-[var(--text-faint)]">
-        <span>
-          {game.totalPlaytimeSecs > 0
-            ? formatPlaytime(game.totalPlaytimeSecs)
-            : "Not played"}
-        </span>
-        {startedAt !== null && (
-          <span className="text-[var(--accent)]">· Playing</span>
-        )}
-        {game.unreadNews && (
-          <span
-            aria-label="Unread news"
-            className="ml-auto h-1.5 w-1.5 rounded-full bg-[var(--accent)]"
-          />
-        )}
-      </div>
 
       {menuOpen && (
         <div className="absolute left-0 top-0 z-30 w-52 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--surface-2)] p-[var(--sp-1)] shadow-[var(--shadow-lg)]">
@@ -204,7 +247,7 @@ export function GameCard({
               key={action.label}
               type="button"
               onClick={action.run}
-              className={`block w-full rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-left text-[var(--text-sm)] hover:bg-[var(--surface-hover)] ${
+              className={`block w-full rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-left text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)] ${
                 action.label === "Remove" ? "text-[var(--danger)]" : ""
               }`}
             >

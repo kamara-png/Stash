@@ -30,7 +30,7 @@ export function ControllerNav() {
   const setGlyphOverride = useUiStore((state) => state.setGlyphOverride);
   useEffect(() => {
     const value = typeof settings?.buttonGlyphs === "string" ? settings.buttonGlyphs : "auto";
-    if (value === "auto" || value === "xbox" || value === "playstation") {
+    if (value === "auto" || value === "xbox" || value === "playstation" || value === "generic") {
       setGlyphOverride(value as GlyphOverride);
     }
   }, [settings?.buttonGlyphs, setGlyphOverride]);

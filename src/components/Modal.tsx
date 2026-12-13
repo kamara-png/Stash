@@ -61,7 +61,7 @@ export function Modal({
         style={{ width }}
       >
         <div className="flex items-center justify-between border-b border-[var(--border)] px-[var(--sp-5)] py-[var(--sp-4)]">
-          <h2 className="text-display text-[var(--text-lg)]">{title}</h2>
+          <h2 className="text-display text-[length:var(--text-lg)]">{title}</h2>
           <button
             ref={closeRef as React.RefObject<HTMLButtonElement>}
             type="button"

@@ -130,6 +130,69 @@ export function AchievementIcon({ size = 24, className }: IconProps) {
   );
 }
 
+export function HomeIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg width={size} height={size} {...outline} className={className}>
+      <path d="M4 11 12 4l8 7" />
+      <path d="M6.5 9.5V20h11V9.5" />
+      <path d="M9.8 20v-5.2h4.4V20" />
+    </svg>
+  );
+}
+
+export function LibraryIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg width={size} height={size} {...outline} className={className}>
+      <path d="M5 4v16M10 4v16M15 4.8 18.5 19l-3.2.7L12 5.5" />
+      <path d="M5 4.5h5M5 19.5h5" />
+    </svg>
+  );
+}
+
+export function NewsIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg width={size} height={size} {...outline} className={className}>
+      <rect x="4" y="4.5" width="16" height="15" rx="1.5" />
+      <path d="M8 9h8M8 12.5h8M8 16h5" />
+    </svg>
+  );
+}
+
+export function PlusIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg width={size} height={size} {...outline} className={className}>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+export function SlidersIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg width={size} height={size} {...outline} className={className}>
+      <path d="M4 8h9M17 8h3M4 16h3M11 16h9" />
+      <circle cx="15" cy="8" r="2.2" />
+      <circle cx="9" cy="16" r="2.2" />
+    </svg>
+  );
+}
+
+/** Nine-dot grid, used for the big-art (Big Picture) entry. */
+export function GridIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <rect x="4" y="4" width="4.5" height="4.5" rx="1.2" />
+      <rect x="9.75" y="4" width="4.5" height="4.5" rx="1.2" />
+      <rect x="15.5" y="4" width="4.5" height="4.5" rx="1.2" />
+      <rect x="4" y="9.75" width="4.5" height="4.5" rx="1.2" />
+      <rect x="9.75" y="9.75" width="4.5" height="4.5" rx="1.2" />
+      <rect x="15.5" y="9.75" width="4.5" height="4.5" rx="1.2" />
+      <rect x="4" y="15.5" width="4.5" height="4.5" rx="1.2" />
+      <rect x="9.75" y="15.5" width="4.5" height="4.5" rx="1.2" />
+      <rect x="15.5" y="15.5" width="4.5" height="4.5" rx="1.2" />
+    </svg>
+  );
+}
+
 export function FriendIcon({ size = 20, className }: IconProps) {
   return (
     <svg width={size} height={size} {...outline} className={className}>

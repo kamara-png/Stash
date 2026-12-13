@@ -67,12 +67,12 @@ export function TitleBar() {
   return (
     <div
       data-tauri-drag-region
-      className="flex shrink-0 items-center justify-between border-b border-[var(--border)] bg-[var(--surface-1)] pl-[var(--sp-4)]"
+      className="flex shrink-0 items-center justify-between bg-[var(--bg)] pl-[var(--sp-4)]"
       style={{ height: "var(--titlebar-h)" }}
     >
       <div data-tauri-drag-region className="flex items-center gap-[var(--sp-2)] select-none">
         <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
-        <span className="text-display text-[var(--text-sm)] tracking-wide">STASH</span>
+        <span className="text-display text-[length:var(--text-sm)] tracking-wide">STASH</span>
       </div>
       <div className="flex h-full">
         <button

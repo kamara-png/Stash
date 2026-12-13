@@ -36,22 +36,22 @@ export function EmptyState() {
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-[var(--sp-3)] text-center">
-      <div className="grid h-20 w-20 place-items-center rounded-[22px] bg-gradient-to-br from-[var(--accent)] to-[#7c4dff] font-[var(--font-display)] text-[42px] font-extrabold text-[var(--accent-ink)]">
+      <div className="grid h-20 w-20 place-items-center rounded-[22px] bg-gradient-to-br from-[var(--accent-bright)] to-[var(--accent)] font-[var(--font-display)] text-[42px] font-extrabold text-[var(--accent-ink)]">
         S
       </div>
-      <h1 className="text-display text-[var(--text-3xl)]">Your library is empty</h1>
-      <p className="max-w-md text-[var(--text-base)] leading-relaxed text-[var(--text-muted)]">
+      <h1 className="text-display text-[length:var(--text-3xl)]">Your library is empty</h1>
+      <p className="max-w-md text-[length:var(--text-base)] leading-relaxed text-[var(--text-muted)]">
         Stash keeps track of the games already installed on your PC. Add an
         executable, a shortcut or a launcher link to get started.
       </p>
       <button
         type="button"
         onClick={() => void addGame()}
-        className="mt-[var(--sp-2)] rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-6)] py-[var(--sp-3)] text-[var(--text-lg)] font-bold text-[var(--accent-ink)] shadow-[0_8px_30px_rgba(var(--accent-rgb),0.25)]"
+        className="mt-[var(--sp-2)] rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-6)] py-[var(--sp-3)] text-[length:var(--text-lg)] font-bold text-[var(--accent-ink)] shadow-[0_8px_30px_rgba(var(--accent-rgb),0.25)]"
       >
         Add your first game
       </button>
-      <p className="text-[var(--text-sm)] text-[var(--text-muted)]">
+      <p className="text-[length:var(--text-sm)] text-[var(--text-muted)]">
         Artwork comes from SteamGridDB.{" "}
         <button
           type="button"

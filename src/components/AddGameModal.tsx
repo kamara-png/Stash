@@ -25,7 +25,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-[var(--sp-1)] block text-[var(--text-sm)] text-[var(--text-muted)]">
+      <span className="mb-[var(--sp-1)] block text-[length:var(--text-sm)] text-[var(--text-muted)]">
         {label}
       </span>
       <input
@@ -65,19 +65,19 @@ function MatchList({
             {match.thumb ? (
               <img src={match.thumb} alt="" loading="lazy" className="h-full w-full object-cover" />
             ) : (
-              <div className="grid h-full w-full place-items-center text-[var(--text-xs)] text-[var(--text-muted)]">
+              <div className="grid h-full w-full place-items-center text-[length:var(--text-xs)] text-[var(--text-muted)]">
                 ?
               </div>
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[var(--text-sm)] font-medium">{match.name}</div>
+            <div className="truncate text-[length:var(--text-sm)] font-medium">{match.name}</div>
             {match.year && (
-              <div className="text-[var(--text-xs)] text-[var(--text-muted)]">{match.year}</div>
+              <div className="text-[length:var(--text-xs)] text-[var(--text-muted)]">{match.year}</div>
             )}
           </div>
           {selected === match.id && (
-            <span className="text-[var(--text-xs)] text-[var(--accent)]">Selected</span>
+            <span className="text-[length:var(--text-xs)] text-[var(--accent)]">Selected</span>
           )}
         </button>
       ))}
@@ -185,7 +185,7 @@ export function AddGameModal({
         />
 
         {!hasKey ? (
-          <p className="rounded-[var(--radius-sm)] bg-[var(--surface-2)] p-[var(--sp-3)] text-[var(--text-xs)] text-[var(--text-muted)]">
+          <p className="rounded-[var(--radius-sm)] bg-[var(--surface-2)] p-[var(--sp-3)] text-[length:var(--text-xs)] text-[var(--text-muted)]">
             Add a SteamGridDB key in Settings to fetch covers automatically.{" "}
             <button
               type="button"
@@ -200,11 +200,11 @@ export function AddGameModal({
         ) : (
           <div>
             <div className="mb-[var(--sp-1)] flex items-center justify-between">
-              <span className="text-[var(--text-sm)] text-[var(--text-muted)]">
+              <span className="text-[length:var(--text-sm)] text-[var(--text-muted)]">
                 SteamGridDB match
               </span>
               {searching && (
-                <span className="text-[var(--text-xs)] text-[var(--text-muted)]">
+                <span className="text-[length:var(--text-xs)] text-[var(--text-muted)]">
                   Searching…
                 </span>
               )}
@@ -216,7 +216,7 @@ export function AddGameModal({
                 onSelect={(id) => set("sgdbGameId", id)}
               />
             ) : (
-              <p className="text-[var(--text-xs)] text-[var(--text-muted)]">
+              <p className="text-[length:var(--text-xs)] text-[var(--text-muted)]">
                 {debouncedTitle.length < 2
                   ? "Type a title to search SteamGridDB."
                   : searching
@@ -231,7 +231,7 @@ export function AddGameModal({
           <button
             type="button"
             onClick={() => set("launchType", "exe")}
-            className={`rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] ${
+            className={`rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] ${
               form.launchType === "exe"
                 ? "bg-[var(--accent)] text-[var(--accent-ink)]"
                 : "bg-[var(--surface-2)] text-[var(--text-muted)]"
@@ -242,7 +242,7 @@ export function AddGameModal({
           <button
             type="button"
             onClick={() => set("launchType", "url")}
-            className={`rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] ${
+            className={`rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] ${
               form.launchType === "url"
                 ? "bg-[var(--accent)] text-[var(--accent-ink)]"
                 : "bg-[var(--surface-2)] text-[var(--text-muted)]"
@@ -254,7 +254,7 @@ export function AddGameModal({
 
         {form.launchType === "exe" ? (
           <label className="block">
-            <span className="mb-[var(--sp-1)] block text-[var(--text-sm)] text-[var(--text-muted)]">
+            <span className="mb-[var(--sp-1)] block text-[length:var(--text-sm)] text-[var(--text-muted)]">
               Launch target
             </span>
             <div className="flex gap-[var(--sp-2)]">
@@ -262,12 +262,12 @@ export function AddGameModal({
                 readOnly
                 value={form.exePath ?? ""}
                 placeholder="Choose an .exe, .lnk or .url"
-                className="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)]"
+                className="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)]"
               />
               <button
                 type="button"
                 onClick={() => void browse()}
-                className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
+                className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
               >
                 Browse…
               </button>
@@ -295,7 +295,7 @@ export function AddGameModal({
         />
 
         <details className="rounded-[var(--radius-sm)] bg-[var(--surface-2)] p-[var(--sp-3)]">
-          <summary className="cursor-pointer text-[var(--text-sm)] font-medium">
+          <summary className="cursor-pointer text-[length:var(--text-sm)] font-medium">
             Advanced
           </summary>
           <div className="mt-[var(--sp-3)] flex flex-col gap-[var(--sp-3)]">
@@ -305,7 +305,7 @@ export function AddGameModal({
               onChange={(value) => set("trackProcess", value)}
               placeholder="Game.exe"
             />
-            <label className="flex items-center gap-[var(--sp-2)] text-[var(--text-sm)]">
+            <label className="flex items-center gap-[var(--sp-2)] text-[length:var(--text-sm)]">
               <input
                 type="checkbox"
                 checked={form.runAsAdmin}
@@ -316,14 +316,14 @@ export function AddGameModal({
           </div>
         </details>
 
-        {error && <p className="text-[var(--text-sm)] text-[var(--danger)]">{error}</p>}
+        {error && <p className="text-[length:var(--text-sm)] text-[var(--danger)]">{error}</p>}
 
         <div className="flex justify-end gap-[var(--sp-2)]">
           <FocusableButton
             id="add-cancel"
             group="modal"
             onSelect={onCancel}
-            className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
+            className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
           >
             Cancel
           </FocusableButton>
@@ -332,7 +332,7 @@ export function AddGameModal({
             group="modal"
             disabled={busy}
             onSelect={() => void save()}
-            className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-50"
+            className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-50"
           >
             {busy ? "Adding…" : queueLength > 1 ? `Add and continue (${queueLength})` : "Add game"}
           </FocusableButton>

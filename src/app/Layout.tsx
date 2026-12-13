@@ -1,9 +1,8 @@
-import { open } from "@tauri-apps/plugin-dialog";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
@@ -18,25 +17,27 @@ import { ToastHost } from "../components/ToastHost";
 import { FocusableButton } from "../components/FocusableButton";
 import { ControllerNav } from "../controller/ControllerNav";
 import { enterPage } from "../controller/registry";
+import { ControllerIcon, WifiIcon } from "../components/icons";
+import { pathToDraft, pickGamesToAdd } from "../lib/addGame";
 import { api } from "../lib/api";
 import { useAppEvents, useRunningSessions } from "../lib/events";
-import { emptyDraft, useUiStore } from "../store/uiStore";
-import type { GameInput } from "../types";
+import { useUiStore } from "../store/uiStore";
 
-async function pathToDraft(path: string): Promise<GameInput> {
-  const lower = path.toLowerCase();
-  if (lower.endsWith(".lnk") || lower.endsWith(".url")) {
-    return api.resolveShortcut(path);
-  }
-  const title = await api.suggestTitle(path).catch(() => "");
-  const name = path.split(/[\\/]/).pop() ?? path;
-  return {
-    ...emptyDraft(),
-    title: title || name,
-    exePath: path,
-    workingDir: path.replace(/\\[^\\]+$/, ""),
-    trackProcess: name,
-  };
+/** Live clock for the header, styled like the Figma status cluster. */
+function HeaderClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return (
+    <span className="flex items-center gap-[var(--sp-2)] font-[var(--font-label)] text-[length:var(--text-lg)] text-[var(--text-muted)]">
+      <WifiIcon size={20} />
+      {now
+        .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+        .toLowerCase()}
+    </span>
+  );
 }
 
 export function Layout() {
@@ -89,14 +90,7 @@ export function Layout() {
     queueDrafts(drafts);
   };
 
-  const browse = async () => {
-    const picked = await open({
-      multiple: true,
-      filters: [{ name: "Games and shortcuts", extensions: ["exe", "lnk", "url"] }],
-    });
-    if (!picked) return;
-    await addFiles(Array.isArray(picked) ? picked : [picked]);
-  };
+  const browse = () => pickGamesToAdd();
 
   useEffect(() => {
     let disposed = false;
@@ -132,7 +126,7 @@ export function Layout() {
         style={
           backdrop
             ? {
-                backgroundImage: `linear-gradient(rgba(16,24,34,0.72), rgba(16,24,34,0.92)), url("${backdrop.url}")`,
+                backgroundImage: `linear-gradient(rgba(33,23,46,0.72), rgba(33,23,46,0.92)), url("${backdrop.url}")`,
                 opacity: 1,
               }
             : { opacity: 0 }
@@ -142,9 +136,11 @@ export function Layout() {
       <ControllerNav />
       {/* Big Picture is fullscreen, so the custom window bar is pointless. */}
       {!bigPicture && <TitleBar />}
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1">
+      <NavDrawer />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header
-        className="flex shrink-0 items-center gap-[var(--sp-4)] border-b border-[var(--border)] px-[var(--sp-6)]"
+        className="page-pad flex shrink-0 items-center gap-[var(--sp-4)]"
         style={{ height: "var(--tabbar-h)" }}
       >
         <div className="flex items-center gap-[var(--sp-3)]">
@@ -158,24 +154,31 @@ export function Layout() {
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
               <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
-            <span className="text-display text-[var(--text-lg)] text-[var(--text)]">Stash</span>
+            <span className="text-display text-[length:var(--text-2xl)] text-[var(--text)]">Stash</span>
           </FocusableButton>
         </div>
-        <div className="ml-auto flex items-center gap-[var(--sp-3)]">
+        <div className="ml-auto flex items-center gap-[var(--sp-4)]">
           <FocusableButton
             id="header-add-game"
             group="header"
             onSelect={() => void browse()}
-            className="rounded-[var(--radius-sm)] px-[var(--sp-2)] py-[var(--sp-2)] text-[var(--text-sm)] font-medium text-[var(--text-muted)] hover:text-[var(--text)]"
+            className="rounded-[var(--radius-sm)] px-[var(--sp-2)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-medium text-[var(--text-muted)] hover:text-[var(--text)]"
           >
             Add a game
           </FocusableButton>
+          <HeaderClock />
+          <span
+            aria-hidden="true"
+            className="grid h-[calc(36px*var(--scale))] w-[calc(36px*var(--scale))] place-items-center rounded-full bg-[var(--accent)] text-[var(--bg)]"
+          >
+            <ControllerIcon size={19} />
+          </span>
         </div>
       </header>
 
       <main
         id="main-scroll"
-        className="min-h-0 flex-1 overflow-auto px-[var(--sp-6)] py-[var(--sp-6)]"
+        className="page-pad min-h-0 flex-1 overflow-auto py-[var(--sp-6)]"
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
@@ -218,9 +221,9 @@ export function Layout() {
       )}
 
       <OnScreenKeyboard />
-      <NavDrawer />
       <ButtonHints />
       <ToastHost />
+      </div>
       </div>
       </div>
     </div>

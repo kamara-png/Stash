@@ -5,7 +5,8 @@ import { GameCard } from "./GameCard";
 import type { Game } from "../types";
 
 const GAP = 20;
-const LABEL_HEIGHT = 24;
+/** Cards carry their title inside the artwork (Figma), so no label row. */
+const LABEL_HEIGHT = 0;
 
 /**
  * Row-virtualized library grid. Cards keep the fixed --card-width token so the
@@ -34,10 +35,14 @@ export function VirtualGameGrid({
     if (!list || !scroller) return;
 
     const measure = () => {
-      const cardWidth =
-        parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue("--card-width"),
-        ) || 168;
+      // --card-width is a calc() with var(--card-scale), so parseFloat on the
+      // raw token fails; measure a probe element using the token instead.
+      const probe = document.createElement("div");
+      probe.style.cssText =
+        "position:absolute;visibility:hidden;width:var(--card-width)";
+      list.appendChild(probe);
+      const cardWidth = probe.getBoundingClientRect().width || 168;
+      probe.remove();
       const nextColumns = Math.max(
         1,
         Math.floor((list.clientWidth + GAP) / (cardWidth + GAP)),

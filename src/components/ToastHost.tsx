@@ -23,7 +23,7 @@ function ToastItem({ toast }: { toast: Toast }) {
       role="status"
       className={`pointer-events-auto flex max-w-sm items-start gap-[var(--sp-3)] rounded-[var(--radius-card)] border ${accent} bg-[var(--surface-2)] px-[var(--sp-4)] py-[var(--sp-3)] shadow-[var(--shadow-lg)]`}
     >
-      <p className="min-w-0 flex-1 text-[var(--text-sm)]">{toast.message}</p>
+      <p className="min-w-0 flex-1 text-[length:var(--text-sm)]">{toast.message}</p>
       <button
         type="button"
         aria-label="Dismiss"

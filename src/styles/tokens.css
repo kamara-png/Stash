@@ -3,40 +3,43 @@
  * duration used by components lives here so the look can be retuned centrally.
  * Big Picture mode raises --scale (text) and --card-scale (cards).
  *
- * Identity: a 10-foot games room in the dark slate-blue/cyan register, with a
- * restrained cyan focus accent. The ember line remains the progress element.
+ * Identity (v0.2.4, from the Figma homepage): a dusky plum room — deep
+ * purple ground, warm cream type, lavender accents. Focus is a lavender
+ * double ring, like the Play button in the design. The ember line remains
+ * the progress element, now in lavender.
  */
 :root {
   /* Base scale. Big Picture overrides these two only. */
   --scale: 1;
   --card-scale: 1;
 
-  /* Palette — dark slate-blue surfaces, cyan/blue accent. */
-  --bg: #101822;
-  --surface-1: #1b2838;
-  --surface-2: #243347;
-  --surface-hover: #2c3e54;
-  --text: #c7d5e0;
-  --text-muted: #8f98a0;
-  --text-faint: #738394;
-  --accent: #66c0f4;
-  --accent-2: #1a9fff;
-  --accent-rgb: 102, 192, 244;
-  --accent-ink: #07131f;
-  --border: rgba(199, 213, 224, 0.1);
-  --border-strong: rgba(199, 213, 224, 0.2);
-  --danger: #ff6b6b;
-  --success: #5fd3a6;
-  --warning: #ffd98a;
+  /* Palette — plum ground, cream text, lavender accents (Figma values). */
+  --bg: #21172e;
+  --surface-1: #2e2242;
+  --surface-2: #3a2b52;
+  --surface-hover: #44305e;
+  --text: #f4f1e8;
+  --text-muted: #b9a8cb;
+  --text-faint: #9a8ab2;
+  --accent: #c696eb;
+  --accent-2: #d4acfa;
+  --accent-bright: #dec2f7;
+  --accent-rgb: 198, 150, 235;
+  --accent-ink: #21172e;
+  --border: rgba(244, 241, 232, 0.09);
+  --border-strong: rgba(244, 241, 232, 0.18);
+  --danger: #ff8a8a;
+  --success: #9ed9a8;
+  --warning: #e8c97a;
   /* Play / confirm green, used by the small play and check glyphs. */
   --green: #8bc34a;
-  --panel: rgba(10, 16, 24, 0.78);
+  --panel: rgba(28, 18, 42, 0.82);
 
-  /* Focus ring (2px cyan-blue + soft glow + 1.03 scale) */
-  --focus-width: 2px;
-  --focus-glow-blur: 18px;
-  --focus-glow-alpha: 0.55;
-  --focus-scale: 1.03;
+  /* Focus ring: lavender outline offset from the element + soft glow. */
+  --focus-width: 3px;
+  --focus-glow-blur: 16px;
+  --focus-glow-alpha: 0.35;
+  --focus-scale: 1.02;
 
   /* Spacing scale — 8px base */
   --sp-1: calc(4px * var(--scale));
@@ -50,10 +53,10 @@
   --sp-12: calc(48px * var(--scale));
   --sp-16: calc(64px * var(--scale));
 
-  /* Radii */
-  --radius-sm: calc(8px * var(--scale));
-  --radius-card: calc(12px * var(--scale));
-  --radius-modal: calc(20px * var(--scale));
+  /* Radii — the Figma cards use small, crisp corners. */
+  --radius-sm: calc(6px * var(--scale));
+  --radius-card: calc(10px * var(--scale));
+  --radius-modal: calc(16px * var(--scale));
   --radius-pill: 999px;
 
   /* Typography */
@@ -77,10 +80,11 @@
 
   /* Layout */
   --titlebar-h: calc(36px * var(--scale));
-  --tabbar-h: calc(56px * var(--scale));
+  --tabbar-h: calc(72px * var(--scale));
   --hintbar-h: calc(40px * var(--scale));
-  /* 2:3 cover cards, sized so a full grid row fits at 1440x900. */
-  --card-width: calc(192px * var(--card-scale));
+  /* 2:3 cover cards; at Big Picture scale a row matches the Figma homepage
+   * density (~8 across at 1920). */
+  --card-width: calc(150px * var(--card-scale));
   --card-aspect: 2 / 3;
   --banner-h: calc(320px * var(--scale));
   --logo-max-width: 40%;

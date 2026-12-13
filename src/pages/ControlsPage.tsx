@@ -77,10 +77,10 @@ function Legend({ config }: { config: PadConfig }) {
           key={action}
           className="flex items-center justify-between gap-[var(--sp-3)] border-b border-[var(--border)] py-[var(--sp-2)] last:border-0"
         >
-          <span className="font-[var(--font-label)] text-[var(--text-sm)] font-semibold text-[var(--text)]">
+          <span className="font-[var(--font-label)] text-[length:var(--text-sm)] font-semibold text-[var(--text)]">
             {keys}
           </span>
-          <span className="text-[var(--text-sm)] text-[var(--text-muted)]">{action}</span>
+          <span className="text-[length:var(--text-sm)] text-[var(--text-muted)]">{action}</span>
         </li>
       ))}
     </ul>
@@ -134,8 +134,8 @@ export function ControlsPage() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-[var(--sp-4)]">
       <div>
-        <h1 className="text-display text-[var(--text-2xl)]">Controls</h1>
-        <p className="mt-[var(--sp-1)] max-w-prose text-[var(--text-sm)] text-[var(--text-muted)]">
+        <h1 className="text-display text-[length:var(--text-2xl)]">Controls</h1>
+        <p className="mt-[var(--sp-1)] max-w-prose text-[length:var(--text-sm)] text-[var(--text-muted)]">
           Stash works with mouse, keyboard and controller. Focus moves spatially:
           arrows (or the d-pad and left stick) pick the nearest control in that
           direction.
@@ -149,7 +149,7 @@ export function ControlsPage() {
             id={`controls-${entry.key}`}
             group="controls"
             onSelect={() => setLayout(entry.key)}
-            className={`rounded-[var(--radius-pill)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold ${
+            className={`rounded-[var(--radius-pill)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold ${
               layout === entry.key
                 ? "bg-[var(--surface-2)] text-[var(--text)]"
                 : "text-[var(--text-muted)] hover:text-[var(--text)]"
@@ -173,8 +173,8 @@ export function ControlsPage() {
                 key={action}
                 className="flex items-center justify-between gap-[var(--sp-3)] border-b border-[var(--border)] py-[var(--sp-2)] last:border-0"
               >
-                <span className="font-[var(--font-label)] text-[var(--text-sm)] font-semibold">{keys}</span>
-                <span className="text-[var(--text-sm)] text-[var(--text-muted)]">{action}</span>
+                <span className="font-[var(--font-label)] text-[length:var(--text-sm)] font-semibold">{keys}</span>
+                <span className="text-[length:var(--text-sm)] text-[var(--text-muted)]">{action}</span>
               </li>
             ))}
           </ul>
@@ -183,7 +183,7 @@ export function ControlsPage() {
         )}
       </div>
 
-      <p className="font-[var(--font-label)] text-[var(--text-xs)] text-[var(--text-faint)]">
+      <p className="font-[var(--font-label)] text-[length:var(--text-xs)] text-[var(--text-faint)]">
         Tip: in controller mode, the hint bar at the bottom of the window shows
         the buttons available on the current screen.
       </p>

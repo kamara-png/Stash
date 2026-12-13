@@ -346,3 +346,60 @@ screen redesigns.
 - No `v0.2.3` tag was pushed: the tree is uncommitted and pushing triggers a
   signed release workflow; create the tag after the Rust checks pass on a
   machine with MSVC Build Tools.
+
+## v0.2.4 (2026-12-13) — Figma plum redesign, generic controller, sidebar panel
+
+- **Source designs**: the owner's Figma exports on the Desktop
+  (`homepage without drawer.svg`, `homepage with drawer.svg`,
+  `Generic_Controller_Card.svg`, all 1920×1080 / card frames). Text in the
+  exports is outlined paths, so the frames were rendered to PNG and sampled:
+  ground `#21172E`, cream `#F4F1E8`, lavender `#DEC2F7`/`#C696EB`/`#D4ACFA`,
+  hero `#50366B`, muted lavender `#B9A8CB`.
+- **Palette**: `tokens.css` now carries the plum register globally (all pages
+  follow). Focus is a lavender double ring (bright outline offset 3px + glow),
+  matching the focused Play button in the design. Hard-coded slate scrims in
+  Layout/GamePage became plum `rgba(33,23,46,…)`; the ember line ends cream.
+- **Load-bearing CSS fix — cascade layers**: every `text-[var(--text-*)]`
+  size utility (148 in 18 files) generated `color:var(--text-*)` in Tailwind
+  v4 (invalid for size tokens), so intended font sizes never applied and
+  colour was poisoned on elements combining size + colour classes (the hero
+  Play label rendered cream-on-lavender). All became
+  `text-[length:var(--text-*)]`. In the same pass `global.css` was wrapped in
+  `@layer base`: unlayered CSS outranks Tailwind's layered utilities in v4,
+  so `button{color:inherit}` silently beat every button text-colour utility.
+- **Homepage**: footer-less Figma header (large Stash wordmark, live clock +
+  wifi icon + controller avatar cluster; "Add a game" kept as a quiet text
+  action), wide `page-pad` TV margins, hero with giant cream title, lavender
+  Play button as a real `FocusableButton` (it was a plain button before), and
+  a lavender-moon/plum-peaks fallback motif when a game has no hero art.
+  Game cards carry their title inside the artwork (no below-card rows),
+  fill the 2:3 box (`object-cover`, replacing the letterboxed
+  `object-contain` from v0.2.3 for this design), and art-less cards use flat
+  plum shades with simple lavender motifs (circle/orbit/waves/grid/peaks)
+  hashed from the title. A compact News strip (accent bar + game name +
+  headline, new `compact` NewsCard variant) shows the latest four cached
+  headlines under the grid. `--banner-h` stayed 320px and `--card-width`
+  went 192→150px so a Big Picture row matches the frame density.
+- **Virtual grid measure**: `parseFloat` on the `calc(150px * var(--card-scale))`
+  token always failed and fell back to 168px, mis-sizing rows (visible now
+  that titles sit inside cards). It measures a probe element using the token.
+- **Sidebar panel**: the overlay drawer became the Figma side panel that
+  pushes content (rounded plum panel, controller status header, icon nav:
+  Home, News, Add a game, Settings, Controllers, "Big Art Mode" = Big
+  Picture toggle). "Library"/"Playtime" nav items were not duplicated — Home
+  is the library route and playtime lives in the panel's widget. The widget
+  aggregates real per-game stats (`get_playtime_stats` for played games) into
+  "This week" hours + a seven-day bar chart; the Figma profile name/avatar
+  letter were replaced with the actual glyph style/input mode (no fake user).
+  The exploded controller-card SVGs were not adopted as Controls artwork
+  (white-background sprite sheets); instead a **Generic glyph style**
+  (A/B/X/Y face, L/R shoulders, ZL/ZR triggers, − view, ≡ panel) was added
+  to Settings → Button glyphs, and hint-bar menu labels read "Panel".
+  Header/hints are right-aligned lavender circles on transparent ground.
+- **Verification**: `tsc`, vitest (19), and a clean `vite build` pass. Browser
+  screenshots (temporary Tauri IPC stub in the gitignored `dist/` only,
+  removed by rebuilding) at 1920×1080 with/without the panel and at
+  1440×900 match the Figma frames; the stub and its screenshots are not
+  committed. Rust was not compiled here (no MSVC `cl.exe` on this machine);
+  the only Rust change is the version bump + user-agent string, and the
+  `v0.2.4` tag triggers the signed release workflow like v0.2.3.

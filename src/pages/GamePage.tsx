@@ -71,7 +71,7 @@ function Stat({ label, value }: { label: string; value: string }) {
       <div className="font-[var(--font-label)] text-[0.6875rem] uppercase tracking-[0.1em] text-[var(--text-faint)]">
         {label}
       </div>
-      <div className="mt-[var(--sp-1)] text-[var(--text-lg)] font-semibold tabular-nums">
+      <div className="mt-[var(--sp-1)] text-[length:var(--text-lg)] font-semibold tabular-nums">
         {value}
       </div>
     </div>
@@ -90,7 +90,7 @@ function PanelTitle({
   return (
     <div className="mb-[var(--sp-4)] flex items-center gap-[var(--sp-2)]">
       <span className="text-[var(--accent)]">{icon}</span>
-      <h2 className="font-[var(--font-label)] text-[var(--text-sm)] font-bold uppercase tracking-[0.12em]">
+      <h2 className="font-[var(--font-label)] text-[length:var(--text-sm)] font-bold uppercase tracking-[0.12em]">
         {children}
       </h2>
       {aside && <div className="ml-auto">{aside}</div>}
@@ -187,7 +187,7 @@ export function GamePage() {
     return (
       <div className="rounded-[var(--radius-card)] bg-[var(--surface-1)] p-[var(--sp-6)]">
         <p className="font-semibold">Couldn&apos;t load this game</p>
-        <p className="mt-[var(--sp-2)] text-[var(--text-sm)] text-[var(--text-muted)]">
+        <p className="mt-[var(--sp-2)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
           {error instanceof Error ? error.message : String(error)}
         </p>
       </div>
@@ -217,7 +217,7 @@ export function GamePage() {
   const lockedMore = Math.max(0, 46 - unlockedCount);
 
   const menuItem =
-    "w-full rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-left text-[var(--text-base)] hover:bg-[var(--surface-hover)]";
+    "w-full rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-left text-[length:var(--text-base)] hover:bg-[var(--surface-hover)]";
 
   const tabs: Array<{ label: string; action: () => void; active?: boolean }> = [
     {
@@ -244,8 +244,8 @@ export function GamePage() {
         className="relative -mx-[var(--sp-6)] -mt-[var(--sp-6)] flex min-h-[var(--banner-h)] items-end overflow-hidden px-[var(--sp-6)] pb-[var(--sp-6)]"
         style={{
           background: heroSrc
-            ? `linear-gradient(0deg, var(--bg) 2%, rgba(16,24,34,0.45) 55%, rgba(16,24,34,0.1)), linear-gradient(90deg, rgba(16,24,34,0.92), transparent 60%), url("${heroSrc}") center / cover no-repeat`
-            : "linear-gradient(0deg, var(--bg) 2%, rgba(16,24,34,0.4) 60%), linear-gradient(120deg, var(--surface-2), var(--bg))",
+            ? `linear-gradient(0deg, var(--bg) 2%, rgba(33,23,46,0.45) 55%, rgba(33,23,46,0.1)), linear-gradient(90deg, rgba(33,23,46,0.92), transparent 60%), url("${heroSrc}") center / cover no-repeat`
+            : "linear-gradient(0deg, var(--bg) 2%, rgba(33,23,46,0.4) 60%), linear-gradient(120deg, var(--surface-2), var(--bg))",
         }}
       >
         <div className="absolute right-[var(--sp-6)] top-[var(--sp-5)] flex items-center gap-[var(--sp-2)]">
@@ -270,7 +270,7 @@ export function GamePage() {
           <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-full bg-[var(--panel)] text-[var(--text-muted)]">
             <WifiIcon />
           </span>
-          <span className="flex h-9 items-center gap-[var(--sp-1)] rounded-full bg-[var(--panel)] px-[var(--sp-3)] font-[var(--font-label)] text-[var(--text-sm)] tabular-nums text-[var(--text-muted)]">
+          <span className="flex h-9 items-center gap-[var(--sp-1)] rounded-full bg-[var(--panel)] px-[var(--sp-3)] font-[var(--font-label)] text-[length:var(--text-sm)] tabular-nums text-[var(--text-muted)]">
             <ClockIcon size={16} />
             {new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
           </span>
@@ -289,7 +289,7 @@ export function GamePage() {
               style={{ maxWidth: "min(var(--logo-max-width), 420px)", maxHeight: "12rem" }}
             />
           ) : (
-            <h1 className="text-display mt-[var(--sp-2)] break-words text-[var(--text-3xl)] leading-tight">
+            <h1 className="text-display mt-[var(--sp-2)] break-words text-[length:var(--text-3xl)] leading-tight">
               {game.title}
             </h1>
           )}
@@ -301,7 +301,7 @@ export function GamePage() {
         <section className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--panel)] p-[var(--sp-5)] backdrop-blur-sm">
           <div className="flex items-center gap-[var(--sp-5)]">
             {isPlaying ? (
-              <span className="grid h-[clamp(72px,9vmin,104px)] w-[clamp(72px,9vmin,104px)] shrink-0 place-items-center rounded-full bg-[var(--accent)] font-[var(--font-label)] text-[var(--text-sm)] font-bold tabular-nums text-[var(--accent-ink)]">
+              <span className="grid h-[clamp(72px,9vmin,104px)] w-[clamp(72px,9vmin,104px)] shrink-0 place-items-center rounded-full bg-[var(--accent)] font-[var(--font-label)] text-[length:var(--text-sm)] font-bold tabular-nums text-[var(--accent-ink)]">
                 {formatClock(elapsed)}
               </span>
             ) : (
@@ -320,11 +320,11 @@ export function GamePage() {
               <span className="font-[var(--font-label)] text-[0.6875rem] uppercase tracking-[0.14em] text-[var(--accent)]">
                 {isPlaying ? "Now playing" : "Ready to play"}
               </span>
-              <h2 className="text-display mt-[var(--sp-1)] truncate text-[var(--text-2xl)]">
+              <h2 className="text-display mt-[var(--sp-1)] truncate text-[length:var(--text-2xl)]">
                 {game.title}
               </h2>
               {isPlaying ? (
-                <span className="mt-[var(--sp-2)] inline-flex items-center gap-[var(--sp-2)] rounded-[8px] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold tabular-nums text-[var(--accent-ink)]">
+                <span className="mt-[var(--sp-2)] inline-flex items-center gap-[var(--sp-2)] rounded-[8px] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold tabular-nums text-[var(--accent-ink)]">
                   Playing {formatClock(elapsed)}
                 </span>
               ) : (
@@ -332,7 +332,7 @@ export function GamePage() {
                   id="game-play"
                   group="actions"
                   onSelect={() => launch.mutate()}
-                  className="mt-[var(--sp-2)] inline-flex items-center gap-[var(--sp-2)] rounded-[8px] bg-[var(--green)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-bold text-[#08130a] hover:brightness-110"
+                  className="mt-[var(--sp-2)] inline-flex items-center gap-[var(--sp-2)] rounded-[8px] bg-[var(--green)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-bold text-[#08130a] hover:brightness-110"
                 >
                   <PlayTriangleIcon size={14} />
                   PLAY
@@ -416,7 +416,7 @@ export function GamePage() {
             <PanelTitle icon={<FriendIcon size={20} />}>Friends</PanelTitle>
             <div className="flex items-center gap-[var(--sp-2)]">
               {[
-                { initials: "CK", color: "#1a9fff" },
+                { initials: "CK", color: "#c696eb" },
                 { initials: "AR", color: "#8bc34a" },
                 { initials: "MJ", color: "#b18cff" },
                 { initials: "SL", color: "#e8a33d" },
@@ -425,13 +425,13 @@ export function GamePage() {
                   key={friend.initials}
                   aria-hidden="true"
                   title="Illustrative friend avatar"
-                  className="grid h-11 w-11 place-items-center rounded-full border-2 border-[var(--border-strong)] font-[var(--font-label)] text-[var(--text-xs)] font-bold text-white"
+                  className="grid h-11 w-11 place-items-center rounded-full border-2 border-[var(--border-strong)] font-[var(--font-label)] text-[length:var(--text-xs)] font-bold text-white"
                   style={{ background: friend.color }}
                 >
                   {friend.initials}
                 </span>
               ))}
-              <span className="ml-[var(--sp-2)] text-[var(--text-sm)] text-[var(--text-muted)]">
+              <span className="ml-[var(--sp-2)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
                 Playing the same games
               </span>
             </div>
@@ -440,7 +440,7 @@ export function GamePage() {
       </div>
 
       {(launch.isError || forceQuit.isError) && (
-        <p className="text-[var(--text-sm)] text-[var(--danger)]">
+        <p className="text-[length:var(--text-sm)] text-[var(--danger)]">
           {(() => {
             const cause = launch.error ?? forceQuit.error;
             return cause instanceof Error ? cause.message : String(cause);
@@ -456,7 +456,7 @@ export function GamePage() {
             id={`game-tab-${tab.label}`}
             group="game-tabs"
             onSelect={tab.action}
-            className={`rounded-[var(--radius-pill)] px-[var(--sp-4)] py-[var(--sp-2)] font-[var(--font-label)] text-[var(--text-sm)] font-bold tracking-wide ${
+            className={`rounded-[var(--radius-pill)] px-[var(--sp-4)] py-[var(--sp-2)] font-[var(--font-label)] text-[length:var(--text-sm)] font-bold tracking-wide ${
               tab.active
                 ? "bg-[var(--accent)] text-[var(--accent-ink)]"
                 : "text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"
@@ -474,7 +474,7 @@ export function GamePage() {
             id={`game-nav-${item.label}`}
             group="game-nav"
             onSelect={item.action}
-            className={`font-[var(--font-label)] text-[var(--text-sm)] font-semibold tracking-wide ${
+            className={`font-[var(--font-label)] text-[length:var(--text-sm)] font-semibold tracking-wide ${
               item.active
                 ? "text-[var(--accent)] underline decoration-[var(--accent)] decoration-2 underline-offset-[6px]"
                 : "text-[var(--text-muted)] hover:text-[var(--text)]"
@@ -487,19 +487,19 @@ export function GamePage() {
 
       <section className="rounded-[var(--radius-card)] bg-[var(--surface-1)] p-[var(--sp-5)]">
         <div className="mb-[var(--sp-3)] flex items-center justify-between">
-          <h2 className="text-display text-[var(--text-lg)]">News</h2>
+          <h2 className="text-display text-[length:var(--text-lg)]">News</h2>
           {(news?.items.length ?? 0) > 0 && (
             <button
               type="button"
               onClick={() => navigate(`/news?game=${id}`)}
-              className="text-[var(--text-sm)] text-[var(--accent)] underline underline-offset-2"
+              className="text-[length:var(--text-sm)] text-[var(--accent)] underline underline-offset-2"
             >
               See all
             </button>
           )}
         </div>
         {game.newsSource === "off" ? (
-          <p className="text-[var(--text-sm)] text-[var(--text-muted)]">
+          <p className="text-[length:var(--text-sm)] text-[var(--text-muted)]">
             News is turned off for this game. You can change that in Properties.
           </p>
         ) : news && news.items.length > 0 ? (
@@ -514,7 +514,7 @@ export function GamePage() {
             ))}
           </div>
         ) : (
-          <p className="text-[var(--text-sm)] text-[var(--text-muted)]">
+          <p className="text-[length:var(--text-sm)] text-[var(--text-muted)]">
             No news yet. It will appear here after the next refresh.
           </p>
         )}
@@ -592,21 +592,21 @@ export function GamePage() {
 
             {confirmRemove ? (
               <div className="flex flex-col gap-[var(--sp-2)] rounded-[var(--radius-sm)] border border-[var(--danger)]/40 p-[var(--sp-3)]">
-                <span className="text-[var(--text-sm)] text-[var(--danger)]">
+                <span className="text-[length:var(--text-sm)] text-[var(--danger)]">
                   Remove {game.title} from Stash? Its game files will not be touched.
                 </span>
                 <div className="flex justify-end gap-[var(--sp-2)]">
                   <button
                     type="button"
                     onClick={() => setConfirmRemove(false)}
-                    className="text-[var(--text-sm)] text-[var(--text-muted)]"
+                    className="text-[length:var(--text-sm)] text-[var(--text-muted)]"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={remove}
-                    className="rounded-[var(--radius-sm)] bg-[var(--danger)] px-[var(--sp-3)] py-[var(--sp-1)] text-[var(--text-sm)] font-semibold text-white"
+                    className="rounded-[var(--radius-sm)] bg-[var(--danger)] px-[var(--sp-3)] py-[var(--sp-1)] text-[length:var(--text-sm)] font-semibold text-white"
                   >
                     Remove
                   </button>

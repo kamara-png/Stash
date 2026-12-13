@@ -53,7 +53,7 @@ function DetectProcess({
               className="flex w-full items-center justify-between gap-[var(--sp-3)] rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-left hover:bg-[var(--surface-hover)]"
             >
               <span className="font-medium">{process.name}</span>
-              <span className="truncate text-[var(--text-xs)] text-[var(--text-muted)]">
+              <span className="truncate text-[length:var(--text-xs)] text-[var(--text-muted)]">
                 {process.windowTitle || `PID ${process.pid}`}
               </span>
             </button>
@@ -75,7 +75,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-[var(--sp-1)] block text-[var(--text-sm)] text-[var(--text-muted)]">
+      <span className="mb-[var(--sp-1)] block text-[length:var(--text-sm)] text-[var(--text-muted)]">
         {label}
       </span>
       <input
@@ -157,7 +157,7 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
           <button
             type="button"
             onClick={() => setDetecting(true)}
-            className="mb-[1px] rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
+            className="mb-[1px] rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
           >
             Detect…
           </button>
@@ -165,7 +165,7 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
 
         <div className="grid grid-cols-2 gap-[var(--sp-3)]">
           <label className="block">
-            <span className="mb-[var(--sp-1)] block text-[var(--text-sm)] text-[var(--text-muted)]">Steam AppID</span>
+            <span className="mb-[var(--sp-1)] block text-[length:var(--text-sm)] text-[var(--text-muted)]">Steam AppID</span>
             <input
               type="number"
               value={current.steamAppId ?? ""}
@@ -176,7 +176,7 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
             />
           </label>
           <label className="block">
-            <span className="mb-[var(--sp-1)] block text-[var(--text-sm)] text-[var(--text-muted)]">SteamGridDB game ID</span>
+            <span className="mb-[var(--sp-1)] block text-[length:var(--text-sm)] text-[var(--text-muted)]">SteamGridDB game ID</span>
             <input
               type="number"
               value={current.sgdbGameId ?? ""}
@@ -189,7 +189,7 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
         </div>
 
         <label className="block">
-          <span className="mb-[var(--sp-1)] block text-[var(--text-sm)] text-[var(--text-muted)]">News source</span>
+          <span className="mb-[var(--sp-1)] block text-[length:var(--text-sm)] text-[var(--text-muted)]">News source</span>
           <select
             value={current.newsSource}
             onChange={(event) => set("newsSource", event.target.value as Game["newsSource"])}
@@ -201,7 +201,7 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
           </select>
         </label>
 
-        <label className="flex items-center gap-[var(--sp-2)] text-[var(--text-sm)]">
+        <label className="flex items-center gap-[var(--sp-2)] text-[length:var(--text-sm)]">
           <input
             type="checkbox"
             checked={current.runAsAdmin}
@@ -210,20 +210,20 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
           Run as administrator
         </label>
 
-        {error && <p className="text-[var(--text-sm)] text-[var(--danger)]">{error}</p>}
+        {error && <p className="text-[length:var(--text-sm)] text-[var(--danger)]">{error}</p>}
 
         <div className="flex items-center justify-between border-t border-[var(--border)] pt-[var(--sp-4)]">
           {confirmRemove ? (
             <div className="flex items-center gap-[var(--sp-2)]">
-              <span className="text-[var(--text-sm)] text-[var(--danger)]">Remove this game?</span>
+              <span className="text-[length:var(--text-sm)] text-[var(--danger)]">Remove this game?</span>
               <button
                 type="button"
                 onClick={() => remove.mutate()}
-                className="rounded-[var(--radius-sm)] bg-[var(--danger)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-white"
+                className="rounded-[var(--radius-sm)] bg-[var(--danger)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-white"
               >
                 Yes, remove
               </button>
-              <button type="button" onClick={() => setConfirmRemove(false)} className="text-[var(--text-sm)] text-[var(--text-muted)]">
+              <button type="button" onClick={() => setConfirmRemove(false)} className="text-[length:var(--text-sm)] text-[var(--text-muted)]">
                 Cancel
               </button>
             </div>
@@ -231,20 +231,20 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
             <button
               type="button"
               onClick={() => setConfirmRemove(true)}
-              className="text-[var(--text-sm)] text-[var(--danger)]"
+              className="text-[length:var(--text-sm)] text-[var(--danger)]"
             >
               Remove game
             </button>
           )}
           <div className="flex gap-[var(--sp-2)]">
-            <button type="button" onClick={onClose} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)]">
+            <button type="button" onClick={onClose} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)]">
               Cancel
             </button>
             <button
               type="button"
               disabled={mutation.isPending}
               onClick={() => mutation.mutate()}
-              className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-50"
+              className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-50"
             >
               Save
             </button>

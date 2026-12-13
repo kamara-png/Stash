@@ -1,67 +1,222 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueries } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { useEffect, useMemo } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
+import {
+  ClockIcon,
+  ControllerIcon,
+  GridIcon,
+  HomeIcon,
+  NewsIcon,
+  PlusIcon,
+  SlidersIcon,
+} from "../components/icons";
 import { captureFocus, focusFirstInGroup, restoreFocus } from "../controller/registry";
 import { useFocusable } from "../controller/useFocusable";
+import { pickGamesToAdd } from "../lib/addGame";
 import { api } from "../lib/api";
 import { useUiStore } from "../store/uiStore";
+import type { Game } from "../types";
 
-const items = [
-  { to: "/library", label: "Library" },
-  { to: "/news", label: "News" },
-  { to: "/controls", label: "Controls" },
-  { to: "/settings", label: "Settings" },
-] as const;
+const CONTROLLER_LABELS = {
+  xbox: "Xbox controller",
+  playstation: "PlayStation controller",
+  generic: "Generic controller",
+} as const;
 
-function DrawerItem({
+/** "9.5 hours" / "45 minutes" for the sidebar playtime widget. */
+function formatWeek(secs: number): string {
+  if (secs < 3600) {
+    const minutes = Math.round(secs / 60);
+    return minutes === 1 ? "1 minute" : `${minutes} minutes`;
+  }
+  const hours = secs / 3600;
+  const label = hours % 1 === 0 ? String(Math.round(hours)) : hours.toFixed(1);
+  return `${label} hours`;
+}
+
+/**
+ * This-week playtime, aggregated from the per-game stats of played games.
+ * The last seven days become the bar chart (Mon–Sun letters, brightest last).
+ */
+function WeekWidget() {
+  const { data: games } = useQuery<Game[]>({
+    queryKey: ["games"],
+    queryFn: api.listGames,
+  });
+  const playedIds = useMemo(
+    () => (games ?? []).filter((g) => g.totalPlaytimeSecs > 0).map((g) => g.id),
+    [games],
+  );
+  const statsQueries = useQueries({
+    queries: playedIds.map((id) => ({
+      queryKey: ["playtimeStats", id],
+      queryFn: () => api.getPlaytimeStats(id),
+      staleTime: 30_000,
+    })),
+  });
+
+  const { weekSecs, days } = useMemo(() => {
+    const byDate = new Map<string, number>();
+    let week = 0;
+    for (const query of statsQueries) {
+      const stats = query.data;
+      if (!stats) continue;
+      week += stats.weekSecs;
+      for (const day of stats.last14Days) {
+        byDate.set(day.date, (byDate.get(day.date) ?? 0) + day.secs);
+      }
+    }
+    const dates = [...byDate.keys()].sort().slice(-7);
+    return {
+      weekSecs: week,
+      days: dates.map((date) => ({ date, secs: byDate.get(date) ?? 0 })),
+    };
+  }, [statsQueries]);
+
+  const max = Math.max(1, ...days.map((d) => d.secs));
+  const weekday = (iso: string) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    return ["S", "M", "T", "W", "T", "F", "S"][
+      new Date(y, (m ?? 1) - 1, d ?? 1).getDay()
+    ];
+  };
+
+  return (
+    <div className="rounded-[var(--radius-card)] bg-[var(--surface-2)] p-[var(--sp-4)]">
+      <p className="text-[length:var(--text-sm)] text-[var(--text-muted)]">This week</p>
+      <p className="text-display mt-[var(--sp-1)] text-[length:var(--text-2xl)] text-[var(--text)]">
+        {formatWeek(weekSecs)}
+      </p>
+      <div className="mt-[var(--sp-4)] flex h-24 items-end gap-[var(--sp-2)]" aria-hidden="true">
+        {days.map((day, index) => (
+          <div key={day.date} className="flex min-w-0 flex-1 flex-col items-center gap-[var(--sp-1)]">
+            <div
+              className="w-full rounded-[4px]"
+              style={{
+                height: `${Math.max(6, (day.secs / max) * 72)}px`,
+                background:
+                  index === days.length - 1 ? "var(--accent-bright)" : "var(--accent)",
+                opacity: index === days.length - 1 ? 1 : 0.45 + (index / Math.max(1, days.length)) * 0.3,
+              }}
+            />
+            <span className="font-[var(--font-label)] text-[length:var(--text-xs)] text-[var(--text-faint)]">
+              {weekday(day.date)}
+            </span>
+          </div>
+        ))}
+        {days.length === 0 &&
+          "MTWTFSS".split("").map((letter, index) => (
+            <div key={index} className="flex min-w-0 flex-1 flex-col items-center gap-[var(--sp-1)]">
+              <div className="h-[6px] w-full rounded-[4px] bg-[var(--surface-hover)]" />
+              <span className="font-[var(--font-label)] text-[length:var(--text-xs)] text-[var(--text-faint)]">
+                {letter}
+              </span>
+            </div>
+          ))}
+      </div>
+      <span className="sr-only">Played {formatWeek(weekSecs)} in the last seven days</span>
+    </div>
+  );
+}
+
+function DrawerLink({
   to,
   label,
-  onNavigate,
+  icon,
+  isHome = false,
 }: {
   to: string;
   label: string;
-  onNavigate: () => void;
+  icon: React.ReactNode;
+  isHome?: boolean;
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const setOpen = useUiStore((state) => state.setDrawerOpen);
   const { ref, focused } = useFocusable({
     id: `tab-${to}`,
     group: "tabs",
     onSelect: () => {
       navigate(to);
-      onNavigate();
+      setOpen(false);
     },
   });
+  const active = isHome
+    ? location.pathname === "/library" || location.pathname.startsWith("/game/")
+    : location.pathname.startsWith(to);
 
   return (
     <NavLink
       ref={ref as React.RefObject<HTMLAnchorElement>}
       to={to}
-      onClick={onNavigate}
+      onClick={() => setOpen(false)}
       data-focusable="true"
-      className={({ isActive }) =>
-        `block rounded-[var(--radius-card)] px-[var(--sp-4)] py-[var(--sp-3)] text-[var(--text-lg)] font-semibold transition-colors ${
-          isActive
-            ? "bg-[var(--surface-2)] text-[var(--text)] shadow-[inset_3px_0_0_var(--accent)]"
-            : "text-[var(--text-muted)] hover:bg-[var(--surface-1)] hover:text-[var(--text)]"
-        } ${focused ? "focus-ring" : ""}`
-      }
+      aria-current={active ? "page" : undefined}
+      className={`flex items-center gap-[var(--sp-3)] rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-3)] text-[length:var(--text-lg)] transition-colors ${
+        active
+          ? "bg-[var(--surface-hover)] font-semibold text-[var(--accent-bright)]"
+          : "text-[var(--text)] hover:bg-[var(--surface-2)]"
+      } ${focused ? "focus-ring" : ""}`}
     >
+      <span className={active ? "text-[var(--accent-bright)]" : "text-[var(--text-muted)]"}>{icon}</span>
       {label}
     </NavLink>
   );
 }
 
+function DrawerButton({
+  id,
+  label,
+  icon,
+  active = false,
+  onActivate,
+}: {
+  id: string;
+  label: string;
+  icon: React.ReactNode;
+  active?: boolean;
+  onActivate: () => void;
+}) {
+  const { ref, focused } = useFocusable({
+    id,
+    group: "tabs",
+    onSelect: onActivate,
+  });
+  return (
+    <button
+      ref={ref as React.RefObject<HTMLButtonElement>}
+      type="button"
+      data-focusable="true"
+      onClick={onActivate}
+      aria-pressed={active || undefined}
+      className={`flex w-full items-center gap-[var(--sp-3)] rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-3)] text-left text-[length:var(--text-lg)] transition-colors ${
+        active
+          ? "bg-[var(--surface-hover)] font-semibold text-[var(--accent-bright)]"
+          : "text-[var(--text)] hover:bg-[var(--surface-2)]"
+      } ${focused ? "focus-ring" : ""}`}
+    >
+      <span className={active ? "text-[var(--accent-bright)]" : "text-[var(--text-muted)]"}>{icon}</span>
+      {label}
+    </button>
+  );
+}
+
 /**
- * Steam-Big-Picture-style quick menu: a drawer from the left holding the
- * main navigation, Big Picture and the version.
+ * Figma sidebar panel: profile/controller status, icon navigation, Big Art
+ * (Big Picture) toggle and this week's real playtime. It sits beside the
+ * content (pushing it) instead of overlaying it like the old drawer.
  */
 export function NavDrawer() {
   const open = useUiStore((state) => state.drawerOpen);
   const setOpen = useUiStore((state) => state.setDrawerOpen);
   const bigPicture = useUiStore((state) => state.bigPicture);
   const toggleBigPicture = useUiStore((state) => state.toggleBigPicture);
+  const inputMode = useUiStore((state) => state.inputMode);
+  const glyphStyle = useUiStore((state) =>
+    state.glyphOverride === "auto" ? state.controllerKind : state.glyphOverride,
+  );
   const { data: version } = useQuery({
     queryKey: ["appVersion"],
     queryFn: api.getAppVersion,
@@ -70,7 +225,6 @@ export function NavDrawer() {
   useEffect(() => {
     if (!open) return;
     const previous = captureFocus();
-    // Items register in their own effects, which run before this one.
     const timer = window.setTimeout(() => focusFirstInGroup("tabs"), 0);
     return () => {
       window.clearTimeout(timer);
@@ -81,60 +235,66 @@ export function NavDrawer() {
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50">
-          <motion.div
-            className="absolute inset-0 bg-black/60"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            onClick={() => setOpen(false)}
-          />
-          <motion.aside
-            role="dialog"
-            aria-label="Menu"
-            className="absolute inset-y-0 left-0 flex w-[min(340px,80vw)] flex-col gap-[var(--sp-2)] border-r border-[var(--border-strong)] bg-[var(--surface-1)] p-[var(--sp-4)] shadow-[var(--shadow-lg)]"
-            initial={{ x: "-100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "-100%" }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <div className="flex items-center justify-end pb-[var(--sp-1)]">
-              <button
-                type="button"
-                aria-label="Close menu"
-                onClick={() => setOpen(false)}
-                className="rounded-[var(--radius-sm)] px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
-              >
-                ✕
-              </button>
-            </div>
-
-            <nav aria-label="Main navigation" className="flex flex-col gap-[var(--sp-1)]">
-              {items.map((item) => (
-                <DrawerItem
-                  key={item.to}
-                  to={item.to}
-                  label={item.label}
-                  onNavigate={() => setOpen(false)}
-                />
-              ))}
-            </nav>
-
-            <div className="mt-auto flex flex-col gap-[var(--sp-1)]">
-              <button
-                type="button"
-                onClick={toggleBigPicture}
-                className="rounded-[var(--radius-card)] px-[var(--sp-4)] py-[var(--sp-3)] text-left text-[var(--text-base)] font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
-              >
-                {bigPicture ? "Exit Big Picture" : "Big Picture mode"}
-              </button>
-              <p className="px-[var(--sp-4)] text-[var(--text-xs)] text-[var(--text-faint)]">
-                Stash {version ?? ""}
+        <motion.aside
+          role="dialog"
+          aria-label="Menu"
+          className="m-[var(--sp-2)] flex shrink-0 flex-col gap-[var(--sp-2)] overflow-y-auto rounded-[var(--radius-modal)] bg-[var(--surface-1)] p-[var(--sp-4)] shadow-[var(--shadow-lg)]"
+          style={{ width: "clamp(248px, 23vw, 360px)" }}
+          initial={{ opacity: 0, x: -16 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -16 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <div className="flex items-start justify-between gap-[var(--sp-2)] px-[var(--sp-1)] pt-[var(--sp-1)]">
+            <div className="min-w-0">
+              <p className="text-display truncate text-[length:var(--text-lg)] text-[var(--text)]">
+                {CONTROLLER_LABELS[glyphStyle]}
+              </p>
+              <p className="mt-[var(--sp-1)] font-[var(--font-label)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
+                {inputMode === "controller" ? "Controller connected" : "Mouse & keyboard"}
               </p>
             </div>
-          </motion.aside>
-        </div>
+            <button
+              type="button"
+              aria-label="Close menu"
+              onClick={() => setOpen(false)}
+              className="shrink-0 rounded-[var(--radius-sm)] px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+            >
+              ✕
+            </button>
+          </div>
+
+          <nav aria-label="Main navigation" className="mt-[var(--sp-3)] flex flex-col gap-[var(--sp-1)]">
+            <DrawerLink to="/library" label="Home" icon={<HomeIcon size={22} />} isHome />
+            <DrawerLink to="/news" label="News" icon={<NewsIcon size={22} />} />
+            <DrawerButton
+              id="tab-add-game"
+              label="Add a game"
+              icon={<PlusIcon size={22} />}
+              onActivate={() => {
+                setOpen(false);
+                void pickGamesToAdd();
+              }}
+            />
+            <DrawerLink to="/settings" label="Settings" icon={<SlidersIcon size={22} />} />
+            <DrawerLink to="/controls" label="Controllers" icon={<ControllerIcon size={22} />} />
+            <DrawerButton
+              id="tab-big-picture"
+              label="Big Art Mode"
+              icon={<GridIcon size={22} />}
+              active={bigPicture}
+              onActivate={toggleBigPicture}
+            />
+          </nav>
+
+          <div className="mt-auto flex flex-col gap-[var(--sp-3)] pt-[var(--sp-4)]">
+            <WeekWidget />
+            <p className="flex items-center gap-[var(--sp-2)] px-[var(--sp-1)] font-[var(--font-label)] text-[length:var(--text-xs)] text-[var(--text-faint)]">
+              <ClockIcon size={13} />
+              Stash {version ?? ""}
+            </p>
+          </div>
+        </motion.aside>
       )}
     </AnimatePresence>
   );

@@ -135,7 +135,7 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
                 setTab(item.kind);
                 setPage(0);
               }}
-              className={`rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] ${
+              className={`rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] ${
                 tab === item.kind
                   ? "bg-[var(--accent)] text-[var(--accent-ink)]"
                   : "bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-[var(--text)]"
@@ -145,13 +145,13 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
             </button>
           ))}
           <div className="ml-auto flex gap-[var(--sp-2)]">
-            <button type="button" onClick={() => void useLocal()} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]">
+            <button type="button" onClick={() => void useLocal()} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]">
               Use local image…
             </button>
-            <button type="button" onClick={() => void reset()} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]">
+            <button type="button" onClick={() => void reset()} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]">
               Reset to automatic
             </button>
-            <button type="button" onClick={() => setSearchOpen((open) => !open)} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]">
+            <button type="button" onClick={() => setSearchOpen((open) => !open)} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]">
               Search a different game
             </button>
           </div>
@@ -175,11 +175,11 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
                   className="flex items-center gap-[var(--sp-2)] rounded-[var(--radius-sm)] border border-transparent bg-[var(--surface-1)] p-[var(--sp-2)] text-left hover:border-[var(--accent)]"
                 >
                   {result.thumb && <img src={result.thumb} alt="" className="h-12 w-8 rounded-[3px] object-cover" />}
-                  <span className="text-[var(--text-sm)]">{result.name}</span>
+                  <span className="text-[length:var(--text-sm)]">{result.name}</span>
                 </button>
               ))}
               {debouncedTerm.length >= 2 && (searchResults ?? []).length === 0 && (
-                <span className="text-[var(--text-sm)] text-[var(--text-muted)]">No matches.</span>
+                <span className="text-[length:var(--text-sm)] text-[var(--text-muted)]">No matches.</span>
               )}
             </div>
           </div>
@@ -192,7 +192,7 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
               alt="Current artwork"
               className={`${layoutFor[tab].preview} max-w-52 rounded-[var(--radius-sm)] bg-black/30 object-contain`}
             />
-            <div className="text-[var(--text-sm)] text-[var(--text-muted)]">
+            <div className="text-[length:var(--text-sm)] text-[var(--text-muted)]">
               Current {tab} · {current?.source === "local" ? "local image" : "SteamGridDB"}
             </div>
           </div>
@@ -246,7 +246,7 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
                     alt=""
                     className="h-16 max-w-28 rounded-[var(--radius-sm)] bg-black/30 object-contain"
                   />
-                  <span className="truncate text-[var(--text-sm)] text-[var(--text-muted)]">
+                  <span className="truncate text-[length:var(--text-sm)] text-[var(--text-muted)]">
                     {selected.width}×{selected.height}
                     {selected.style ? ` · ${selected.style}` : ""}
                   </span>
@@ -256,7 +256,7 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
                     id="artwork-cancel"
                     group="artwork"
                     onSelect={() => setSelected(null)}
-                    className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[var(--text-sm)] hover:bg-[var(--surface-hover)]"
+                    className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
                   >
                     Cancel
                   </FocusableButton>
@@ -265,7 +265,7 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
                     group="artwork"
                     disabled={setArtwork.isPending}
                     onSelect={() => setArtwork.mutate(selected)}
-                    className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-50"
+                    className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-50"
                   >
                     {setArtwork.isPending ? "Applying…" : "Use this artwork"}
                   </FocusableButton>
@@ -274,7 +274,7 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
             )}
 
             <div className="flex items-center justify-between">
-              <span className="text-[var(--text-xs)] text-[var(--text-muted)]">
+              <span className="text-[length:var(--text-xs)] text-[var(--text-muted)]">
                 Page {page + 1}
               </span>
               <div className="flex gap-[var(--sp-2)]">
@@ -282,7 +282,7 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
                   type="button"
                   disabled={page === 0}
                   onClick={() => setPage((current) => Math.max(0, current - 1))}
-                  className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-1)] text-[var(--text-sm)] disabled:opacity-40"
+                  className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-1)] text-[length:var(--text-sm)] disabled:opacity-40"
                 >
                   Previous
                 </button>
@@ -290,7 +290,7 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
                   type="button"
                   disabled={!options?.hasMore}
                   onClick={() => setPage((current) => current + 1)}
-                  className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-1)] text-[var(--text-sm)] disabled:opacity-40"
+                  className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-1)] text-[length:var(--text-sm)] disabled:opacity-40"
                 >
                   Next
                 </button>
@@ -299,7 +299,7 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
           </>
         )}
 
-        {error && <p className="text-[var(--text-sm)] text-[var(--danger)]">{error}</p>}
+        {error && <p className="text-[length:var(--text-sm)] text-[var(--danger)]">{error}</p>}
       </div>
     </Modal>
   );

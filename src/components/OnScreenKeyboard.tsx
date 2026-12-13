@@ -41,7 +41,7 @@ function OskKey({
       ref={ref as React.RefObject<HTMLButtonElement>}
       type="button"
       onClick={onPress}
-      className={`rounded-[var(--radius-sm)] bg-[var(--surface-2)] py-[var(--sp-2)] text-[var(--text-sm)] font-medium hover:bg-[var(--surface-hover)] ${
+      className={`rounded-[var(--radius-sm)] bg-[var(--surface-2)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-medium hover:bg-[var(--surface-hover)] ${
         wide ? "px-[var(--sp-4)]" : "w-9"
       } ${focused ? "focus-ring" : ""}`}
     >
@@ -116,14 +116,14 @@ export function OnScreenKeyboard() {
   return (
     <div className="fixed inset-x-0 bottom-[calc(var(--hintbar-h)+var(--sp-4))] z-40 mx-auto w-fit rounded-[var(--radius-modal)] border border-[var(--border-strong)] bg-[var(--surface-1)] p-[var(--sp-4)] shadow-[var(--shadow-lg)]">
       <div className="mb-[var(--sp-2)] flex items-center gap-[var(--sp-2)]">
-        <span className="text-[var(--text-xs)] uppercase tracking-wide text-[var(--text-muted)]">
+        <span className="text-[length:var(--text-xs)] uppercase tracking-wide text-[var(--text-muted)]">
           On-screen keyboard
         </span>
-        <span className="min-w-40 truncate rounded-[var(--radius-sm)] bg-[var(--surface-2)] px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-sm)]">
+        <span className="min-w-40 truncate rounded-[var(--radius-sm)] bg-[var(--surface-2)] px-[var(--sp-2)] py-[var(--sp-1)] text-[length:var(--text-sm)]">
           {osk.value || " "}
         </span>
         {shift && (
-          <span className="rounded-[var(--radius-pill)] bg-[var(--accent)] px-[var(--sp-2)] text-[var(--text-xs)] font-bold text-[var(--accent-ink)]">
+          <span className="rounded-[var(--radius-pill)] bg-[var(--accent)] px-[var(--sp-2)] text-[length:var(--text-xs)] font-bold text-[var(--accent-ink)]">
             Shift
           </span>
         )}

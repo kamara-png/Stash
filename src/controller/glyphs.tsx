@@ -27,17 +27,39 @@ const playstation: Record<string, string> = {
   menu: "Options",
 };
 
+/** Generic pad (Figma controller card): lettered face buttons, L/R shoulders,
+ * ZL/ZR triggers and − / + centre buttons. */
+const generic: Record<string, string> = {
+  select: "A",
+  back: "B",
+  options: "X",
+  search: "Y",
+  tabPrev: "L",
+  tabNext: "R",
+  pageUp: "ZL",
+  pageDown: "ZR",
+  view: "−",
+  menu: "Menu",
+};
+
+const styles: Record<GlyphStyle, Record<string, string>> = {
+  xbox,
+  playstation,
+  generic,
+};
+
 export function useGlyphStyle(): GlyphStyle {
   const override = useUiStore((state) => state.glyphOverride);
   const controllerKind = useUiStore((state) => state.controllerKind);
   return override === "auto" ? controllerKind : override;
 }
 
-/** Original filled face-button SVG (no icon font, no brand artwork). */
+/** Original filled lavender face-button SVG (no icon font, no brand artwork),
+ * matching the hint circles on the Figma homepage. */
 function FaceGlyph({ label }: { label: string }) {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="11" fill="currentColor" />
+      <circle cx="12" cy="12" r="11" fill="var(--accent-bright)" />
       <circle cx="12" cy="12" r="9.3" fill="none" stroke="var(--bg)" strokeOpacity="0.25" strokeWidth="1" />
       <text
         x="12"
@@ -54,14 +76,30 @@ function FaceGlyph({ label }: { label: string }) {
   );
 }
 
+/** The Menu/Panel button: three lines in a lavender circle, as drawn in Figma. */
+function MenuGlyph() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="11" fill="var(--accent-bright)" />
+      <path
+        d="M7.5 8.5h9M7.5 12h9M7.5 15.5h9"
+        stroke="var(--bg)"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function Glyph({ button }: { button: string }) {
   const style = useGlyphStyle();
-  const label = (style === "xbox" ? xbox : playstation)[button] ?? button;
+  if (button === "menu") return <MenuGlyph />;
+  const label = styles[style][button] ?? button;
   if (label.length > 1) {
     return (
       <span
         aria-hidden="true"
-        className="inline-grid h-6 min-w-6 place-items-center rounded-full bg-current px-1.5 text-[10px] font-bold text-[var(--bg)]"
+        className="inline-grid h-6 min-w-6 place-items-center rounded-full bg-[var(--accent-bright)] px-1.5 text-[10px] font-bold text-[var(--bg)]"
       >
         {label}
       </span>

@@ -62,13 +62,13 @@ export function NewsPage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-[var(--sp-4)]">
       <div className="flex flex-wrap items-center gap-[var(--sp-3)]">
-        <h1 className="text-display text-[var(--text-2xl)]">News</h1>
+        <h1 className="text-display text-[length:var(--text-2xl)]">News</h1>
         {news?.lastFetchedAt && (
-          <span className="text-[var(--text-xs)] text-[var(--text-muted)]">
+          <span className="text-[length:var(--text-xs)] text-[var(--text-muted)]">
             Last updated {relativeTime(news.lastFetchedAt)}
           </span>
         )}
-        <label className="ml-auto flex items-center gap-[var(--sp-2)] text-[var(--text-sm)] text-[var(--text-muted)]">
+        <label className="ml-auto flex items-center gap-[var(--sp-2)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
           <input
             type="checkbox"
             checked={officialOnly}
@@ -83,7 +83,7 @@ export function NewsPage() {
         <button
           type="button"
           onClick={() => setGame(null)}
-          className={`rounded-[var(--radius-pill)] px-[var(--sp-3)] py-[var(--sp-1)] text-[var(--text-sm)] ${
+          className={`rounded-[var(--radius-pill)] px-[var(--sp-3)] py-[var(--sp-1)] text-[length:var(--text-sm)] ${
             selectedGame === null
               ? "bg-[var(--accent)] text-[var(--accent-ink)]"
               : "bg-[var(--surface-1)] text-[var(--text-muted)] hover:text-[var(--text)]"
@@ -96,7 +96,7 @@ export function NewsPage() {
             key={game.id}
             type="button"
             onClick={() => setGame(game.id)}
-            className={`flex items-center gap-[var(--sp-2)] rounded-[var(--radius-pill)] px-[var(--sp-3)] py-[var(--sp-1)] text-[var(--text-sm)] ${
+            className={`flex items-center gap-[var(--sp-2)] rounded-[var(--radius-pill)] px-[var(--sp-3)] py-[var(--sp-1)] text-[length:var(--text-sm)] ${
               selectedGame === game.id
                 ? "bg-[var(--accent)] text-[var(--accent-ink)]"
                 : "bg-[var(--surface-1)] text-[var(--text-muted)] hover:text-[var(--text)]"
@@ -133,8 +133,8 @@ export function NewsPage() {
         </div>
       ) : (
         <div className="flex flex-col items-center gap-[var(--sp-2)] py-[var(--sp-10)] text-center">
-          <p className="text-[var(--text-lg)] font-medium">No news here yet</p>
-          <p className="max-w-md text-[var(--text-sm)] text-[var(--text-muted)]">
+          <p className="text-[length:var(--text-lg)] font-medium">No news here yet</p>
+          <p className="max-w-md text-[length:var(--text-sm)] text-[var(--text-muted)]">
             News appears once your games have been refreshed. The latest cached
             items stay readable offline.
           </p>
