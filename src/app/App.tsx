@@ -5,6 +5,7 @@ import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "./Layout";
 import { ControlsPage } from "../pages/ControlsPage";
 import { GamePage } from "../pages/GamePage";
+import { LibraryGridPage } from "../pages/LibraryGridPage";
 import { LibraryPage } from "../pages/LibraryPage";
 import { NewsPage } from "../pages/NewsPage";
 import { SettingsPage } from "../pages/SettingsPage";
@@ -38,6 +39,7 @@ export function App() {
           <Route element={<Layout />}>
             <Route path="/" element={<Navigate to="/library" replace />} />
             <Route path="/library" element={<LibraryPage />} />
+            <Route path="/browse" element={<LibraryGridPage />} />
             <Route path="/game/:id" element={<GamePage />} />
             <Route path="/news" element={<NewsPage />} />
             <Route path="/settings" element={<SettingsPage />} />

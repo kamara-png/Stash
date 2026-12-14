@@ -10,6 +10,7 @@ import {
   ControllerIcon,
   GearIcon,
   HomeIcon,
+  LibraryIcon,
   MagnifierIcon,
   NewsIcon,
   PlusIcon,
@@ -268,6 +269,7 @@ export function NavDrawer() {
 
           <nav aria-label="Main navigation" className="mt-[var(--sp-3)] flex flex-col gap-[var(--sp-1)]">
             <DrawerLink to="/library" label="Home" icon={<HomeIcon size={18} />} isHome />
+            <DrawerLink to="/browse" label="Library" icon={<LibraryIcon size={18} />} />
             <DrawerLink to="/news" label="News" icon={<NewsIcon size={18} />} />
             <DrawerButton
               id="drawer-search"

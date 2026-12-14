@@ -87,6 +87,7 @@ export function GameCard({
   width = "var(--card-width)",
   aspect = "2 / 3",
   wideImageSrc,
+  hoverBackdrop = true,
   onFocusChange,
 }: {
   game: Game;
@@ -101,6 +102,8 @@ export function GameCard({
   aspect?: string;
   /** Horizontal (hero) artwork to show instead of the portrait cover. */
   wideImageSrc?: string | null;
+  /** Mouse hover swaps the backdrop to this game (off in the Library grid). */
+  hoverBackdrop?: boolean;
   /** Notified when controller focus enters/leaves this card. */
   onFocusChange?: (focused: boolean) => void;
 }) {
@@ -212,8 +215,12 @@ export function GameCard({
         data-focusable="true"
         aria-label={`${game.title}${game.totalPlaytimeSecs > 0 ? `, ${formatPlaytime(game.totalPlaytimeSecs)} played` : ", not played yet"}`}
         onClick={() => navigate(`/game/${game.id}`)}
-        onMouseEnter={() => backdropUrl && setBackdrop(backdropId, backdropUrl)}
-        onMouseLeave={() => clearBackdrop(backdropId)}
+        onMouseEnter={() => {
+          if (hoverBackdrop && backdropUrl) setBackdrop(backdropId, backdropUrl);
+        }}
+        onMouseLeave={() => {
+          if (hoverBackdrop) clearBackdrop(backdropId);
+        }}
         onContextMenu={(event) => {
           event.preventDefault();
           setMenuOpen((open) => !open);

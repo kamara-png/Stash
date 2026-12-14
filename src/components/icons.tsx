@@ -27,9 +27,8 @@ export function MagnifierIcon({ size = 20, className }: IconProps) {
 export function GearIcon({ size = 20, className }: IconProps) {
   return (
     <svg width={size} height={size} {...outline} className={className}>
-      <circle cx="12" cy="12" r="5.6" />
-      <circle cx="12" cy="12" r="2.8" />
-      <path d="M12 3.6v3M12 17.4v3M3.6 12h3M17.4 12h3M6.1 6.1l2.1 2.1M15.8 15.8l2.1 2.1M17.9 6.1l-2.1 2.1M8.2 15.8l-2.1 2.1" />
+      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2Z" />
+      <circle cx="12" cy="12" r="3" />
     </svg>
   );
 }
@@ -134,10 +133,10 @@ export function StarIcon({ filled, size = 19, className }: IconProps & { filled:
 export function ControllerIcon({ size = 20, className }: IconProps) {
   return (
     <svg width={size} height={size} {...outline} className={className}>
-      <path d="M7.2 7h9.6c2.6 0 4.4 2 4.9 4.7l.6 3.6a2.6 2.6 0 0 1-4.6 2.1L16 15H8l-1.7 2.4a2.6 2.6 0 0 1-4.6-2.1l.6-3.6C2.8 9 4.6 7 7.2 7Z" />
-      <path d="M8 10v3M6.5 11.5h3" />
-      <circle cx="16" cy="11" r="0.75" fill="currentColor" stroke="none" />
-      <circle cx="18" cy="13" r="0.75" fill="currentColor" stroke="none" />
+      <path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59l-.7 7A3 3 0 0 0 5 18.5c.83 0 1.63-.33 2.22-.91L8.5 16h7l1.28 1.59c.59.58 1.39.91 2.22.91a3 3 0 0 0 3-2.91l-.7-7A4 4 0 0 0 17.32 5Z" />
+      <path d="M6 12h4M8 10v4" />
+      <circle cx="15.5" cy="10.5" r="0.8" fill="currentColor" stroke="none" />
+      <circle cx="18" cy="13" r="0.8" fill="currentColor" stroke="none" />
     </svg>
   );
 }
@@ -145,8 +144,9 @@ export function ControllerIcon({ size = 20, className }: IconProps) {
 export function AchievementIcon({ size = 24, className }: IconProps) {
   return (
     <svg width={size} height={size} {...outline} className={className}>
-      <path d="M12 3.2 14.5 7l4.3.5-1.5 4.1 2.2 3.8-4.2.6L12 19.6 8.7 16l-4.2-.6 2.2-3.8L5.2 7.5 9.5 7 12 3.2Z" />
-      <circle cx="12" cy="11.5" r="2.4" />
+      <path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" />
+      <path d="M7 5.5H4.5a2.5 2.5 0 0 0 0 5H7.2M17 5.5h2.5a2.5 2.5 0 0 1 0 5h-2.2" />
+      <path d="M12 14v7M8.5 21h7" />
     </svg>
   );
 }
@@ -163,8 +163,8 @@ export function HomeIcon({ size = 20, className }: IconProps) {
 export function LibraryIcon({ size = 20, className }: IconProps) {
   return (
     <svg width={size} height={size} {...outline} className={className}>
-      <path d="M5 4v16M10 4v16M15 4.8 18.5 19l-3.2.7L12 5.5" />
-      <path d="M5 4.5h5M5 19.5h5" />
+      <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+      <path d="M8.5 6.5h7M8.5 10h5" />
     </svg>
   );
 }
@@ -172,8 +172,8 @@ export function LibraryIcon({ size = 20, className }: IconProps) {
 export function NewsIcon({ size = 20, className }: IconProps) {
   return (
     <svg width={size} height={size} {...outline} className={className}>
-      <rect x="4" y="4.5" width="16" height="15" rx="1.5" />
-      <path d="M8 9h8M8 12.5h8M8 16h5" />
+      <rect x="3.5" y="4" width="17" height="16" rx="1.5" />
+      <path d="M14.5 4v16M7 8.5h4.5M7 12h4.5M7 15.5h4.5" />
     </svg>
   );
 }

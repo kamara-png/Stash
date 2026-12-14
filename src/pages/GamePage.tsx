@@ -147,7 +147,7 @@ export function GamePage() {
   const isPlaying = startedAt !== null;
   const heroSrc = artworkSrc(artworkOf(game, "hero"));
   const logoSrc = artworkSrc(artworkOf(game, "logo"));
-  const gameIconSrc = artworkSrc(artworkOf(game, "grid") ?? artworkOf(game, "icon"), true);
+  const gameIconSrc = artworkSrc(artworkOf(game, "icon") ?? artworkOf(game, "grid"), true);
   // Media tab: the game's cached artwork images (hero banner, cover, icon).
   const mediaItems = game.artwork
     .filter((item) => item.kind !== "logo")
