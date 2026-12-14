@@ -249,7 +249,13 @@ pub async fn fetch_kind(
         }
         Err(error) => return Err(error),
     };
-    let static_images: Vec<SgdbImage> = images.into_iter().filter(usable).collect();
+    // Hard dimension gate on top of the API filter (and its fallback): only
+    // images whose real aspect ratio belongs to this kind may be stored.
+    let static_images: Vec<SgdbImage> = images
+        .into_iter()
+        .filter(usable)
+        .filter(|image| steamgriddb::matches_dimensions(kind, image.width, image.height))
+        .collect();
     let Some(best) = steamgriddb::pick_best(&static_images) else {
         return Ok(false);
     };

@@ -106,8 +106,9 @@ export function Layout() {
         style={
           backdrop
             ? {
-                // Big Art treatment: vivid up top, darkening to the carousel.
-                backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0.5) 38%, rgba(0,0,0,0.78) 68%, rgba(0,0,0,0.97) 100%), url("${backdrop.url}")`,
+                // Big Picture treatment: artwork stays vivid up top/right and
+                // darkens toward the carousel at the bottom, like Steam's.
+                backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.42) 38%, rgba(0,0,0,0.72) 68%, rgba(0,0,0,0.97) 100%), url("${backdrop.url}")`,
                 opacity: 1,
               }
             : { opacity: 0 }

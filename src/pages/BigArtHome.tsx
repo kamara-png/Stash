@@ -101,7 +101,7 @@ export function BigArtHome({
               startedAt={running[game.id] ?? null}
               onPlay={() => onPlay(game)}
               idPrefix="shelf"
-              width={wide ? "calc(430px * var(--scale))" : "calc(134px * var(--scale))"}
+              width={wide ? "calc(342px * var(--scale))" : "calc(107px * var(--scale))"}
               aspect={wide ? "92 / 43" : "2 / 3"}
               wideImageSrc={
                 wide

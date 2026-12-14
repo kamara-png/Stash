@@ -97,10 +97,27 @@ impl ArtworkKind {
     pub fn dimensions(self) -> &'static [&'static str] {
         match self {
             Self::Grid => &["600x900", "342x482", "660x930"],
-            Self::Wide => &["920x430", "1840x860", "460x215"],
+            Self::Wide => &["920x430", "460x215"],
             Self::Hero => &["1920x620", "3840x1240"],
             Self::Logo | Self::Icon => &[],
         }
+    }
+}
+
+/// Does an image's actual aspect ratio belong to this kind? The API is asked
+/// for exact dimensions, but this is the guarantee: a portrait cover can
+/// never pass as a horizontal cover (or vice versa), whatever the API or a
+/// fallback returns. Ratios follow SteamGridDB's own size enums.
+pub fn matches_dimensions(kind: ArtworkKind, width: i64, height: i64) -> bool {
+    if width <= 0 || height <= 0 {
+        return false;
+    }
+    let ratio = width as f64 / height as f64;
+    match kind {
+        ArtworkKind::Grid => (0.60..=0.75).contains(&ratio),
+        ArtworkKind::Wide => (2.0..=2.3).contains(&ratio),
+        ArtworkKind::Hero => (2.4..=3.4).contains(&ratio),
+        ArtworkKind::Logo | ArtworkKind::Icon => true,
     }
 }
 
@@ -347,6 +364,27 @@ mod tests {
         let images = vec![image(1, 100, None), image(2, 300, Some("white"))];
         assert_eq!(pick_best(&images).map(|image| image.id), Some(2));
         assert!(pick_best(&[]).is_none());
+    }
+
+    #[test]
+    fn dimension_gate_keeps_each_kind_to_its_own_shape() {
+        // Horizontal covers are exactly 920x430 / 460x215 on SteamGridDB.
+        assert!(matches_dimensions(ArtworkKind::Wide, 920, 430));
+        assert!(matches_dimensions(ArtworkKind::Wide, 460, 215));
+        assert!(!matches_dimensions(ArtworkKind::Wide, 600, 900)); // portrait cover
+        assert!(!matches_dimensions(ArtworkKind::Wide, 1920, 620)); // hero banner
+        // Portrait covers stay portrait.
+        assert!(matches_dimensions(ArtworkKind::Grid, 600, 900));
+        assert!(matches_dimensions(ArtworkKind::Grid, 342, 482));
+        assert!(!matches_dimensions(ArtworkKind::Grid, 920, 430));
+        assert!(!matches_dimensions(ArtworkKind::Grid, 512, 512)); // square grid
+        // Hero banners are far wider than horizontal covers.
+        assert!(matches_dimensions(ArtworkKind::Hero, 1920, 620));
+        assert!(matches_dimensions(ArtworkKind::Hero, 3840, 1240));
+        assert!(!matches_dimensions(ArtworkKind::Hero, 920, 430));
+        // Logos/icons have no shape rule; degenerate sizes never pass.
+        assert!(matches_dimensions(ArtworkKind::Logo, 800, 200));
+        assert!(!matches_dimensions(ArtworkKind::Wide, 920, 0));
     }
 
     #[test]

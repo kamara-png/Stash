@@ -5,7 +5,7 @@ use crate::db::{artwork as artwork_queries, games as game_queries};
 use crate::error::{AppError, AppResult};
 use crate::services::metadata_queue::{self, MetadataContext, MetadataQueue};
 use crate::services::secrets;
-use crate::services::steamgriddb::{ArtworkKind, Sgdb, SgdbGame};
+use crate::services::steamgriddb::{self, ArtworkKind, Sgdb, SgdbGame};
 use crate::AppState;
 
 fn lock_db(
@@ -137,6 +137,14 @@ pub async fn list_artwork_options(
         }
         Err(error) => return Err(error),
     };
+
+    // Never show another kind's shape in this picker (e.g. portrait covers
+    // cropped into the horizontal-cover boxes): keep only images whose real
+    // aspect ratio belongs to the requested kind.
+    let images: Vec<_> = images
+        .into_iter()
+        .filter(|image| steamgriddb::matches_dimensions(kind, image.width, image.height))
+        .collect();
 
     let items: Vec<ArtworkOption> = images
         .into_iter()
