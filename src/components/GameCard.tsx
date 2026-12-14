@@ -270,8 +270,10 @@ export function GameCard({
           {game.title}
         </span>
 
-        {game.metadataStatus === "pending" && (
-          <div className="absolute inset-0 bg-[var(--surface-1)]/40" />
+        {/* Dim only while there is no cover to show yet — a pending game
+            that already has artwork must not look darker than done ones. */}
+        {game.metadataStatus === "pending" && !gridSrc && (
+          <div className="absolute inset-0 animate-pulse bg-[var(--surface-1)]/40" />
         )}
         {game.unreadNews && (
           <span

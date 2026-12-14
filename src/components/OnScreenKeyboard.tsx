@@ -154,6 +154,9 @@ export function OnScreenKeyboard() {
           </div>
         ))}
       </div>
+      <p className="mt-[var(--sp-2)] text-center font-[var(--font-label)] text-[length:var(--text-xs)] text-[var(--text-faint)]">
+        B Delete · Y Space · Menu Done
+      </p>
     </div>
   );
 }

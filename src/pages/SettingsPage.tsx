@@ -170,12 +170,12 @@ function Toggle({
         role="switch"
         aria-checked={checked}
         aria-label={label}
-        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-          checked ? "bg-[var(--accent)]" : "bg-[var(--surface-2)]"
+        className={`relative h-6 w-11 shrink-0 rounded-full border border-[var(--border-strong)] transition-colors ${
+          checked ? "bg-[var(--accent-bright)]" : "bg-[var(--surface-2)]"
         }`}
       >
         <span
-          className={`absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white transition-all ${
+          className={`absolute top-[3px] h-[18px] w-[18px] rounded-full transition-all ${checked ? "bg-black" : "bg-white"} ${
             checked ? "left-[23px]" : "left-[3px]"
           }`}
         />

@@ -73,6 +73,10 @@ export function ControllerNav() {
             state.setClockMenuOpen(false);
             return;
           }
+          if (state.bellMenuOpen) {
+            state.setBellMenuOpen(false);
+            return;
+          }
           if (state.qamOpen) {
             state.setQamOpen(false);
             return;
@@ -150,6 +154,8 @@ export function ControllerNav() {
             state.setWifiMenuOpen(false);
           } else if (state.clockMenuOpen) {
             state.setClockMenuOpen(false);
+          } else if (state.bellMenuOpen) {
+            state.setBellMenuOpen(false);
           } else if (state.qamOpen) {
             state.setQamOpen(false);
           } else if (document.querySelector('[data-overlay="modal"]') && !state.activeModal) {

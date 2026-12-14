@@ -11,7 +11,6 @@ import {
   GearIcon,
   HomeIcon,
   LibraryIcon,
-  MagnifierIcon,
   NewsIcon,
   PlusIcon,
   PowerIcon,
@@ -169,12 +168,14 @@ function DrawerButton({
   label,
   icon,
   active = false,
+  danger = false,
   onActivate,
 }: {
   id: string;
   label: string;
   icon: React.ReactNode;
   active?: boolean;
+  danger?: boolean;
   onActivate: () => void;
 }) {
   const { ref, focused } = useFocusable({
@@ -190,12 +191,24 @@ function DrawerButton({
       onClick={onActivate}
       aria-pressed={active || undefined}
       className={`flex w-full items-center gap-[var(--sp-3)] rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-3)] text-left text-[length:var(--text-sm)] font-medium transition-colors ${
-        active
-          ? "bg-[var(--surface-hover)] font-semibold text-[var(--accent-bright)]"
-          : "text-[var(--text)] hover:bg-[var(--surface-2)]"
+        danger
+          ? "text-[var(--danger)] hover:bg-[var(--surface-2)]"
+          : active
+            ? "bg-[var(--surface-hover)] font-semibold text-[var(--accent-bright)]"
+            : "text-[var(--text)] hover:bg-[var(--surface-2)]"
       } ${focused ? "focus-ring" : ""}`}
     >
-      <span className={active ? "text-[var(--accent-bright)]" : "text-[var(--text-muted)]"}>{icon}</span>
+      <span
+        className={
+          danger
+            ? "text-[var(--danger)]"
+            : active
+              ? "text-[var(--accent-bright)]"
+              : "text-[var(--text-muted)]"
+        }
+      >
+        {icon}
+      </span>
       {label}
     </button>
   );
@@ -209,7 +222,6 @@ function DrawerButton({
 export function NavDrawer() {
   const open = useUiStore((state) => state.drawerOpen);
   const setOpen = useUiStore((state) => state.setDrawerOpen);
-  const search = useUiStore((state) => state.search);
   const inputMode = useUiStore((state) => state.inputMode);
   const controllerLabel = useUiStore((state) => state.controllerLabel);
   const deviceStatus = controllerLabel
@@ -270,16 +282,6 @@ export function NavDrawer() {
             <DrawerLink to="/browse" label="Library" icon={<LibraryIcon size={18} />} />
             <DrawerLink to="/news" label="News" icon={<NewsIcon size={18} />} />
             <DrawerButton
-              id="drawer-search"
-              label={search ? `Search: ${search}` : "Search"}
-              icon={<MagnifierIcon size={18} />}
-              onActivate={() => {
-                setOpen(false);
-                const state = useUiStore.getState();
-                state.openOsk(state.search, (value) => state.setSearch(value));
-              }}
-            />
-            <DrawerButton
               id="tab-add-game"
               label="Add a game"
               icon={<PlusIcon size={18} />}
@@ -296,6 +298,7 @@ export function NavDrawer() {
             <WeekWidget />
             <DrawerButton
               id="tab-close-stash"
+              danger
               label="Close Stash"
               icon={<PowerIcon size={18} />}
               onActivate={() => void exit(0).catch(() => undefined)}

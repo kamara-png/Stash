@@ -360,10 +360,10 @@ export function AddGameModal({
             >
               <span
                 aria-hidden="true"
-                className={`relative h-6 w-11 shrink-0 rounded-full ${form.runAsAdmin ? "bg-[var(--accent)]" : "bg-[var(--surface-1)]"}`}
+                className={`relative h-6 w-11 shrink-0 rounded-full border border-[var(--border-strong)] ${form.runAsAdmin ? "bg-[var(--accent-bright)]" : "bg-[var(--surface-1)]"}`}
               >
                 <span
-                  className={`absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white transition-all ${
+                  className={`absolute top-[3px] h-[18px] w-[18px] rounded-full transition-all ${form.runAsAdmin ? "bg-black" : "bg-white"} ${
                     form.runAsAdmin ? "left-[23px]" : "left-[3px]"
                   }`}
                 />

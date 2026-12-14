@@ -188,17 +188,28 @@ pub async fn wifi_forget(_state: State<'_, AppState>, ssid: String) -> AppResult
     Ok(())
 }
 
-/// Turn the Wi-Fi radio (autoconfig) on or off.
+/// Turn the Wi-Fi radio (autoconfig) on or off. Changing the radio state
+/// needs administrator rights, so netsh runs through an elevated PowerShell
+/// (`Start-Process -Verb RunAs`), which shows the standard Windows UAC
+/// prompt. If the user cancels that prompt the command fails and we say so.
 #[tauri::command]
 pub async fn wifi_set_radio(_state: State<'_, AppState>, enabled: bool) -> AppResult<()> {
-    let interface = primary_interface_name();
-    run_netsh(&[
-        "wlan",
-        "set",
-        "autoconfig",
-        if enabled { "enabled=yes" } else { "enabled=no" },
-        &format!("interface={interface}"),
-    ])?;
+    let interface = primary_interface_name().replace('\'', "");
+    let enabled_arg = if enabled { "enabled=yes" } else { "enabled=no" };
+    let script = format!(
+        "$p = Start-Process netsh -Verb RunAs -Wait -PassThru \
+         -ArgumentList 'wlan','set','autoconfig','{enabled_arg}','interface=\"{interface}\"'; \
+         exit $p.ExitCode"
+    );
+    let output = std::process::Command::new("powershell")
+        .args(["-NoProfile", "-Command", &script])
+        .output()
+        .map_err(|error| AppError::internal(format!("Could not run the Wi-Fi toggle: {error}")))?;
+    if !output.status.success() {
+        return Err(AppError::invalid(
+            "Turning Wi-Fi on/off needs administrator approval. If the Windows prompt was cancelled or blocked, use Windows Wi-Fi settings instead.",
+        ));
+    }
     Ok(())
 }
 

@@ -248,10 +248,10 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
         >
           <span
             aria-hidden="true"
-            className={`relative h-6 w-11 shrink-0 rounded-full ${current.runAsAdmin ? "bg-[var(--accent)]" : "bg-[var(--surface-2)]"}`}
+            className={`relative h-6 w-11 shrink-0 rounded-full border border-[var(--border-strong)] ${current.runAsAdmin ? "bg-[var(--accent-bright)]" : "bg-[var(--surface-2)]"}`}
           >
             <span
-              className={`absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white transition-all ${
+              className={`absolute top-[3px] h-[18px] w-[18px] rounded-full transition-all ${current.runAsAdmin ? "bg-black" : "bg-white"} ${
                 current.runAsAdmin ? "left-[23px]" : "left-[3px]"
               }`}
             />

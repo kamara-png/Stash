@@ -96,7 +96,7 @@ export function unregister(id: string): void {
  */
 function activeOverlayScope(): string | null {
   if (typeof document === "undefined") return null;
-  for (const scope of ["osk", "modal", "qam", "wifi-menu", "clock-menu", "drawer"]) {
+  for (const scope of ["osk", "modal", "qam", "wifi-menu", "clock-menu", "bell-menu", "drawer"]) {
     if (document.querySelector(`[data-overlay="${scope}"]`)) return scope;
   }
   return null;

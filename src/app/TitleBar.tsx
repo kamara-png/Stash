@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { FocusableButton } from "../components/FocusableButton";
-import { BellIcon, WifiIcon } from "../components/icons";
+import { BellIcon, MagnifierIcon, WifiIcon } from "../components/icons";
 import { api } from "../lib/api";
 import { useUiStore } from "../store/uiStore";
 
@@ -66,8 +66,30 @@ function StatusCluster() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const { data: games } = useQuery({ queryKey: ["games"], queryFn: api.listGames });
-  const unread = (games ?? []).reduce((count, game) => count + (game.unreadNews ? 1 : 0), 0);
+  const bellOpen = useUiStore((state) => state.bellMenuOpen);
+  const setBellOpen = useUiStore((state) => state.setBellMenuOpen);
+
+  // Badge counts unread news *items* (the same list Quick Access shows).
+  const { data: unreadNews } = useQuery({
+    queryKey: ["news", null, false, true],
+    queryFn: () => api.getNews(null, false, true),
+  });
+  const unread = unreadNews?.items.length ?? 0;
+
+  const markAllRead = useMutation({
+    mutationFn: async () => {
+      const fresh = await api.getNews(null, false, true).catch(() => unreadNews);
+      const ids = (fresh?.items ?? []).map((item) => item.id);
+      if (ids.length > 0) await api.markNewsRead(ids);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["news"] });
+      void queryClient.invalidateQueries({ queryKey: ["games"] });
+      pushToast("info", "All notifications marked as read.");
+    },
+    onError: (cause) =>
+      pushToast("error", cause instanceof Error ? cause.message : String(cause)),
+  });
 
   const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: api.getSettings });
   const use24Hour = settings?.timeFormat24h === true;
@@ -136,9 +158,27 @@ function StatusCluster() {
   return (
     <div className="relative ml-auto flex items-center gap-[var(--sp-1)] pr-[var(--sp-2)]">
       <FocusableButton
+        id="status-search"
+        group="header"
+        aria-label="Search games"
+        onSelect={() => {
+          const state = useUiStore.getState();
+          state.openOsk(state.search, (value) => state.setSearch(value));
+        }}
+        className="grid h-9 w-9 place-items-center text-[var(--text)]"
+      >
+        <MagnifierIcon size={19} />
+      </FocusableButton>
+      <FocusableButton
         id="status-notifications"
         group="header"
-        onSelect={() => navigate("/news")}
+        aria-haspopup="menu"
+        aria-expanded={bellOpen}
+        onSelect={() => {
+          setBellOpen(!bellOpen);
+          setWifiOpen(false);
+          setClockOpen(false);
+        }}
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
         className="relative grid h-9 w-9 place-items-center text-[var(--text)]"
       >
@@ -157,6 +197,7 @@ function StatusCluster() {
         onSelect={() => {
           setWifiOpen(!wifiOpen);
           setClockOpen(false);
+          setBellOpen(false);
         }}
         aria-label="Wi-Fi menu"
         className="grid h-9 w-9 place-items-center text-[var(--text)]"
@@ -171,12 +212,60 @@ function StatusCluster() {
         onSelect={() => {
           setClockOpen(!clockOpen);
           setWifiOpen(false);
+          setBellOpen(false);
         }}
         aria-label={`Time ${formatTime(now)}. Time and date menu`}
         className="px-[var(--sp-2)] py-[var(--sp-1)] font-[var(--font-label)] text-[length:var(--text-sm)] tabular-nums text-[var(--text)]"
       >
         {formatTime(now)}
       </FocusableButton>
+
+      {bellOpen && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setBellOpen(false)} />
+          <div role="menu" aria-label="Notifications" data-overlay="bell-menu" className={panel}>
+            <div className="px-[var(--sp-3)] pb-[var(--sp-2)] pt-[var(--sp-1)]">
+              <p className="text-[length:var(--text-sm)] font-semibold">Notifications</p>
+              <p className="text-[length:var(--text-xs)] text-[var(--text-muted)]">
+                {unread > 0 ? `${unread} unread` : "All caught up"}
+              </p>
+            </div>
+            <FocusableButton
+              id="bell-mark-read"
+              group="bell-menu"
+              role="switch"
+              aria-checked={unread === 0}
+              aria-label="Mark all as read"
+              disabled={unread === 0 || markAllRead.isPending}
+              onSelect={() => markAllRead.mutate()}
+              className={`${menuButton} disabled:opacity-50`}
+            >
+              <span>Mark all as read</span>
+              <span
+                aria-hidden="true"
+                className={`relative h-6 w-11 shrink-0 rounded-full border border-[var(--border-strong)] ${unread === 0 ? "bg-[var(--accent-bright)]" : "bg-[var(--surface-2)]"}`}
+              >
+                <span
+                  className={`absolute top-[3px] h-[18px] w-[18px] rounded-full transition-all ${
+                    unread === 0 ? "left-[23px] bg-black" : "left-[3px] bg-white"
+                  }`}
+                />
+              </span>
+            </FocusableButton>
+            <FocusableButton
+              id="bell-open-news"
+              group="bell-menu"
+              onSelect={() => {
+                setBellOpen(false);
+                navigate("/news");
+              }}
+              className={menuButton}
+            >
+              <span>Open News</span>
+            </FocusableButton>
+          </div>
+        </>
+      )}
 
       {wifiOpen && (
         <>
@@ -318,11 +407,11 @@ function StatusCluster() {
               <span>24-hour time</span>
               <span
                 aria-hidden="true"
-                className={`relative h-6 w-11 shrink-0 rounded-full ${use24Hour ? "bg-[var(--accent)]" : "bg-[var(--surface-2)]"}`}
+                className={`relative h-6 w-11 shrink-0 rounded-full border border-[var(--border-strong)] ${use24Hour ? "bg-[var(--accent-bright)]" : "bg-[var(--surface-2)]"}`}
               >
                 <span
-                  className={`absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white transition-all ${
-                    use24Hour ? "left-[23px]" : "left-[3px]"
+                  className={`absolute top-[3px] h-[18px] w-[18px] rounded-full transition-all ${
+                    use24Hour ? "left-[23px] bg-black" : "left-[3px] bg-white"
                   }`}
                 />
               </span>

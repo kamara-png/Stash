@@ -79,10 +79,10 @@ export function NewsPage() {
         >
           <span
             aria-hidden="true"
-            className={`relative h-5 w-9 shrink-0 rounded-full ${officialOnly ? "bg-[var(--accent)]" : "bg-[var(--surface-2)]"}`}
+            className={`relative h-5 w-9 shrink-0 rounded-full border border-[var(--border-strong)] ${officialOnly ? "bg-[var(--accent-bright)]" : "bg-[var(--surface-2)]"}`}
           >
             <span
-              className={`absolute top-[2px] h-4 w-4 rounded-full bg-white transition-all ${
+              className={`absolute top-[2px] h-4 w-4 rounded-full transition-all ${officialOnly ? "bg-black" : "bg-white"} ${
                 officialOnly ? "left-[18px]" : "left-[2px]"
               }`}
             />
