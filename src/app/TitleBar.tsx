@@ -1,7 +1,11 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { FocusableButton } from "../components/FocusableButton";
+import { BellIcon, WifiIcon } from "../components/icons";
+import { api } from "../lib/api";
 import { useUiStore } from "../store/uiStore";
 
 const appWindow = getCurrentWindow();
@@ -37,6 +41,60 @@ function Icon({ name }: { name: "min" | "max" | "restore" | "close" }) {
     >
       {paths[name]}
     </svg>
+  );
+}
+
+/**
+ * Steam-style status cluster at the top-right: notifications (bell, with an
+ * unread-news badge), Wi-Fi and the clock. Wi-Fi and the clock open
+ * Settings; the bell opens News where the unread items live.
+ */
+function StatusCluster() {
+  const navigate = useNavigate();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const { data: games } = useQuery({ queryKey: ["games"], queryFn: api.listGames });
+  const unread = (games ?? []).reduce((count, game) => count + (game.unreadNews ? 1 : 0), 0);
+
+  return (
+    <div className="ml-auto flex items-center gap-[var(--sp-1)] pr-[var(--sp-2)]">
+      <FocusableButton
+        id="status-notifications"
+        group="header"
+        onSelect={() => navigate("/news")}
+        aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+        className="relative grid h-9 w-9 place-items-center text-[var(--text)]"
+      >
+        <BellIcon size={19} />
+        {unread > 0 && (
+          <span className="absolute right-0.5 top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[var(--accent-bright)] px-0.5 font-[var(--font-label)] text-[0.625rem] font-bold leading-none text-black">
+            {unread > 9 ? "9+" : unread}
+          </span>
+        )}
+      </FocusableButton>
+      <FocusableButton
+        id="status-wifi"
+        group="header"
+        onSelect={() => navigate("/settings")}
+        aria-label="Wi-Fi settings"
+        className="grid h-9 w-9 place-items-center text-[var(--text)]"
+      >
+        <WifiIcon size={19} />
+      </FocusableButton>
+      <FocusableButton
+        id="status-clock"
+        group="header"
+        onSelect={() => navigate("/settings")}
+        aria-label={`Time ${now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. Open Settings`}
+        className="px-[var(--sp-2)] py-[var(--sp-1)] font-[var(--font-label)] text-[length:var(--text-sm)] tabular-nums text-[var(--text)]"
+      >
+        {now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+      </FocusableButton>
+    </div>
   );
 }
 
@@ -91,7 +149,8 @@ export function TitleBar() {
         </svg>
         <img src="/logo.svg" alt="Stash" style={{ height: "calc(28px * var(--scale))", width: "auto" }} />
       </FocusableButton>
-      <div className="flex h-full">
+      <div className="flex h-full items-center">
+        <StatusCluster />
         <button
           type="button"
           aria-label="Minimize"

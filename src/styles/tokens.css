@@ -5,7 +5,7 @@
  *
  * Identity: a monochrome Steam-like theme — near-black ground, neutral
  * grey surfaces, white type and a white accent. Panels use near-square
- * corners and everything is set in Inter (the bundled, Steam-like sans).
+ * corners, set in Figtree (the bundled Motiva Sans look-alike) with Inter labels.
  * The green PLAY button is the one colour accent kept, as in Steam.
  */
 :root {
@@ -60,9 +60,10 @@
   --radius-pill: calc(3px * var(--scale));
 
   /* Typography */
-  /* One bundled sans everywhere (Steam-like): Inter. */
-  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Steam's Motiva Sans is proprietary; bundled Figtree is the closest free
+   * geometric-humanist match for UI text and headings. */
+  --font-ui: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
   /* Quiet labels and metadata. */
   --font-label: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --text-xs: calc(0.6875rem * var(--scale));

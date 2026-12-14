@@ -44,6 +44,16 @@ export function PowerIcon({ size = 20, className }: IconProps) {
   );
 }
 
+/** Bell, used for notifications (unread news). */
+export function BellIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg width={size} height={size} {...outline} className={className}>
+      <path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4 1.6 5.4 2.4 6H4.1c.8-.6 2.4-2 2.4-6Z" />
+      <path d="M10 20a2.2 2.2 0 0 0 4 0" />
+    </svg>
+  );
+}
+
 export function WifiIcon({ size = 20, className }: IconProps) {
   return (
     <svg width={size} height={size} {...outline} className={className}>
