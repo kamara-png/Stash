@@ -223,7 +223,7 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
         ) : (
           <>
             <div
-              className="grid max-h-[46vh] gap-[var(--sp-3)] overflow-auto"
+              className="grid max-h-[46vh] gap-[var(--sp-3)] overflow-auto p-[var(--sp-2)]"
               style={{
                 gridTemplateColumns: `repeat(auto-fill, minmax(${layoutFor[tab].minWidth}, 1fr))`,
               }}

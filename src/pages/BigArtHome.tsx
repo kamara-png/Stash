@@ -105,7 +105,9 @@ export function BigArtHome({
       )}
 
       {/* Carousel at the bottom: the focused card drives the background. */}
-      <div className="no-scrollbar flex items-end gap-[var(--sp-3)] overflow-x-auto pb-[var(--sp-2)]">
+      {/* Padding inside the scrollport so the focused tile's glow ring and
+          scale-up are never clipped at the container edges. */}
+      <div className="no-scrollbar flex items-end gap-[var(--sp-3)] overflow-x-auto px-[var(--sp-4)] pb-[var(--sp-4)] pt-[var(--sp-3)]">
         {recentGames.map((game) => {
           const wide = game.id === wideGameId;
           return (
