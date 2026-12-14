@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { FocusableButton } from "../components/FocusableButton";
 import { GameCard } from "../components/GameCard";
 import { artworkOf, artworkSrc } from "../lib/artwork";
-import { formatPlaytime, relativeTime } from "../lib/format";
+import { formatPlaytime } from "../lib/format";
 import { useUiStore } from "../store/uiStore";
 import type { Game } from "../types";
 
@@ -74,22 +74,32 @@ export function BigArtHome({
   return (
     <div className="relative flex min-h-0 flex-1 flex-col justify-end">
 
-      {/* Selected-game metadata sits just above the carousel. */}
+      {/* Selected game's logo sits above the carousel (left), with its
+          total time played at the far right of the same row. The logo and
+          backdrop change together as focus/hover moves across tiles. */}
       {selectedGame && (
-        <div className="mb-[var(--sp-4)]" aria-live="polite">
-          <p className="font-[var(--font-label)] text-[length:var(--text-sm)] tracking-[0.08em] text-[var(--text-muted)]">
-            Previous games
-          </p>
-          <h2 className="mt-[var(--sp-1)] text-[length:var(--text-2xl)] font-semibold leading-tight">
-            {selectedGame.title}
-          </h2>
-          <p className="mt-[var(--sp-1)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
+        <div
+          className="mb-[var(--sp-4)] flex items-end justify-between gap-[var(--sp-4)]"
+          aria-live="polite"
+        >
+          {(() => {
+            const logoSrc = artworkSrc(artworkOf(selectedGame, "logo"));
+            return logoSrc ? (
+              <img
+                src={logoSrc}
+                alt={selectedGame.title}
+                className="max-h-[calc(72px*var(--scale))] w-auto max-w-[min(480px,60vw)] object-contain object-left drop-shadow-[0_2px_12px_rgba(0,0,0,0.65)]"
+              />
+            ) : (
+              <h2 className="text-[length:var(--text-2xl)] font-semibold leading-tight">
+                {selectedGame.title}
+              </h2>
+            );
+          })()}
+          <p className="shrink-0 text-right text-[length:var(--text-sm)] text-[var(--text-muted)]">
             {running[selectedGame.id] !== undefined
-              ? "Now playing · "
-              : selectedGame.lastPlayedAt !== null
-                ? `Last played ${relativeTime(selectedGame.lastPlayedAt)} · `
-                : ""}
-            {formatPlaytime(selectedGame.totalPlaytimeSecs)} played
+              ? "Now playing"
+              : `${formatPlaytime(selectedGame.totalPlaytimeSecs)} played`}
           </p>
         </div>
       )}

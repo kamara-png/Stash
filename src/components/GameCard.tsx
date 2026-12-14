@@ -221,6 +221,8 @@ export function GameCard({
         onClick={() => navigate(`/game/${game.id}`)}
         onMouseEnter={() => {
           if (hoverBackdrop && backdropUrl) setBackdrop(backdropId, backdropUrl);
+          // Hover selects the same game focus would (logo/backdrop follow).
+          onFocusChangeRef.current?.(true);
         }}
         onMouseLeave={() => {
           if (hoverBackdrop) clearBackdrop(backdropId);
