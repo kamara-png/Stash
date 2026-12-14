@@ -491,7 +491,17 @@ export function TitleBar() {
         aria-label="Open menu"
         className="flex items-center gap-[var(--sp-3)] px-[var(--sp-4)] py-[var(--sp-1)] text-[var(--text)]"
       >
-        <img src="/logo.svg" alt="Stash" style={{ height: "calc(28px * var(--scale))", width: "auto" }} />
+        <img
+          src="/logo.svg"
+          alt="Stash"
+          style={{
+            height: "calc(28px * var(--scale))",
+            width: "auto",
+            // The logo's black shapes need a faint light halo to stay visible
+            // on the near-black theme (and over bright game art alike).
+            filter: "drop-shadow(0 0 3px rgba(255,255,255,0.45))",
+          }}
+        />
       </FocusableButton>
       <div className="flex h-full items-center">
         <StatusCluster />
