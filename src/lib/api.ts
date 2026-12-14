@@ -38,6 +38,11 @@ export const api = {
   listProcesses: () => invoke<ProcessInfo[]>("list_processes"),
   getPlaytimeStats: (id: string) =>
     invoke<PlaytimeStats>("get_playtime_stats", { id }),
+  /** Copy any new in-game screenshots for this game into Stash's folder. */
+  syncGameScreenshots: (id: string) =>
+    invoke<number>("sync_game_screenshots", { gameId: id }),
+  listGameScreenshots: (id: string) =>
+    invoke<string[]>("list_game_screenshots", { gameId: id }),
 
   sgdbSearch: (query: string) => invoke<SgdbGame[]>("sgdb_search", { query }),
   refreshMetadata: (id: string) => invoke<void>("refresh_metadata", { id }),

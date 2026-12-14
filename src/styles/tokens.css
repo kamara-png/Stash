@@ -3,39 +3,39 @@
  * duration used by components lives here so the look can be retuned centrally.
  * Big Picture mode raises --scale (text) and --card-scale (cards).
  *
- * Identity (v0.2.4, from the Figma homepage): a dusky plum room — deep
- * purple ground, warm cream type, lavender accents. Focus is a lavender
- * double ring, like the Play button in the design. The ember line remains
- * the progress element, now in lavender.
+ * Identity: a monochrome Steam-like theme — near-black ground, neutral
+ * grey surfaces, white type and a white accent. Panels use near-square
+ * corners and everything is set in Inter (the bundled, Steam-like sans).
+ * The green PLAY button is the one colour accent kept, as in Steam.
  */
 :root {
   /* Base scale. Big Picture overrides these two only. */
   --scale: 1;
   --card-scale: 1;
 
-  /* Palette — plum ground, cream text, lavender accents (Figma values). */
-  --bg: #21172e;
-  --surface-1: #2e2242;
-  --surface-2: #3a2b52;
-  --surface-hover: #44305e;
-  --text: #f4f1e8;
-  --text-muted: #b9a8cb;
-  --text-faint: #9a8ab2;
-  --accent: #c696eb;
-  --accent-2: #d4acfa;
-  --accent-bright: #dec2f7;
-  --accent-rgb: 198, 150, 235;
-  --accent-ink: #21172e;
-  --border: rgba(244, 241, 232, 0.09);
-  --border-strong: rgba(244, 241, 232, 0.18);
-  --danger: #ff8a8a;
-  --success: #9ed9a8;
-  --warning: #e8c97a;
-  /* Play / confirm green, used by the small play and check glyphs. */
-  --green: #8bc34a;
-  --panel: rgba(28, 18, 42, 0.82);
+  /* Palette — monochrome: black ground, grey surfaces, white accent. */
+  --bg: #0b0b0b;
+  --surface-1: #161616;
+  --surface-2: #1f1f1f;
+  --surface-hover: #2a2a2a;
+  --text: #f5f5f5;
+  --text-muted: #a8a8a8;
+  --text-faint: #737373;
+  --accent: #e8e8e8;
+  --accent-2: #cfcfcf;
+  --accent-bright: #ffffff;
+  --accent-rgb: 232, 232, 232;
+  --accent-ink: #0b0b0b;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --danger: #ff7a7a;
+  --success: #7fc76f;
+  --warning: #d8c27a;
+  /* Play / confirm green (Steam's green PLAY button), the one colour kept. */
+  --green: #5da130;
+  --panel: rgba(12, 12, 12, 0.86);
 
-  /* Focus ring: lavender outline offset from the element + soft glow. */
+  /* Focus ring: white outline offset from the element + soft glow. */
   --focus-width: 3px;
   --focus-glow-blur: 16px;
   --focus-glow-alpha: 0.35;
@@ -53,17 +53,18 @@
   --sp-12: calc(48px * var(--scale));
   --sp-16: calc(64px * var(--scale));
 
-  /* Radii — the Figma cards use small, crisp corners. */
-  --radius-sm: calc(6px * var(--scale));
-  --radius-card: calc(10px * var(--scale));
-  --radius-modal: calc(16px * var(--scale));
-  --radius-pill: 999px;
+  /* Radii — near-square, Steam-like panels. */
+  --radius-sm: calc(2px * var(--scale));
+  --radius-card: calc(3px * var(--scale));
+  --radius-modal: calc(3px * var(--scale));
+  --radius-pill: calc(3px * var(--scale));
 
   /* Typography */
-  --font-ui: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Bricolage Grotesque", "Figtree", system-ui, sans-serif;
+  /* One bundled sans everywhere (Steam-like): Inter. */
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   /* Quiet labels and metadata. */
-  --font-label: "Inter", "Figtree", system-ui, sans-serif;
+  --font-label: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --text-xs: calc(0.6875rem * var(--scale));
   --text-sm: calc(0.8125rem * var(--scale));
   --text-base: calc(0.9375rem * var(--scale));
@@ -79,7 +80,7 @@
   --shadow-focus: 0 0 var(--focus-glow-blur) rgba(var(--accent-rgb), var(--focus-glow-alpha));
 
   /* Layout */
-  --titlebar-h: calc(36px * var(--scale));
+  --titlebar-h: calc(44px * var(--scale));
   --tabbar-h: calc(72px * var(--scale));
   --hintbar-h: calc(40px * var(--scale));
   /* 2:3 cover cards; at Big Picture scale a row matches the Figma homepage

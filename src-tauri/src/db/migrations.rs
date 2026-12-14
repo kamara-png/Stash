@@ -33,7 +33,7 @@ CREATE TABLE games (
 
 CREATE TABLE artwork (
     game_id     TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
-    kind        TEXT NOT NULL CHECK (kind IN ('grid', 'hero', 'logo', 'icon')),
+    kind        TEXT NOT NULL CHECK (kind IN ('grid', 'wide', 'hero', 'logo', 'icon')),
     source      TEXT NOT NULL,
     remote_id   INTEGER,
     remote_url  TEXT,
@@ -86,7 +86,31 @@ CREATE INDEX idx_news_items_game_published ON news_items(game_id, published_at D
 CREATE INDEX idx_games_last_played ON games(last_played_at);
 "#;
 
-const MIGRATIONS: &[&str] = &[MIGRATION_1];
+// v2: add the horizontal-cover artwork kind ('wide', 920x430) alongside the
+// original four. SQLite cannot widen a CHECK constraint in place, so the
+// artwork table is rebuilt with its rows carried over.
+const MIGRATION_2: &str = r#"
+CREATE TABLE artwork_new (
+    game_id     TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+    kind        TEXT NOT NULL CHECK (kind IN ('grid', 'wide', 'hero', 'logo', 'icon')),
+    source      TEXT NOT NULL,
+    remote_id   INTEGER,
+    remote_url  TEXT,
+    local_path  TEXT NOT NULL,
+    thumb_path  TEXT,
+    width       INTEGER,
+    height      INTEGER,
+    updated_at  INTEGER NOT NULL,
+    PRIMARY KEY (game_id, kind)
+);
+
+INSERT INTO artwork_new SELECT * FROM artwork;
+
+DROP TABLE artwork;
+ALTER TABLE artwork_new RENAME TO artwork;
+"#;
+
+const MIGRATIONS: &[&str] = &[MIGRATION_1, MIGRATION_2];
 
 fn now_secs() -> i64 {
     SystemTime::now()

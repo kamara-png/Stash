@@ -9,8 +9,8 @@ import { formatClock, formatPlaytime } from "../lib/format";
 import { useUiStore } from "../store/uiStore";
 import type { Game } from "../types";
 
-/** Flat plum shades sampled from the Figma homepage cards. */
-const CARD_PALETTE = ["#50366b", "#3b2c55", "#343055", "#62445f", "#493967", "#443157"];
+/** Flat monochrome grey shades for cards without artwork. */
+const CARD_PALETTE = ["#2b2b2b", "#3a3a3a", "#242424", "#333333", "#2e2e2e", "#3d3d3d"];
 
 function hashOf(title: string) {
   let hash = 0;
@@ -18,21 +18,21 @@ function hashOf(title: string) {
   return Math.abs(hash);
 }
 
-/** Simple lavender motif for games without artwork, as in the Figma cards. */
+/** Simple grey motif for games without artwork. */
 function CardMotif({ title }: { title: string }) {
   const motif = hashOf(title) % 5;
   const common = "absolute left-1/2 top-[34%] -translate-x-1/2 -translate-y-1/2";
   if (motif === 0) {
     return (
       <svg viewBox="0 0 100 100" className={`${common} w-2/5`} aria-hidden="true">
-        <circle cx="50" cy="50" r="26" fill="#c696eb" />
+        <circle cx="50" cy="50" r="26" fill="#d4d4d4" />
       </svg>
     );
   }
   if (motif === 1) {
     return (
       <svg viewBox="0 0 100 100" className={`${common} w-3/5`} aria-hidden="true">
-        <ellipse cx="50" cy="50" rx="34" ry="13" fill="none" stroke="#f4f1e8" strokeWidth="3" />
+        <ellipse cx="50" cy="50" rx="34" ry="13" fill="none" stroke="#f5f5f5" strokeWidth="3" />
         <circle cx="50" cy="50" r="13" fill="#f4f1e8" />
       </svg>
     );
@@ -45,7 +45,7 @@ function CardMotif({ title }: { title: string }) {
             key={i}
             d={`M8 ${34 + i * 18} Q 25 ${22 + i * 18} 42 ${34 + i * 18} T 76 ${34 + i * 18} T 92 ${30 + i * 18}`}
             fill="none"
-            stroke="#ac93d4"
+            stroke="#9a9a9a"
             strokeWidth="5"
             strokeLinecap="round"
           />
@@ -65,7 +65,7 @@ function CardMotif({ title }: { title: string }) {
               width="18"
               height="18"
               rx="4"
-              fill="#dec2f7"
+              fill="#e5e5e5"
             />
           )),
         )}
@@ -74,7 +74,7 @@ function CardMotif({ title }: { title: string }) {
   }
   return (
     <svg viewBox="0 0 100 100" className={`${common} w-3/5`} aria-hidden="true">
-      <path d="M10 78 L38 38 L52 58 L64 44 L90 78 Z" fill="#d9cae8" />
+      <path d="M10 78 L38 38 L52 58 L64 44 L90 78 Z" fill="#d9d9d9" />
     </svg>
   );
 }
@@ -85,6 +85,8 @@ export function GameCard({
   onPlay,
   idPrefix = "game",
   width = "var(--card-width)",
+  aspect = "2 / 3",
+  wideImageSrc,
   onFocusChange,
 }: {
   game: Game;
@@ -95,6 +97,10 @@ export function GameCard({
   idPrefix?: string;
   /** CSS width for the card (Big Art carousel overrides the grid token). */
   width?: string;
+  /** Card aspect ratio (the most-recent game gets a wide banner tile). */
+  aspect?: string;
+  /** Horizontal (hero) artwork to show instead of the portrait cover. */
+  wideImageSrc?: string | null;
   /** Notified when controller focus enters/leaves this card. */
   onFocusChange?: (focused: boolean) => void;
 }) {
@@ -117,10 +123,11 @@ export function GameCard({
   });
 
   const grid = artworkOf(game, "grid");
-  const gridSrc = imageFailed ? null : artworkSrc(grid, true);
+  const gridSrc = wideImageSrc ?? (imageFailed ? null : artworkSrc(grid, true));
 
   // The app background mirrors the hovered/focused game, Big Picture style.
-  const backdropSource = artworkOf(game, "hero") ?? grid;
+  const backdropSource =
+    artworkOf(game, "hero") ?? artworkOf(game, "wide") ?? grid;
   const backdropUrl = artworkSrc(backdropSource);
   const backdropId = `${idPrefix}-${game.id}`;
   // Keep the latest callback in a ref and out of the effect deps: parents
@@ -211,12 +218,12 @@ export function GameCard({
           event.preventDefault();
           setMenuOpen((open) => !open);
         }}
-        style={{ width }}
-        className={`group relative block aspect-[var(--card-aspect)] w-full overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-1)] text-left ${
+        style={{ width, aspectRatio: aspect }}
+        className={`group relative block w-full overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-1)] text-left ${
           coverFocused ? "focus-ring" : ""
         }`}
       >
-        {/* Flat plum card + lavender motif underneath real artwork. */}
+        {/* Flat grey card + motif underneath real artwork. */}
         <div
           className="absolute inset-0"
           style={{

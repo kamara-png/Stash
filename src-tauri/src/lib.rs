@@ -52,6 +52,7 @@ pub fn run() -> AppResult<()> {
             let data_dir = app.path().app_data_dir()?;
             fs::create_dir_all(data_dir.join("artwork"))?;
             fs::create_dir_all(data_dir.join("news-images"))?;
+            fs::create_dir_all(data_dir.join("screenshots"))?;
             fs::create_dir_all(data_dir.join("backups"))?;
             logging::init(&data_dir.join("logs"))?;
 
@@ -203,6 +204,8 @@ pub fn run() -> AppResult<()> {
             commands::news::refresh_news,
             commands::news::get_news_image,
             commands::news::mark_news_read,
+            commands::screenshots::sync_game_screenshots,
+            commands::screenshots::list_game_screenshots,
             commands::settings::get_settings,
             commands::settings::update_settings,
             commands::settings::get_app_version,

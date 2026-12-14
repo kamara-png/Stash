@@ -24,7 +24,7 @@ export interface Game {
   unreadNews: boolean;
 }
 
-export type ArtworkKind = "grid" | "hero" | "logo" | "icon";
+export type ArtworkKind = "grid" | "wide" | "hero" | "logo" | "icon";
 
 export interface Artwork {
   kind: ArtworkKind;

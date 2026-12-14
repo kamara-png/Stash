@@ -38,7 +38,9 @@ export function Screensaver() {
   const slides = useMemo(() => {
     const urls: string[] = [];
     for (const game of games ?? []) {
-      const url = artworkSrc(artworkOf(game, "hero") ?? artworkOf(game, "grid"));
+      const url = artworkSrc(
+        artworkOf(game, "hero") ?? artworkOf(game, "wide") ?? artworkOf(game, "grid"),
+      );
       if (url && !urls.includes(url)) urls.push(url);
     }
     return urls;

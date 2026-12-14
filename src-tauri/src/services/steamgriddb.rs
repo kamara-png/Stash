@@ -50,10 +50,11 @@ struct Envelope<T> {
     errors: Option<Vec<String>>,
 }
 
-/// The four kinds of artwork Stash stores.
+/// The five kinds of artwork Stash stores.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ArtworkKind {
     Grid,
+    Wide,
     Hero,
     Logo,
     Icon,
@@ -63,6 +64,7 @@ impl ArtworkKind {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Grid => "grid",
+            Self::Wide => "wide",
             Self::Hero => "hero",
             Self::Logo => "logo",
             Self::Icon => "icon",
@@ -72,6 +74,7 @@ impl ArtworkKind {
     pub fn parse(value: &str) -> AppResult<Self> {
         match value {
             "grid" => Ok(Self::Grid),
+            "wide" => Ok(Self::Wide),
             "hero" => Ok(Self::Hero),
             "logo" => Ok(Self::Logo),
             "icon" => Ok(Self::Icon),
@@ -82,7 +85,8 @@ impl ArtworkKind {
     /// API path segment for listing this kind.
     fn endpoint(self) -> &'static str {
         match self {
-            Self::Grid => "grids",
+            // Horizontal covers are landscape grids on SteamGridDB.
+            Self::Grid | Self::Wide => "grids",
             Self::Hero => "heroes",
             Self::Logo => "logos",
             Self::Icon => "icons",
@@ -93,6 +97,7 @@ impl ArtworkKind {
     pub fn dimensions(self) -> &'static [&'static str] {
         match self {
             Self::Grid => &["600x900", "342x482", "660x930"],
+            Self::Wide => &["920x430", "1840x860", "460x215"],
             Self::Hero => &["1920x620", "3840x1240"],
             Self::Logo | Self::Icon => &[],
         }

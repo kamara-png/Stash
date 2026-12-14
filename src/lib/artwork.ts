@@ -21,6 +21,15 @@ export function artworkSrc(artwork: Artwork | null, preferThumb = false): string
   }
 }
 
+/** Displayable URL for a recorded screenshot path (null outside Tauri). */
+export function localFileSrc(path: string): string | null {
+  try {
+    return convertFileSrc(path);
+  } catch {
+    return null;
+  }
+}
+
 /** Gradient placeholder derived from the accent colour. */
 export const placeholderGradient =
   "linear-gradient(150deg, var(--surface-2), var(--bg))";

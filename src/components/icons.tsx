@@ -27,8 +27,19 @@ export function MagnifierIcon({ size = 20, className }: IconProps) {
 export function GearIcon({ size = 20, className }: IconProps) {
   return (
     <svg width={size} height={size} {...outline} className={className}>
-      <path d="M12 2.8 13.7 5l2.7-.3.9 2.6 2.3 1.5-.9 2.6 1.2 2.5-2.1 1.8-.1 2.8-2.7.6-1.8 2.2-2.3-1.3-2.6 1-1.6-2.3-2.8-.1.1-2.8-2.1-1.8 1.2-2.5-.9-2.6L7.6 5l2.7.3L12 2.8Z" />
-      <circle cx="12" cy="12" r="3.1" />
+      <circle cx="12" cy="12" r="5.6" />
+      <circle cx="12" cy="12" r="2.8" />
+      <path d="M12 3.6v3M12 17.4v3M3.6 12h3M17.4 12h3M6.1 6.1l2.1 2.1M15.8 15.8l2.1 2.1M17.9 6.1l-2.1 2.1M8.2 15.8l-2.1 2.1" />
+    </svg>
+  );
+}
+
+/** Power symbol, used for the Close Stash drawer action. */
+export function PowerIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg width={size} height={size} {...outline} className={className}>
+      <path d="M12 3v8" />
+      <path d="M18.4 6.6a8 8 0 1 1-12.8 0" />
     </svg>
   );
 }
@@ -133,9 +144,8 @@ export function AchievementIcon({ size = 24, className }: IconProps) {
 export function HomeIcon({ size = 20, className }: IconProps) {
   return (
     <svg width={size} height={size} {...outline} className={className}>
-      <path d="M4 11 12 4l8 7" />
-      <path d="M6.5 9.5V20h11V9.5" />
-      <path d="M9.8 20v-5.2h4.4V20" />
+      <path d="m3.5 9.5 8.5-6.5 8.5 6.5V20a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 20Z" />
+      <path d="M9.5 21.5v-7h5v7" />
     </svg>
   );
 }

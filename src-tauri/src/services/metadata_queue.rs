@@ -1,7 +1,7 @@
 //! Background artwork/metadata jobs.
 //!
 //! At most three jobs run at once (a semaphore). Each job resolves the
-//! SteamGridDB game, looks up the Steam AppID, then fetches and stores the four
+//! SteamGridDB game, looks up the Steam AppID, then fetches and stores the five
 //! artwork kinds. Network failures leave the game `pending` so it is retried
 //! later instead of being marked as "not found".
 
@@ -21,8 +21,9 @@ use crate::services::secrets;
 use crate::services::steam;
 use crate::services::steamgriddb::{self, ArtworkKind, Sgdb, SgdbImage};
 
-pub const ALL_KINDS: [ArtworkKind; 4] = [
+pub const ALL_KINDS: [ArtworkKind; 5] = [
     ArtworkKind::Grid,
+    ArtworkKind::Wide,
     ArtworkKind::Hero,
     ArtworkKind::Logo,
     ArtworkKind::Icon,

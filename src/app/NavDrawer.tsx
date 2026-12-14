@@ -3,13 +3,17 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
+import { exit } from "@tauri-apps/plugin-process";
+
 import {
   ClockIcon,
   ControllerIcon,
+  GearIcon,
   HomeIcon,
+  MagnifierIcon,
   NewsIcon,
   PlusIcon,
-  SlidersIcon,
+  PowerIcon,
 } from "../components/icons";
 import { captureFocus, focusFirstInGroup, restoreFocus } from "../controller/registry";
 import { useFocusable } from "../controller/useFocusable";
@@ -85,7 +89,7 @@ function WeekWidget() {
   return (
     <div className="rounded-[var(--radius-card)] bg-[var(--surface-2)] p-[var(--sp-4)]">
       <p className="text-[length:var(--text-sm)] text-[var(--text-muted)]">This week</p>
-      <p className="text-display mt-[var(--sp-1)] text-[length:var(--text-2xl)] text-[var(--text)]">
+      <p className="mt-[var(--sp-1)] text-[length:var(--text-xl)] font-semibold text-[var(--text)]">
         {formatWeek(weekSecs)}
       </p>
       <div className="mt-[var(--sp-4)] flex h-24 items-end gap-[var(--sp-2)]" aria-hidden="true">
@@ -153,7 +157,7 @@ function DrawerLink({
       onClick={() => setOpen(false)}
       data-focusable="true"
       aria-current={active ? "page" : undefined}
-      className={`flex items-center gap-[var(--sp-3)] rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-3)] text-[length:var(--text-lg)] transition-colors ${
+      className={`flex items-center gap-[var(--sp-3)] rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-3)] text-[length:var(--text-sm)] font-medium transition-colors ${
         active
           ? "bg-[var(--surface-hover)] font-semibold text-[var(--accent-bright)]"
           : "text-[var(--text)] hover:bg-[var(--surface-2)]"
@@ -190,7 +194,7 @@ function DrawerButton({
       data-focusable="true"
       onClick={onActivate}
       aria-pressed={active || undefined}
-      className={`flex w-full items-center gap-[var(--sp-3)] rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-3)] text-left text-[length:var(--text-lg)] transition-colors ${
+      className={`flex w-full items-center gap-[var(--sp-3)] rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-3)] text-left text-[length:var(--text-sm)] font-medium transition-colors ${
         active
           ? "bg-[var(--surface-hover)] font-semibold text-[var(--accent-bright)]"
           : "text-[var(--text)] hover:bg-[var(--surface-2)]"
@@ -210,6 +214,7 @@ function DrawerButton({
 export function NavDrawer() {
   const open = useUiStore((state) => state.drawerOpen);
   const setOpen = useUiStore((state) => state.setDrawerOpen);
+  const search = useUiStore((state) => state.search);
   const inputMode = useUiStore((state) => state.inputMode);
   const glyphStyle = useUiStore((state) =>
     state.glyphOverride === "auto" ? state.controllerKind : state.glyphOverride,
@@ -235,7 +240,7 @@ export function NavDrawer() {
         <motion.aside
           role="dialog"
           aria-label="Menu"
-          className="m-[var(--sp-2)] flex shrink-0 flex-col gap-[var(--sp-2)] overflow-y-auto rounded-[var(--radius-modal)] bg-[var(--surface-1)] p-[var(--sp-4)] shadow-[var(--shadow-lg)]"
+          className="flex shrink-0 flex-col gap-[var(--sp-2)] overflow-y-auto rounded-none border-r border-[var(--border)] bg-[var(--surface-1)] px-[var(--sp-4)] py-[var(--sp-4)]"
           style={{ width: "clamp(248px, 23vw, 360px)" }}
           initial={{ opacity: 0, x: -16 }}
           animate={{ opacity: 1, x: 0 }}
@@ -244,10 +249,10 @@ export function NavDrawer() {
         >
           <div className="flex items-start justify-between gap-[var(--sp-2)] px-[var(--sp-1)] pt-[var(--sp-1)]">
             <div className="min-w-0">
-              <p className="text-display truncate text-[length:var(--text-lg)] text-[var(--text)]">
+              <p className="truncate text-[length:var(--text-sm)] font-semibold text-[var(--text)]">
                 {CONTROLLER_LABELS[glyphStyle]}
               </p>
-              <p className="mt-[var(--sp-1)] font-[var(--font-label)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
+              <p className="mt-[var(--sp-1)] font-[var(--font-label)] text-[length:var(--text-xs)] text-[var(--text-muted)]">
                 {inputMode === "controller" ? "Controller connected" : "Mouse & keyboard"}
               </p>
             </div>
@@ -262,23 +267,39 @@ export function NavDrawer() {
           </div>
 
           <nav aria-label="Main navigation" className="mt-[var(--sp-3)] flex flex-col gap-[var(--sp-1)]">
-            <DrawerLink to="/library" label="Home" icon={<HomeIcon size={22} />} isHome />
-            <DrawerLink to="/news" label="News" icon={<NewsIcon size={22} />} />
+            <DrawerLink to="/library" label="Home" icon={<HomeIcon size={18} />} isHome />
+            <DrawerLink to="/news" label="News" icon={<NewsIcon size={18} />} />
+            <DrawerButton
+              id="drawer-search"
+              label={search ? `Search: ${search}` : "Search"}
+              icon={<MagnifierIcon size={18} />}
+              onActivate={() => {
+                setOpen(false);
+                const state = useUiStore.getState();
+                state.openOsk(state.search, (value) => state.setSearch(value));
+              }}
+            />
             <DrawerButton
               id="tab-add-game"
               label="Add a game"
-              icon={<PlusIcon size={22} />}
+              icon={<PlusIcon size={18} />}
               onActivate={() => {
                 setOpen(false);
                 void pickGamesToAdd();
               }}
             />
-            <DrawerLink to="/settings" label="Settings" icon={<SlidersIcon size={22} />} />
-            <DrawerLink to="/controls" label="Controllers" icon={<ControllerIcon size={22} />} />
+            <DrawerLink to="/settings" label="Settings" icon={<GearIcon size={18} />} />
+            <DrawerLink to="/controls" label="Controllers" icon={<ControllerIcon size={18} />} />
           </nav>
 
           <div className="mt-auto flex flex-col gap-[var(--sp-3)] pt-[var(--sp-4)]">
             <WeekWidget />
+            <DrawerButton
+              id="tab-close-stash"
+              label="Close Stash"
+              icon={<PowerIcon size={18} />}
+              onActivate={() => void exit(0).catch(() => undefined)}
+            />
             <p className="flex items-center gap-[var(--sp-2)] px-[var(--sp-1)] font-[var(--font-label)] text-[length:var(--text-xs)] text-[var(--text-faint)]">
               <ClockIcon size={13} />
               Stash {version ?? ""}

@@ -66,6 +66,11 @@ export function ControllerNav() {
             state.closeActiveModal();
             return;
           }
+          // On Home, Back opens the hamburger menu; elsewhere it goes back.
+          if (location.pathname === "/library") {
+            state.setDrawerOpen(true);
+            return;
+          }
           navigate(-1);
           break;
         case "options":

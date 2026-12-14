@@ -64,7 +64,7 @@ export function NewsPage() {
       <div className="flex flex-wrap items-center gap-[var(--sp-3)]">
         <h1 className="text-display text-[length:var(--text-2xl)]">News</h1>
         {news?.lastFetchedAt && (
-          <span className="text-[length:var(--text-xs)] text-[var(--text-muted)]">
+          <span className="text-[length:var(--text-xs)] text-[var(--text-accent)]">
             Last updated {relativeTime(news.lastFetchedAt)}
           </span>
         )}

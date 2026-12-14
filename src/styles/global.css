@@ -54,28 +54,19 @@ a:hover {
   background: rgba(var(--accent-rgb), 0.35);
 }
 
-/* Scrollbars stay quiet until hovered. */
+/* Scrollbars are invisible everywhere (content still scrolls). */
+* {
+  scrollbar-width: none;
+}
+
 ::-webkit-scrollbar {
-  width: calc(8px * var(--scale));
-  height: calc(8px * var(--scale));
+  width: 0;
+  height: 0;
+  display: none;
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: var(--radius-pill);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.28);
-}
-
-/* The strong controller focus ring: a lavender double ring (bright outline
- * offset from the element, plus a soft glow), as on the Figma Play button.
- * Mouse mode intentionally has no ring. */
+/* The strong controller focus ring: a bright double ring (bright outline
+ * offset from the element, plus a soft glow). Mouse mode has no ring. */
 .focus-ring {
   outline: var(--focus-width) solid var(--accent-bright);
   outline-offset: 3px;

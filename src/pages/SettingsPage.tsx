@@ -116,7 +116,7 @@ function SgdbKeySection() {
         <button
           type="button"
           onClick={() => void openUrl("https://www.steamgriddb.com/profile/preferences")}
-          className="text-[length:var(--text-sm)] text-[var(--accent)] underline underline-offset-2"
+          className="text-[length:var(--text-sm)] text-[var(--accent)] "
         >
           Get a free API key
         </button>
@@ -209,8 +209,10 @@ function SelectRow({
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mb-[var(--sp-6)] rounded-[var(--radius-card)] bg-[var(--surface-1)] p-[var(--sp-5)]">
-      <h2 className="text-display mb-[var(--sp-3)] text-[length:var(--text-lg)]">{title}</h2>
+    <section className="mb-[var(--sp-8)]">
+      <h2 className="mb-[var(--sp-2)] border-b border-[var(--border-strong)] pb-[var(--sp-2)] text-[length:var(--text-base)] font-semibold">
+        {title}
+      </h2>
       {children}
     </section>
   );
@@ -237,7 +239,7 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="text-display mb-[var(--sp-6)] text-[length:var(--text-2xl)]">Settings</h1>
+      <h1 className="mb-[var(--sp-6)] text-[length:var(--text-2xl)] font-semibold">Settings</h1>
 
       <Section title="Home">
         <Toggle
@@ -246,14 +248,6 @@ export function SettingsPage() {
           checked={bool("screensaver", true)}
           onChange={(value) => update("screensaver", value)}
         />
-      </Section>
-
-      <Section title="SteamGridDB">
-        <p className="mb-[var(--sp-3)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
-          Stash uses your own free SteamGridDB key to fetch artwork. The key is
-          stored securely on this PC and is never included in exports.
-        </p>
-        <SgdbKeySection />
       </Section>
 
       <Section title="Launching">
@@ -382,6 +376,14 @@ export function SettingsPage() {
       </Section>
 
       <DataSection />
+      <Section title="SteamGridDB">
+        <p className="mb-[var(--sp-3)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
+          Stash uses your own free SteamGridDB key to fetch artwork. The key is
+          stored securely on this PC and is never included in exports.
+        </p>
+        <SgdbKeySection />
+      </Section>
+
       <AboutSection />
     </div>
   );
@@ -588,7 +590,7 @@ function AboutSection() {
     <Section title="About">
       <p className="text-[length:var(--text-base)]">Stash {version ?? "0.2.5"}</p>
       <p className="mt-[var(--sp-1)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
-        A fast, controller-friendly game launcher for Windows. Made by Ckay.
+        A fast, controller-friendly game launcher for Windows with inspiration taken from mainly Steam and Heroic. Made by Calvin Kamara.
       </p>
       <UpdateButton />
     </Section>

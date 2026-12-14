@@ -11,6 +11,7 @@ import type { ArtworkKind, ArtworkOption } from "../types";
 
 const tabs: Array<{ kind: ArtworkKind; label: string }> = [
   { kind: "grid", label: "Cover" },
+  { kind: "wide", label: "Horizontal cover" },
   { kind: "hero", label: "Banner" },
   { kind: "logo", label: "Logo" },
   { kind: "icon", label: "Icon" },
@@ -26,7 +27,8 @@ const layoutFor: Record<
   { aspect: string; fit: "cover" | "contain"; minWidth: string; preview: string }
 > = {
   grid: { aspect: "aspect-[2/3]", fit: "cover", minWidth: "120px", preview: "max-h-40" },
-  hero: { aspect: "aspect-video", fit: "cover", minWidth: "220px", preview: "max-h-28" },
+  wide: { aspect: "aspect-[92/43]", fit: "cover", minWidth: "220px", preview: "max-h-28" },
+  hero: { aspect: "aspect-video", fit: "cover", minWidth: "260px", preview: "max-h-28" },
   logo: { aspect: "aspect-video", fit: "contain", minWidth: "220px", preview: "max-h-24" },
   icon: { aspect: "aspect-square", fit: "contain", minWidth: "96px", preview: "max-h-16" },
 };
@@ -183,6 +185,19 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
               )}
             </div>
           </div>
+        )}
+
+        {tab === "wide" && (
+          <p className="text-[length:var(--text-sm)] text-[var(--text-muted)]">
+            The horizontal cover (920×430) is shown on the wide
+            most-recently-played tile on Home, at exactly its own size.
+          </p>
+        )}
+        {tab === "hero" && (
+          <p className="text-[length:var(--text-sm)] text-[var(--text-muted)]">
+            The banner is the big background artwork shown behind the game
+            while you browse.
+          </p>
         )}
 
         {currentSrc && (

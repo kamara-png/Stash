@@ -2,8 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { BIG_ART_TABS, BigArtHome } from "./BigArtHome";
-import type { BigArtTab } from "./BigArtHome";
+import { BigArtHome } from "./BigArtHome";
 import { EmptyState } from "../components/EmptyState";
 import { api } from "../lib/api";
 import { useRunningSessions } from "../lib/events";
@@ -25,34 +24,16 @@ export function LibraryPage() {
   const [sort, setSort] = useState<SortKey>("recent");
   const running = useRunningSessions();
   const setPageActions = useUiStore((state) => state.setPageActions);
-  const [bigArtTab, setBigArtTab] = useState<BigArtTab>("whatsnew");
-
   const { data: settings } = useQuery({
     queryKey: ["settings"],
     queryFn: api.getSettings,
   });
 
-  // Big Art home tabs claim LB/RB; no sort cycling lives here any more
-  // (the saved default sort still orders the underlying list).
   useEffect(() => {
-    const cycle = (delta: number) => () => {
-      setBigArtTab((current) => {
-        const index = BIG_ART_TABS.findIndex((entry) => entry.key === current);
-        const next =
-          BIG_ART_TABS[
-            (index + delta + BIG_ART_TABS.length) % BIG_ART_TABS.length
-          ];
-        return next ? next.key : current;
-      });
-      return true;
-    };
     setPageActions({
-      tabPrev: cycle(-1),
-      tabNext: cycle(1),
       hints: [
         { button: "select", label: "Open" },
         { button: "options", label: "Options" },
-        { button: "tabPrev", label: "Tabs" },
         { button: "menu", label: "Panel" },
       ],
     });
@@ -140,9 +121,9 @@ export function LibraryPage() {
   }
 
   return (
-    <div>
+    <div className="flex h-full flex-col">
       {keyStatus && !keyStatus.hasKey && (
-        <div className="mb-[var(--sp-5)] flex items-center justify-between gap-[var(--sp-4)] rounded-[var(--radius-card)] border border-[var(--warning)]/40 bg-[var(--surface-1)] px-[var(--sp-4)] py-[var(--sp-3)]">
+        <div className="mb-[var(--sp-5)] flex shrink-0 items-center justify-between gap-[var(--sp-4)] rounded-[var(--radius-card)] border border-[var(--warning)]/40 bg-[var(--surface-1)] px-[var(--sp-4)] py-[var(--sp-3)]">
           <span className="text-[length:var(--text-sm)]">
             Add a free SteamGridDB key to fetch covers, banners and logos automatically.
           </span>
@@ -158,11 +139,8 @@ export function LibraryPage() {
 
       <BigArtHome
         games={visible}
-        allGames={games}
         running={running}
         onPlay={(game) => launch.mutate(game.id)}
-        tab={bigArtTab}
-        onTabChange={setBigArtTab}
       />
 
       {launch.isError && (
