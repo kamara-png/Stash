@@ -84,54 +84,6 @@ export function LinkIcon({ size = 20, className }: IconProps) {
   );
 }
 
-/** Filled pause bars, for media controls. */
-export function PauseIcon({ size = 16, className }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <rect x="7" y="5" width="3.4" height="14" rx="1" />
-      <rect x="13.6" y="5" width="3.4" height="14" rx="1" />
-    </svg>
-  );
-}
-
-/** Skip-previous: bar plus left-pointing triangle. */
-export function SkipBackIcon({ size = 18, className }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <rect x="6" y="6" width="2.6" height="12" rx="1" />
-      <path d="M19 6.5v11a1 1 0 0 1-1.5.87l-8-5.5a1 1 0 0 1 0-1.74l8-5.5A1 1 0 0 1 19 6.5Z" />
-    </svg>
-  );
-}
-
-/** Skip-next: right-pointing triangle plus bar. */
-export function SkipForwardIcon({ size = 18, className }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-      <path d="M5 6.5v11a1 1 0 0 0 1.5.87l8-5.5a1 1 0 0 0 0-1.74l-8-5.5A1 1 0 0 0 5 6.5Z" />
-      <rect x="15.4" y="6" width="2.6" height="12" rx="1" />
-    </svg>
-  );
-}
-
-/** Speaker with sound waves, for volume. */
-export function VolumeIcon({ size = 18, className }: IconProps) {
-  return (
-    <svg width={size} height={size} {...outline} className={className}>
-      <path d="M11 5 6.5 9H3.5v6h3L11 19Z" />
-      <path d="M15 9.5a3.5 3.5 0 0 1 0 5M17.5 7a7 7 0 0 1 0 10" />
-    </svg>
-  );
-}
-
-export function MinusIcon({ size = 16, className }: IconProps) {
-  return (
-    <svg width={size} height={size} {...outline} className={className}>
-      <path d="M5 12h14" />
-    </svg>
-  );
-}
-
 /** Small filled play triangle, used with the green accent. */
 export function PlayTriangleIcon({ size = 14, className }: IconProps) {
   return (

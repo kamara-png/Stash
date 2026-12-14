@@ -2,7 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
@@ -22,6 +22,44 @@ import { pathToDraft } from "../lib/addGame";
 import { api } from "../lib/api";
 import { useAppEvents, useRunningSessions } from "../lib/events";
 import { useUiStore } from "../store/uiStore";
+
+const backdropGradient = (url: string) =>
+  `linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.42) 38%, rgba(0,0,0,0.72) 68%, rgba(0,0,0,0.97) 100%), url("${url}")`;
+
+/**
+ * Crossfading backdrop artwork, Steam Big Picture style: when the focused
+ * or hovered game changes, its art fades in over the previous image instead
+ * of snapping. Only the newest two layers are kept.
+ */
+function BackdropArtwork({ url }: { url: string | null }) {
+  const [stack, setStack] = useState<string[]>([]);
+  useEffect(() => {
+    if (url) {
+      setStack((prev) =>
+        prev[prev.length - 1] === url ? prev : [...prev.slice(-1), url],
+      );
+    }
+  }, [url]);
+
+  return (
+    <>
+      {stack.map((layerUrl, index) => {
+        const isTop = index === stack.length - 1;
+        return (
+          <motion.div
+            key={`${layerUrl}-${index}`}
+            aria-hidden="true"
+            className="absolute inset-0 bg-cover bg-center"
+            style={{ backgroundImage: backdropGradient(layerUrl) }}
+            initial={{ opacity: isTop ? 0 : 1 }}
+            animate={{ opacity: isTop && !url ? 0 : 1 }}
+            transition={{ duration: isTop ? 0.6 : 0.2, ease: "easeOut" }}
+          />
+        );
+      })}
+    </>
+  );
+}
 
 export function Layout() {
   const location = useLocation();
@@ -99,27 +137,21 @@ export function Layout() {
 
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-transparent text-[var(--text)]">
-      {/* Game art behind the whole app while a card is hovered or focused. */}
+      {/* Game art behind the whole app while a card is hovered or focused,
+          crossfading to the next game's art as focus moves. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 bg-cover bg-center transition-opacity duration-200"
-        style={
-          backdrop
-            ? {
-                // Big Picture treatment: artwork stays vivid up top/right and
-                // darkens toward the carousel at the bottom, like Steam's.
-                backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.42) 38%, rgba(0,0,0,0.72) 68%, rgba(0,0,0,0.97) 100%), url("${backdrop.url}")`,
-                opacity: 1,
-              }
-            : { opacity: 0 }
-        }
-      />
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+      >
+        <BackdropArtwork url={backdrop?.url ?? null} />
+      </div>
       <div className="relative z-10 flex h-full min-h-0 flex-col">
       <ControllerNav />
       {/* Always visible, even fullscreen — Fortnite-style window controls. */}
       <TitleBar />
-      <div className="flex min-h-0 flex-1">
+      {/* Full-height overlay drawer: slides over the whole left edge. */}
       <NavDrawer />
+      <div className="flex min-h-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <main
         id="main-scroll"

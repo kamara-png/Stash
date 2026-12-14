@@ -37,9 +37,9 @@
 
   /* Focus ring: white outline offset from the element + soft glow. */
   --focus-width: 3px;
-  --focus-glow-blur: 16px;
-  --focus-glow-alpha: 0.35;
-  --focus-scale: 1.02;
+  --focus-glow-blur: 20px;
+  --focus-glow-alpha: 0.5;
+  --focus-scale: 1.04;
 
   /* Spacing scale — 8px base */
   --sp-1: calc(4px * var(--scale));

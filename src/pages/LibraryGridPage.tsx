@@ -43,6 +43,11 @@ export function LibraryGridPage() {
     return () => setPageActions({});
   }, [setPageActions]);
 
+  // The Library grid has no backdrop artwork — plain background only.
+  useEffect(() => {
+    useUiStore.setState({ backdrop: null });
+  }, []);
+
   const { data: settings } = useQuery({
     queryKey: ["settings"],
     queryFn: api.getSettings,
@@ -163,6 +168,7 @@ export function LibraryGridPage() {
               onPlay={() => launch.mutate(game.id)}
               width="100%"
               hoverBackdrop={false}
+              showBackdrop={false}
             />
           ))}
         </div>

@@ -50,14 +50,27 @@ pub async fn wifi_status(_state: State<'_, AppState>) -> AppResult<WifiStatus> {
         signal_percent: None,
         state: None,
     };
+    // netsh lists every interface, including disconnected secondary/virtual
+    // adapters (e.g. Qualcomm DBS "Wi-Fi 4"). The first connected interface
+    // wins; later disconnected ones must not overwrite it.
+    let mut found_connected = false;
     for line in output.lines() {
         if let Some(value) = field(line, "State") {
-            status.state = Some(value.to_string());
-            status.connected = value.eq_ignore_ascii_case("connected");
-        } else if let Some(value) = field(line, "SSID") {
-            status.ssid = Some(value.to_string());
-        } else if let Some(value) = field(line, "Signal") {
-            status.signal_percent = value.trim_end_matches('%').trim().parse().ok();
+            if value.eq_ignore_ascii_case("connected") && !found_connected {
+                found_connected = true;
+                status.connected = true;
+                status.state = Some(value.to_string());
+                status.ssid = None;
+                status.signal_percent = None;
+            } else if !found_connected {
+                status.state = Some(value.to_string());
+            }
+        } else if found_connected && status.ssid.is_none() {
+            if let Some(value) = field(line, "SSID") {
+                status.ssid = Some(value.to_string());
+            } else if let Some(value) = field(line, "Signal") {
+                status.signal_percent = value.trim_end_matches('%').trim().parse().ok();
+            }
         }
     }
     // Include the SSID only while actually connected.
@@ -74,8 +87,11 @@ pub async fn wifi_networks(_state: State<'_, AppState>) -> AppResult<Vec<String>
     let output = run_netsh(&["wlan", "show", "networks"])?;
     let mut networks = Vec::new();
     for line in output.lines() {
-        if let Some(value) = field(line, "SSID") {
-            if !value.is_empty() && !networks.iter().any(|name| name == value) {
+        // `netsh wlan show networks` labels them "SSID 1", "SSID 2", ...
+        let name = line.split(':').next().unwrap_or("").trim();
+        if name == "SSID" || name.starts_with("SSID ") {
+            let value = line.split_once(':').map(|(_, v)| v.trim()).unwrap_or("");
+            if !value.is_empty() && !networks.iter().any(|existing| existing == value) {
                 networks.push(value.to_string());
             }
         }

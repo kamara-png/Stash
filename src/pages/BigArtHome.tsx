@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
+import { FocusableButton } from "../components/FocusableButton";
 import { GameCard } from "../components/GameCard";
-import { SpotifyCard } from "../components/SpotifyCard";
 import { artworkOf, artworkSrc } from "../lib/artwork";
 import { formatPlaytime, relativeTime } from "../lib/format";
 import { useUiStore } from "../store/uiStore";
@@ -29,6 +30,7 @@ export function BigArtHome({
   running: Record<string, number>;
   onPlay: (game: Game) => void;
 }) {
+  const navigate = useNavigate();
   const setBackdrop = useUiStore((state) => state.setBackdrop);
   const backdrop = useUiStore((state) => state.backdrop);
   const [selected, setSelected] = useState<Game | null>(null);
@@ -70,7 +72,8 @@ export function BigArtHome({
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col justify-end">
+    <div className="relative flex min-h-0 flex-1 flex-col justify-end">
+
       {/* Selected-game metadata sits just above the carousel. */}
       {selectedGame && (
         <div className="mb-[var(--sp-4)]" aria-live="polite">
@@ -90,10 +93,6 @@ export function BigArtHome({
           </p>
         </div>
       )}
-
-      <div className="mb-[var(--sp-4)] max-w-[520px]">
-        <SpotifyCard variant="compact" />
-      </div>
 
       {/* Carousel at the bottom: the focused card drives the background. */}
       <div className="no-scrollbar flex items-end gap-[var(--sp-3)] overflow-x-auto pb-[var(--sp-2)]">
@@ -121,6 +120,18 @@ export function BigArtHome({
             />
           );
         })}
+        {/* End-of-row tile, like Steam's: jump to the full Library grid. */}
+        <FocusableButton
+          id="home-view-library"
+          group="shelf"
+          onSelect={() => navigate("/browse")}
+          style={{ width: "calc(107px * var(--scale))", aspectRatio: "2 / 3" }}
+          className="grid shrink-0 place-items-center rounded-[var(--radius-card)] bg-[var(--surface-2)]/70 p-[var(--sp-3)] text-center backdrop-blur-sm"
+        >
+          <span className="text-[length:var(--text-sm)] leading-snug text-[var(--text-muted)]">
+            View more in your Library
+          </span>
+        </FocusableButton>
       </div>
     </div>
   );

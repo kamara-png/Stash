@@ -241,11 +241,11 @@ export function NavDrawer() {
         <motion.aside
           role="dialog"
           aria-label="Menu"
-          className="flex shrink-0 flex-col gap-[var(--sp-2)] overflow-y-auto rounded-none border-r border-[var(--border)] bg-[var(--surface-1)] px-[var(--sp-4)] py-[var(--sp-4)]"
+          className="absolute inset-y-0 left-0 z-40 flex shrink-0 flex-col gap-[var(--sp-2)] overflow-y-auto rounded-none border-r border-[var(--border)] bg-[var(--surface-1)] px-[var(--sp-4)] py-[var(--sp-4)]"
           style={{ width: "clamp(248px, 23vw, 360px)" }}
-          initial={{ opacity: 0, x: -16 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -16 }}
+          initial={{ x: "-100%" }}
+          animate={{ x: 0 }}
+          exit={{ x: "-100%" }}
           transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="flex items-start justify-between gap-[var(--sp-2)] px-[var(--sp-1)] pt-[var(--sp-1)]">

@@ -247,10 +247,7 @@ export function TitleBar() {
         aria-label="Open menu"
         className="flex items-center gap-[var(--sp-3)] px-[var(--sp-4)] py-[var(--sp-1)] text-[var(--text)]"
       >
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <path d="M4 7h16M4 12h16M4 17h16" />
-        </svg>
-        <img src="/logo.svg" alt="Stash" style={{ height: "calc(28px * var(--scale))", width: "auto" }} />
+        <img src="/logo.svg" alt="Stash" style={{ height: "calc(32px * var(--scale))", width: "auto" }} />
       </FocusableButton>
       <div className="flex h-full items-center">
         <StatusCluster />

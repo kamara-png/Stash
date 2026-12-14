@@ -8,11 +8,9 @@ import type {
   KeyStatus,
   LaunchResult,
   NewsResponse,
-  NowPlaying,
   PlaytimeStats,
   ProcessInfo,
   Settings,
-  SpotifyStatus,
   WifiStatus,
   SgdbGame,
   ShortcutInfo,
@@ -46,20 +44,6 @@ export const api = {
     invoke<number>("sync_game_screenshots", { gameId: id }),
   listGameScreenshots: (id: string) =>
     invoke<string[]>("list_game_screenshots", { gameId: id }),
-
-  spotifyStatus: () => invoke<SpotifyStatus>("spotify_status"),
-  spotifySetClientId: (clientId: string) =>
-    invoke<void>("spotify_set_client_id", { clientId }),
-  spotifyDisconnect: () => invoke<void>("spotify_disconnect"),
-  spotifyAuthUrl: () => invoke<string>("spotify_auth_url"),
-  spotifyFinishLogin: () => invoke<void>("spotify_finish_login"),
-  spotifyNowPlaying: () => invoke<NowPlaying | null>("spotify_now_playing"),
-  spotifyPlay: () => invoke<void>("spotify_play"),
-  spotifyPause: () => invoke<void>("spotify_pause"),
-  spotifyNext: () => invoke<void>("spotify_next"),
-  spotifyPrevious: () => invoke<void>("spotify_previous"),
-  spotifySetVolume: (percent: number) =>
-    invoke<void>("spotify_set_volume", { percent }),
 
   wifiStatus: () => invoke<WifiStatus>("wifi_status"),
   wifiNetworks: () => invoke<string[]>("wifi_networks"),

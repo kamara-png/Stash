@@ -1,11 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import type { ReactNode } from "react";
 
 import { FocusableButton } from "./FocusableButton";
-import { SpotifyCard } from "./SpotifyCard";
 import { captureFocus, focusFirstInGroup, restoreFocus } from "../controller/registry";
 import { api } from "../lib/api";
 import { relativeTime } from "../lib/format";
@@ -71,7 +69,6 @@ export function QuickAccess() {
   const open = useUiStore((state) => state.qamOpen);
   const setOpen = useUiStore((state) => state.setQamOpen);
   const toasts = useUiStore((state) => state.toasts);
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const newsActions = useNewsActions();
 
@@ -139,16 +136,6 @@ export function QuickAccess() {
               >
                 ✕
               </button>
-            </div>
-
-            <div className="mt-[var(--sp-3)] px-[var(--sp-3)]">
-              <SpotifyCard
-                variant="full"
-                onOpenSettings={() => {
-                  setOpen(false);
-                  navigate("/settings");
-                }}
-              />
             </div>
 
             <nav aria-label="Quick access" className="mt-[var(--sp-3)] flex flex-col">

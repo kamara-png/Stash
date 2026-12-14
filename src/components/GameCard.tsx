@@ -88,6 +88,7 @@ export function GameCard({
   aspect = "2 / 3",
   wideImageSrc,
   hoverBackdrop = true,
+  showBackdrop = true,
   onFocusChange,
 }: {
   game: Game;
@@ -104,6 +105,8 @@ export function GameCard({
   wideImageSrc?: string | null;
   /** Mouse hover swaps the backdrop to this game (off in the Library grid). */
   hoverBackdrop?: boolean;
+  /** Focus drives the backdrop artwork at all (off in the Library grid). */
+  showBackdrop?: boolean;
   /** Notified when controller focus enters/leaves this card. */
   onFocusChange?: (focused: boolean) => void;
 }) {
@@ -142,9 +145,10 @@ export function GameCard({
   onFocusChangeRef.current = onFocusChange;
 
   useEffect(() => {
+    if (!showBackdrop) return;
     if (coverFocused && backdropUrl) setBackdrop(backdropId, backdropUrl);
     if (!coverFocused) clearBackdrop(backdropId);
-  }, [coverFocused, backdropUrl, backdropId, setBackdrop, clearBackdrop]);
+  }, [coverFocused, backdropUrl, backdropId, setBackdrop, clearBackdrop, showBackdrop]);
 
   useEffect(() => {
     onFocusChangeRef.current?.(coverFocused);
