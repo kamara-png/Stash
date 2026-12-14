@@ -152,6 +152,15 @@ export function useGamepad(handlers: GamepadHandlers): void {
     window.addEventListener("gamepadconnected", onConnected);
     window.addEventListener("gamepaddisconnected", onDisconnected);
 
+    // Seed pads connected before we started listening (their connect event
+    // may already have fired), so polling works without a replug.
+    for (const pad of navigator.getGamepads?.() ?? []) {
+      if (pad && !connected.has(pad.index)) {
+        connected.add(pad.index);
+        latest.current.onConnected(pad.id);
+      }
+    }
+
     const active = () =>
       document.visibilityState === "visible" &&
       document.hasFocus() &&

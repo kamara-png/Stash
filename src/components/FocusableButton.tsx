@@ -20,6 +20,7 @@ export function FocusableButton({
   onSelect,
   onOptions,
   overrides,
+  disabled = false,
   className = "",
   children,
   ...rest
@@ -28,6 +29,7 @@ export function FocusableButton({
   const { ref, focused } = useFocusable({
     id: id ?? generatedId,
     group,
+    disabled,
     onSelect,
     onOptions,
     overrides,
@@ -37,6 +39,7 @@ export function FocusableButton({
     <button
       ref={ref as React.RefObject<HTMLButtonElement>}
       type="button"
+      disabled={disabled}
       data-focusable="true"
       onClick={onSelect}
       className={`${className} ${focused ? "focus-ring" : ""}`}

@@ -55,31 +55,37 @@ export function OnScreenKeyboard() {
   const [shift, setShift] = useState(false);
   const previousFocus = useRef<string | null>(null);
 
-  const commitRef = useRef(osk?.onCommit);
-  commitRef.current = osk?.onCommit;
-
+  // Read the live OSK state from the store on every keypress: callbacks
+  // registered when the keyboard opens must not close over a stale value.
   const append = (text: string) => {
-    if (!osk) return;
-    const next = osk.value + text;
-    useUiStore.setState({ osk: { ...osk, value: next } });
-    commitRef.current?.(next);
+    const current = useUiStore.getState().osk;
+    if (!current) return;
+    const next = current.value + text;
+    useUiStore.setState({ osk: { ...current, value: next } });
+    current.onCommit?.(next);
   };
 
   const backspace = () => {
-    if (!osk) return;
-    const next = osk.value.slice(0, -1);
-    useUiStore.setState({ osk: { ...osk, value: next } });
-    commitRef.current?.(next);
+    const current = useUiStore.getState().osk;
+    if (!current) return;
+    const next = current.value.slice(0, -1);
+    useUiStore.setState({ osk: { ...current, value: next } });
+    current.onCommit?.(next);
   };
 
   const done = () => useUiStore.getState().closeOsk();
 
+  // Re-run when the keyboard OPENS (not at app mount, when no keys exist
+  // yet): capture focus to return to, register shortcuts, focus first key.
+  const isOpen = Boolean(osk);
   useEffect(() => {
+    if (!isOpen) return;
     previousFocus.current = captureFocus();
     setOskHandler((action) => {
       if (action === "space") append(" ");
       else if (action === "backspace") backspace();
       else if (action === "done") done();
+      else if (typeof action === "object" && "char" in action) append(action.char);
     });
     // Keys register in their own effects, which run before this one.
     const timer = window.setTimeout(() => focusFirstInGroup("osk"), 0);
@@ -88,8 +94,9 @@ export function OnScreenKeyboard() {
       setOskHandler(null);
       restoreFocus(previousFocus.current);
     };
+    // append/backspace/done read live store state, so they are stable to omit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isOpen]);
 
   if (!osk) return null;
 
@@ -114,7 +121,7 @@ export function OnScreenKeyboard() {
   };
 
   return (
-    <div className="fixed inset-x-0 bottom-[calc(var(--hintbar-h)+var(--sp-4))] z-40 mx-auto w-fit rounded-[var(--radius-modal)] border border-[var(--border-strong)] bg-[var(--surface-1)] p-[var(--sp-4)] shadow-[var(--shadow-lg)]">
+    <div data-overlay="osk" className="fixed inset-x-0 bottom-[calc(var(--hintbar-h)+var(--sp-4))] z-[70] mx-auto w-fit rounded-[var(--radius-modal)] border border-[var(--border-strong)] bg-[var(--surface-1)] p-[var(--sp-4)] shadow-[var(--shadow-lg)]">
       <div className="mb-[var(--sp-2)] flex items-center gap-[var(--sp-2)]">
         <span className="text-[length:var(--text-xs)] uppercase tracking-wide text-[var(--text-muted)]">
           On-screen keyboard

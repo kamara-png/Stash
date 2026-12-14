@@ -119,6 +119,7 @@ export function QuickAccess() {
           />
           <motion.aside
             role="dialog"
+            data-overlay="qam"
             aria-label="Quick access"
             className="absolute inset-y-0 right-0 flex w-[min(460px,92vw)] flex-col overflow-y-auto border-l border-[var(--border-strong)] bg-[var(--panel)] p-[var(--sp-4)] shadow-[var(--shadow-lg)] backdrop-blur-md"
             initial={{ x: "100%" }}
@@ -128,14 +129,15 @@ export function QuickAccess() {
           >
             <div className="flex items-center justify-between px-[var(--sp-3)]">
               <h2 className="text-display text-[length:var(--text-lg)]">Quick access</h2>
-              <button
-                type="button"
+              <FocusableButton
+                id="qam-close"
+                group="qam"
                 aria-label="Close quick access"
-                onClick={() => setOpen(false)}
+                onSelect={() => setOpen(false)}
                 className="rounded-[var(--radius-sm)] px-[var(--sp-2)] py-[var(--sp-1)] text-[var(--text-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
               >
                 ✕
-              </button>
+              </FocusableButton>
             </div>
 
             <nav aria-label="Quick access" className="mt-[var(--sp-3)] flex flex-col">

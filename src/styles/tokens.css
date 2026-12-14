@@ -81,7 +81,7 @@
   --shadow-focus: 0 0 var(--focus-glow-blur) rgba(var(--accent-rgb), var(--focus-glow-alpha));
 
   /* Layout */
-  --titlebar-h: calc(44px * var(--scale));
+  --titlebar-h: calc(52px * var(--scale));
   --tabbar-h: calc(72px * var(--scale));
   --hintbar-h: calc(40px * var(--scale));
   /* 2:3 cover cards; at Big Picture scale a row matches the Figma homepage

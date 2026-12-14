@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { FocusableButton } from "../components/FocusableButton";
 import { NewsCard } from "../components/NewsCard";
 import { api } from "../lib/api";
 import { relativeTime } from "../lib/format";
@@ -68,35 +69,50 @@ export function NewsPage() {
             Last updated {relativeTime(news.lastFetchedAt)}
           </span>
         )}
-        <label className="ml-auto flex items-center gap-[var(--sp-2)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
-          <input
-            type="checkbox"
-            checked={officialOnly}
-            onChange={(event) => setOfficialOnly(event.target.checked)}
-            className="accent-[var(--accent)]"
-          />
+        <FocusableButton
+          id="news-official-only"
+          group="news-filters"
+          role="switch"
+          aria-checked={officialOnly}
+          onSelect={() => setOfficialOnly((value) => !value)}
+          className="ml-auto flex items-center gap-[var(--sp-2)] text-[length:var(--text-sm)] text-[var(--text-muted)]"
+        >
+          <span
+            aria-hidden="true"
+            className={`relative h-5 w-9 shrink-0 rounded-full ${officialOnly ? "bg-[var(--accent)]" : "bg-[var(--surface-2)]"}`}
+          >
+            <span
+              className={`absolute top-[2px] h-4 w-4 rounded-full bg-white transition-all ${
+                officialOnly ? "left-[18px]" : "left-[2px]"
+              }`}
+            />
+          </span>
           Official only
-        </label>
+        </FocusableButton>
       </div>
 
       <div className="flex flex-wrap gap-[var(--sp-2)]">
-        <button
-          type="button"
-          onClick={() => setGame(null)}
-          className={`rounded-[var(--radius-pill)] px-[var(--sp-3)] py-[var(--sp-1)] text-[length:var(--text-sm)] ${
+        <FocusableButton
+          id="news-game-all"
+          group="news-filters"
+          aria-pressed={selectedGame === null}
+          onSelect={() => setGame(null)}
+          className={`rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-1)] text-[length:var(--text-sm)] ${
             selectedGame === null
               ? "bg-[var(--accent)] text-[var(--accent-ink)]"
               : "bg-[var(--surface-1)] text-[var(--text-muted)] hover:text-[var(--text)]"
           }`}
         >
           All games
-        </button>
+        </FocusableButton>
         {(games ?? []).map((game) => (
-          <button
+          <FocusableButton
             key={game.id}
-            type="button"
-            onClick={() => setGame(game.id)}
-            className={`flex items-center gap-[var(--sp-2)] rounded-[var(--radius-pill)] px-[var(--sp-3)] py-[var(--sp-1)] text-[length:var(--text-sm)] ${
+            id={`news-game-${game.id}`}
+            group="news-filters"
+            aria-pressed={selectedGame === game.id}
+            onSelect={() => setGame(game.id)}
+            className={`flex items-center gap-[var(--sp-2)] rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-1)] text-[length:var(--text-sm)] ${
               selectedGame === game.id
                 ? "bg-[var(--accent)] text-[var(--accent-ink)]"
                 : "bg-[var(--surface-1)] text-[var(--text-muted)] hover:text-[var(--text)]"
@@ -106,7 +122,7 @@ export function NewsPage() {
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
             )}
             {game.title}
-          </button>
+          </FocusableButton>
         ))}
       </div>
 

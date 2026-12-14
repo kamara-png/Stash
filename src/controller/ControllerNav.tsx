@@ -65,12 +65,32 @@ export function ControllerNav() {
             oskShortcut("backspace");
             return;
           }
+          if (state.wifiMenuOpen) {
+            state.setWifiMenuOpen(false);
+            return;
+          }
+          if (state.clockMenuOpen) {
+            state.setClockMenuOpen(false);
+            return;
+          }
+          if (state.qamOpen) {
+            state.setQamOpen(false);
+            return;
+          }
           if (state.drawerOpen) {
             state.setDrawerOpen(false);
             return;
           }
           if (state.activeModal) {
             state.closeActiveModal();
+            return;
+          }
+          // Local modals (Modal component) handle Back themselves via Esc;
+          // do not also navigate away underneath them.
+          if (document.querySelector('[data-overlay="modal"]')) return;
+          // Card context menus are local state: ask them to close first.
+          if (document.querySelector("[data-context-menu]")) {
+            window.dispatchEvent(new CustomEvent("stash:close-context-menu"));
             return;
           }
           // On Home, Back opens the hamburger menu; elsewhere it goes back.
@@ -126,6 +146,14 @@ export function ControllerNav() {
         case "menu":
           if (state.osk) {
             oskShortcut("done");
+          } else if (state.wifiMenuOpen) {
+            state.setWifiMenuOpen(false);
+          } else if (state.clockMenuOpen) {
+            state.setClockMenuOpen(false);
+          } else if (state.qamOpen) {
+            state.setQamOpen(false);
+          } else if (document.querySelector('[data-overlay="modal"]') && !state.activeModal) {
+            window.dispatchEvent(new CustomEvent("stash:close-modal"));
           } else if (state.activeModal) {
             state.closeActiveModal();
           } else {
@@ -213,6 +241,19 @@ export function ControllerNav() {
         return;
       }
       if (isText) return;
+
+      // While the on-screen keyboard is open, physical typing feeds it too.
+      if (
+        state.osk &&
+        event.key.length === 1 &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey
+      ) {
+        event.preventDefault();
+        oskShortcut({ char: event.key });
+        return;
+      }
 
       if (event.key === "F1") {
         event.preventDefault();

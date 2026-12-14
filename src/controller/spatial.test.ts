@@ -57,6 +57,33 @@ describe("findNext", () => {
   });
 });
 
+describe("window controls are last", () => {
+  // Window buttons span the full title-bar height (top = 0), so without
+  // special handling they win every reading-order sort and Tab would land
+  // on Minimize (and Right/Right/Enter would hit Close).
+  const candidates = [
+    cell("window-min", 1700, 0, "window"),
+    cell("window-max", 1800, 0, "window"),
+    cell("window-close", 1900, 0, "window"),
+    cell("logo", 16, 8, "header"),
+    cell("bell", 1450, 12, "header"),
+    cell("wifi", 1520, 12, "header"),
+    cell("clock", 1600, 12, "header"),
+    cell("tile", 100, 400, "shelf"),
+  ];
+
+  it("arrow-first navigation starts at the logo, not Minimize", () => {
+    expect(findNext(candidates, null, "down")).toBe("logo");
+  });
+
+  it("Tab starts at the header and cycles window controls last", () => {
+    expect(nextGroupTarget(candidates, null, false)).toBe("logo");
+    expect(nextGroupTarget(candidates, "tile", false)).toBe("window-min");
+    expect(nextGroupTarget(candidates, "window-close", false)).toBe("logo");
+    expect(nextGroupTarget(candidates, "logo", true)).toBe("window-min");
+  });
+});
+
 describe("nextGroupTarget", () => {
   it("cycles through groups in both directions", () => {
     const candidates = [

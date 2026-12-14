@@ -51,16 +51,19 @@ function MatchList({
   return (
     <div className="flex flex-col gap-[var(--sp-1)]">
       {matches.map((match) => (
-        <button
+        <FocusableButton
           key={match.id}
-          type="button"
-          onClick={() => onSelect(match.id)}
+          id={`add-match-${match.id}`}
+          group="modal"
+          aria-pressed={selected === match.id}
+          onSelect={() => onSelect(match.id)}
           className={`flex items-center gap-[var(--sp-3)] rounded-[var(--radius-sm)] border p-[var(--sp-2)] text-left transition-colors ${
             selected === match.id
               ? "border-[var(--accent)] bg-[var(--surface-2)]"
               : "border-transparent hover:bg-[var(--surface-2)]"
           }`}
         >
+
           <div className="h-14 w-10 shrink-0 overflow-hidden rounded-[4px] bg-[var(--surface-2)]">
             {match.thumb ? (
               <img src={match.thumb} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -79,7 +82,7 @@ function MatchList({
           {selected === match.id && (
             <span className="text-[length:var(--text-xs)] text-[var(--accent)]">Selected</span>
           )}
-        </button>
+        </FocusableButton>
       ))}
     </div>
   );
@@ -106,6 +109,25 @@ export function AddGameModal({
   const titleField = useFocusableInput("add-title", "modal", form.title, (value) =>
     set("title", value),
   );
+  const urlField = useFocusableInput("add-launch-url", "modal", form.launchUrl ?? "", (value) =>
+    set("launchUrl", value),
+  );
+  const argsField = useFocusableInput("add-args", "modal", form.launchArgs ?? "", (value) =>
+    set("launchArgs", value),
+  );
+  const workingField = useFocusableInput(
+    "add-working-dir",
+    "modal",
+    form.workingDir ?? "",
+    (value) => set("workingDir", value),
+  );
+  const trackField = useFocusableInput(
+    "add-track-process",
+    "modal",
+    form.trackProcess ?? "",
+    (value) => set("trackProcess", value),
+  );
+  const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const { data: keyStatus } = useQuery({
     queryKey: ["sgdbKeyStatus"],
@@ -120,6 +142,12 @@ export function AddGameModal({
     enabled: hasKey && debouncedTitle.length >= 2,
     staleTime: 60_000,
   });
+
+  // A changed title invalidates any previously picked SteamGridDB match.
+  useEffect(() => {
+    set("sgdbGameId", null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedTitle]);
 
   // The first match is selected by default so artwork never attaches to the
   // wrong game unless the user explicitly picks another one.
@@ -187,15 +215,16 @@ export function AddGameModal({
         {!hasKey ? (
           <p className="rounded-[var(--radius-sm)] bg-[var(--surface-2)] p-[var(--sp-3)] text-[length:var(--text-xs)] text-[var(--text-muted)]">
             Add a SteamGridDB key in Settings to fetch covers automatically.{" "}
-            <button
-              type="button"
+            <FocusableButton
+              id="add-get-key"
+              group="modal"
               className="text-[var(--accent)] underline underline-offset-2"
-              onClick={() =>
+              onSelect={() =>
                 void openUrl("https://www.steamgriddb.com/profile/preferences")
               }
             >
               Get a free API key
-            </button>
+            </FocusableButton>
           </p>
         ) : (
           <div>
@@ -228,9 +257,11 @@ export function AddGameModal({
         )}
 
         <div className="flex gap-[var(--sp-2)]">
-          <button
-            type="button"
-            onClick={() => set("launchType", "exe")}
+          <FocusableButton
+            id="add-type-exe"
+            group="modal"
+            aria-pressed={form.launchType === "exe"}
+            onSelect={() => set("launchType", "exe")}
             className={`rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] ${
               form.launchType === "exe"
                 ? "bg-[var(--accent)] text-[var(--accent-ink)]"
@@ -238,10 +269,12 @@ export function AddGameModal({
             }`}
           >
             Executable
-          </button>
-          <button
-            type="button"
-            onClick={() => set("launchType", "url")}
+          </FocusableButton>
+          <FocusableButton
+            id="add-type-url"
+            group="modal"
+            aria-pressed={form.launchType === "url"}
+            onSelect={() => set("launchType", "url")}
             className={`rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] ${
               form.launchType === "url"
                 ? "bg-[var(--accent)] text-[var(--accent-ink)]"
@@ -249,7 +282,7 @@ export function AddGameModal({
             }`}
           >
             Launcher URL
-          </button>
+          </FocusableButton>
         </div>
 
         {form.launchType === "exe" ? (
@@ -264,13 +297,14 @@ export function AddGameModal({
                 placeholder="Choose an .exe, .lnk or .url"
                 className="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)]"
               />
-              <button
-                type="button"
-                onClick={() => void browse()}
+              <FocusableButton
+                id="add-browse"
+                group="modal"
+                onSelect={() => void browse()}
                 className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
               >
                 Browse…
-              </button>
+              </FocusableButton>
             </div>
           </label>
         ) : (
@@ -279,6 +313,7 @@ export function AddGameModal({
             value={form.launchUrl ?? ""}
             onChange={(value) => set("launchUrl", value)}
             placeholder="steam://rungameid/620"
+            inputRef={urlField.ref}
           />
         )}
 
@@ -287,34 +322,56 @@ export function AddGameModal({
           value={form.launchArgs ?? ""}
           onChange={(value) => set("launchArgs", value)}
           placeholder="-windowed -noupdate"
+          inputRef={argsField.ref}
         />
         <Field
           label="Working folder"
           value={form.workingDir ?? ""}
           onChange={(value) => set("workingDir", value)}
+          inputRef={workingField.ref}
         />
 
-        <details className="rounded-[var(--radius-sm)] bg-[var(--surface-2)] p-[var(--sp-3)]">
-          <summary className="cursor-pointer text-[length:var(--text-sm)] font-medium">
-            Advanced
-          </summary>
-          <div className="mt-[var(--sp-3)] flex flex-col gap-[var(--sp-3)]">
+        <FocusableButton
+          id="add-advanced"
+          group="modal"
+          aria-expanded={advancedOpen}
+          onSelect={() => setAdvancedOpen((value) => !value)}
+          className="flex items-center justify-between rounded-[var(--radius-sm)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] text-left text-[length:var(--text-sm)] font-medium"
+        >
+          <span>Advanced</span>
+          <span aria-hidden="true">{advancedOpen ? "▾" : "▸"}</span>
+        </FocusableButton>
+        {advancedOpen && (
+          <div className="flex flex-col gap-[var(--sp-3)] rounded-[var(--radius-sm)] bg-[var(--surface-2)] p-[var(--sp-3)]">
             <Field
               label="Track process"
               value={form.trackProcess ?? ""}
               onChange={(value) => set("trackProcess", value)}
               placeholder="Game.exe"
+              inputRef={trackField.ref}
             />
-            <label className="flex items-center gap-[var(--sp-2)] text-[length:var(--text-sm)]">
-              <input
-                type="checkbox"
-                checked={form.runAsAdmin}
-                onChange={(event) => set("runAsAdmin", event.target.checked)}
-              />
+            <FocusableButton
+              id="add-admin"
+              group="modal"
+              role="switch"
+              aria-checked={form.runAsAdmin}
+              onSelect={() => set("runAsAdmin", !form.runAsAdmin)}
+              className="flex items-center gap-[var(--sp-2)] text-[length:var(--text-sm)]"
+            >
+              <span
+                aria-hidden="true"
+                className={`relative h-6 w-11 shrink-0 rounded-full ${form.runAsAdmin ? "bg-[var(--accent)]" : "bg-[var(--surface-1)]"}`}
+              >
+                <span
+                  className={`absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white transition-all ${
+                    form.runAsAdmin ? "left-[23px]" : "left-[3px]"
+                  }`}
+                />
+              </span>
               Run as administrator
-            </label>
+            </FocusableButton>
           </div>
-        </details>
+        )}
 
         {error && <p className="text-[length:var(--text-sm)] text-[var(--danger)]">{error}</p>}
 

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 import { BigArtHome } from "./BigArtHome";
 import { EmptyState } from "../components/EmptyState";
+import { FocusableButton } from "../components/FocusableButton";
 import { api } from "../lib/api";
 import { useRunningSessions } from "../lib/events";
 import { useUiStore } from "../store/uiStore";
@@ -127,13 +128,14 @@ export function LibraryPage() {
           <span className="text-[length:var(--text-sm)]">
             Add a free SteamGridDB key to fetch covers, banners and logos automatically.
           </span>
-          <button
-            type="button"
-            onClick={() => navigate("/settings")}
+          <FocusableButton
+            id="library-open-settings"
+            group="page"
+            onSelect={() => navigate("/settings")}
             className="shrink-0 rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-[var(--accent-ink)]"
           >
             Open Settings
-          </button>
+          </FocusableButton>
         </div>
       )}
 

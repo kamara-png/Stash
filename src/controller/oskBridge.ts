@@ -4,7 +4,7 @@
  * transient callbacks in the global store.
  */
 
-export type OskShortcut = "space" | "backspace" | "done";
+export type OskShortcut = "space" | "backspace" | "done" | { char: string };
 
 let handler: ((action: OskShortcut) => void) | null = null;
 

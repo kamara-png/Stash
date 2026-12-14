@@ -46,16 +46,21 @@ function Icon({ name }: { name: "min" | "max" | "restore" | "close" }) {
 
 /**
  * Steam-style status cluster at the top-right: notifications (bell, with an
- * unread-news badge), Wi-Fi and the clock. The bell opens News where the
- * unread items live; the clock opens Settings; Wi-Fi opens a small menu
- * with the current connection, nearby networks, and settings shortcuts.
+ * unread-news badge), Wi-Fi and the clock. The bell opens News; Wi-Fi opens
+ * a menu with connection status, nearby networks, password reveal, forget,
+ * radio on/off and settings shortcuts; the clock opens a menu with the full
+ * date, a persisted 12/24-hour toggle, and settings shortcuts.
  */
 function StatusCluster() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pushToast = useUiStore((state) => state.pushToast);
   const [now, setNow] = useState(() => new Date());
-  const [wifiOpen, setWifiOpen] = useState(false);
+  const wifiOpen = useUiStore((state) => state.wifiMenuOpen);
+  const setWifiOpen = useUiStore((state) => state.setWifiMenuOpen);
+  const clockOpen = useUiStore((state) => state.clockMenuOpen);
+  const setClockOpen = useUiStore((state) => state.setClockMenuOpen);
+  const [showPassword, setShowPassword] = useState(false);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 15_000);
     return () => window.clearInterval(timer);
@@ -63,6 +68,19 @@ function StatusCluster() {
 
   const { data: games } = useQuery({ queryKey: ["games"], queryFn: api.listGames });
   const unread = (games ?? []).reduce((count, game) => count + (game.unreadNews ? 1 : 0), 0);
+
+  const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: api.getSettings });
+  const use24Hour = settings?.timeFormat24h === true;
+  const formatTime = (date: Date) =>
+    use24Hour
+      ? date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })
+      : date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const setTimeFormat = useMutation({
+    mutationFn: (value: boolean) => api.updateSettings({ timeFormat24h: value }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["settings"] }),
+    onError: (cause) =>
+      pushToast("error", cause instanceof Error ? cause.message : String(cause)),
+  });
 
   const { data: wifi } = useQuery({
     queryKey: ["wifiStatus"],
@@ -74,19 +92,46 @@ function StatusCluster() {
     queryFn: api.wifiNetworks,
     enabled: wifiOpen,
   });
+  const { data: password } = useQuery({
+    queryKey: ["wifiPassword", wifi?.ssid],
+    queryFn: () => api.wifiPassword(wifi!.ssid!),
+    enabled: wifiOpen && showPassword && Boolean(wifi?.connected && wifi.ssid),
+  });
+  const onWifiChanged = () => {
+    void queryClient.invalidateQueries({ queryKey: ["wifiStatus"] });
+    void queryClient.invalidateQueries({ queryKey: ["wifiNetworks"] });
+  };
+  const wifiError = (cause: unknown) =>
+    pushToast("error", cause instanceof Error ? cause.message : String(cause));
   const connectWifi = useMutation({
     mutationFn: api.wifiConnect,
     onSuccess: (_data, ssid) => {
       pushToast("info", `Connecting to ${ssid}…`);
-      void queryClient.invalidateQueries({ queryKey: ["wifiStatus"] });
-      void queryClient.invalidateQueries({ queryKey: ["wifiNetworks"] });
+      onWifiChanged();
     },
-    onError: (cause) =>
-      pushToast("error", cause instanceof Error ? cause.message : String(cause)),
+    onError: wifiError,
+  });
+  const forgetWifi = useMutation({
+    mutationFn: api.wifiForget,
+    onSuccess: (_data, ssid) => {
+      pushToast("info", `Forgot ${ssid}.`);
+      onWifiChanged();
+    },
+    onError: wifiError,
+  });
+  const setRadio = useMutation({
+    mutationFn: api.wifiSetRadio,
+    onSuccess: (_data, enabled) => {
+      pushToast("info", enabled ? "Wi-Fi turned on." : "Wi-Fi turned off.");
+      onWifiChanged();
+    },
+    onError: wifiError,
   });
 
   const menuButton =
     "flex w-full items-center justify-between gap-[var(--sp-3)] rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-left text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]";
+  const panel =
+    "absolute right-0 top-[calc(100%+var(--sp-2))] z-50 w-80 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--surface-1)] p-[var(--sp-2)] shadow-[var(--shadow-lg)]";
 
   return (
     <div className="relative ml-auto flex items-center gap-[var(--sp-1)] pr-[var(--sp-2)]">
@@ -109,7 +154,10 @@ function StatusCluster() {
         group="header"
         aria-haspopup="menu"
         aria-expanded={wifiOpen}
-        onSelect={() => setWifiOpen((open) => !open)}
+        onSelect={() => {
+          setWifiOpen(!wifiOpen);
+          setClockOpen(false);
+        }}
         aria-label="Wi-Fi menu"
         className="grid h-9 w-9 place-items-center text-[var(--text)]"
       >
@@ -118,28 +166,34 @@ function StatusCluster() {
       <FocusableButton
         id="status-clock"
         group="header"
-        onSelect={() => navigate("/settings")}
-        aria-label={`Time ${now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. Open Settings`}
+        aria-haspopup="menu"
+        aria-expanded={clockOpen}
+        onSelect={() => {
+          setClockOpen(!clockOpen);
+          setWifiOpen(false);
+        }}
+        aria-label={`Time ${formatTime(now)}. Time and date menu`}
         className="px-[var(--sp-2)] py-[var(--sp-1)] font-[var(--font-label)] text-[length:var(--text-sm)] tabular-nums text-[var(--text)]"
       >
-        {now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+        {formatTime(now)}
       </FocusableButton>
 
       {wifiOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setWifiOpen(false)} />
-          <div
-            role="menu"
-            aria-label="Wi-Fi"
-            className="absolute right-0 top-[calc(100%+var(--sp-2))] z-50 w-80 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--surface-1)] p-[var(--sp-2)] shadow-[var(--shadow-lg)]"
-          >
+          <div role="menu" aria-label="Wi-Fi" data-overlay="wifi-menu" className={panel}>
             <div className="px-[var(--sp-3)] pb-[var(--sp-2)] pt-[var(--sp-1)]">
               <p className="text-[length:var(--text-sm)] font-semibold">Wi-Fi</p>
               <p className="text-[length:var(--text-xs)] text-[var(--text-muted)]">
                 {wifi?.connected
-                  ? `Connected to ${wifi.ssid ?? "network"}${wifi.signalPercent != null ? ` · ${wifi.signalPercent}%` : ""}`
+                  ? `Connected to ${wifi.ssid ?? "network"}${wifi.signalPercent != null ? ` · ${wifi.signalPercent}%` : ""}${wifi.band ? ` · ${wifi.band}` : ""}${wifi.channel ? ` · Ch ${wifi.channel}` : ""}`
                   : (wifi?.state ?? "Not connected")}
               </p>
+              {showPassword && wifi?.connected && (
+                <p className="mt-[var(--sp-1)] break-all text-[length:var(--text-xs)] text-[var(--text)]">
+                  {password ?? "No saved password (open network)"}
+                </p>
+              )}
             </div>
 
             <div className="max-h-56 overflow-y-auto">
@@ -158,7 +212,7 @@ function StatusCluster() {
                   >
                     <span className="truncate">{ssid}</span>
                     {wifi?.connected && wifi.ssid === ssid && (
-                      <span className="shrink-0 text-[length:var(--text-xs)] text-[#1db954]">
+                      <span className="shrink-0 text-[length:var(--text-xs)] text-[var(--success)]">
                         Connected
                       </span>
                     )}
@@ -172,6 +226,43 @@ function StatusCluster() {
             </div>
 
             <div className="my-[var(--sp-2)] h-px bg-[var(--border)]" />
+            <FocusableButton
+              id="wifi-refresh"
+              group="wifi-menu"
+              onSelect={onWifiChanged}
+              className={menuButton}
+            >
+              <span>Refresh networks</span>
+            </FocusableButton>
+            {wifi?.connected && wifi.ssid && (
+              <>
+                <FocusableButton
+                  id="wifi-show-password"
+                  group="wifi-menu"
+                  aria-expanded={showPassword}
+                  onSelect={() => setShowPassword((value) => !value)}
+                  className={menuButton}
+                >
+                  <span>{showPassword ? "Hide password" : "Show password"}</span>
+                </FocusableButton>
+                <FocusableButton
+                  id="wifi-forget"
+                  group="wifi-menu"
+                  onSelect={() => forgetWifi.mutate(wifi.ssid!)}
+                  className={`${menuButton} text-[var(--danger)]`}
+                >
+                  <span>Forget this network</span>
+                </FocusableButton>
+              </>
+            )}
+            <FocusableButton
+              id="wifi-radio"
+              group="wifi-menu"
+              onSelect={() => setRadio.mutate(!(wifi?.connected ?? false))}
+              className={menuButton}
+            >
+              <span>{wifi?.connected ? "Turn Wi-Fi off" : "Turn Wi-Fi on"}</span>
+            </FocusableButton>
             <FocusableButton
               id="wifi-open-settings"
               group="wifi-menu"
@@ -188,6 +279,70 @@ function StatusCluster() {
               group="wifi-menu"
               onSelect={() => {
                 setWifiOpen(false);
+                navigate("/settings");
+              }}
+              className={menuButton}
+            >
+              <span>Stash Settings</span>
+            </FocusableButton>
+          </div>
+        </>
+      )}
+
+      {clockOpen && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setClockOpen(false)} />
+          <div role="menu" aria-label="Time and date" data-overlay="clock-menu" className={panel}>
+            <div className="px-[var(--sp-3)] pb-[var(--sp-2)] pt-[var(--sp-1)]">
+              <p className="text-[length:var(--text-xl)] font-semibold tabular-nums">
+                {formatTime(now)}
+              </p>
+              <p className="text-[length:var(--text-xs)] text-[var(--text-muted)]">
+                {now.toLocaleDateString([], {
+                  weekday: "long",
+                  month: "long",
+                  day: "numeric",
+                  year: "numeric",
+                })}
+              </p>
+            </div>
+            <FocusableButton
+              id="clock-format-24h"
+              group="clock-menu"
+              role="switch"
+              aria-checked={use24Hour}
+              aria-label="24-hour time"
+              onSelect={() => setTimeFormat.mutate(!use24Hour)}
+              className={menuButton}
+            >
+              <span>24-hour time</span>
+              <span
+                aria-hidden="true"
+                className={`relative h-6 w-11 shrink-0 rounded-full ${use24Hour ? "bg-[var(--accent)]" : "bg-[var(--surface-2)]"}`}
+              >
+                <span
+                  className={`absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white transition-all ${
+                    use24Hour ? "left-[23px]" : "left-[3px]"
+                  }`}
+                />
+              </span>
+            </FocusableButton>
+            <FocusableButton
+              id="clock-open-settings"
+              group="clock-menu"
+              onSelect={() => {
+                setClockOpen(false);
+                void api.wifiOpenDatetimeSettings().catch(() => undefined);
+              }}
+              className={menuButton}
+            >
+              <span>Windows date &amp; time settings</span>
+            </FocusableButton>
+            <FocusableButton
+              id="clock-stash-settings"
+              group="clock-menu"
+              onSelect={() => {
+                setClockOpen(false);
                 navigate("/settings");
               }}
               className={menuButton}
@@ -247,34 +402,37 @@ export function TitleBar() {
         aria-label="Open menu"
         className="flex items-center gap-[var(--sp-3)] px-[var(--sp-4)] py-[var(--sp-1)] text-[var(--text)]"
       >
-        <img src="/logo.svg" alt="Stash" style={{ height: "calc(32px * var(--scale))", width: "auto" }} />
+        <img src="/logo.svg" alt="Stash" style={{ height: "calc(28px * var(--scale))", width: "auto" }} />
       </FocusableButton>
       <div className="flex h-full items-center">
         <StatusCluster />
-        <button
-          type="button"
+        <FocusableButton
+          id="window-minimize"
+          group="window"
           aria-label="Minimize"
-          onClick={() => void appWindow.minimize()}
+          onSelect={() => void appWindow.minimize()}
           className="grid h-full w-12 place-items-center bg-black/25 text-[var(--text)] backdrop-blur-sm transition-colors hover:bg-white/10 hover:text-[var(--text)]"
         >
           <Icon name="min" />
-        </button>
-        <button
-          type="button"
+        </FocusableButton>
+        <FocusableButton
+          id="window-maximize"
+          group="window"
           aria-label={maximized ? "Restore" : "Maximize"}
-          onClick={toggleMaximize}
+          onSelect={toggleMaximize}
           className="grid h-full w-12 place-items-center bg-black/25 text-[var(--text)] backdrop-blur-sm transition-colors hover:bg-white/10 hover:text-[var(--text)]"
         >
           <Icon name={maximized ? "restore" : "max"} />
-        </button>
-        <button
-          type="button"
+        </FocusableButton>
+        <FocusableButton
+          id="window-close"
+          group="window"
           aria-label="Close"
-          onClick={() => void appWindow.close()}
+          onSelect={() => void appWindow.close()}
           className="grid h-full w-12 place-items-center bg-black/25 text-[var(--text)] backdrop-blur-sm transition-colors hover:bg-[var(--danger)] hover:text-white"
         >
           <Icon name="close" />
-        </button>
+        </FocusableButton>
       </div>
     </div>
   );

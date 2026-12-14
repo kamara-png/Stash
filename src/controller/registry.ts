@@ -88,12 +88,28 @@ export function unregister(id: string): void {
   }
 }
 
+/**
+ * The topmost open overlay, if any. Overlay roots carry `data-overlay`
+ * ("osk" | "modal" | "qam" | "wifi-menu" | "clock-menu" | "drawer") and are
+ * mounted only while open, so the first match in priority order wins and
+ * focus is contained inside it (Steam-style modal navigation).
+ */
+function activeOverlayScope(): string | null {
+  if (typeof document === "undefined") return null;
+  for (const scope of ["osk", "modal", "qam", "wifi-menu", "clock-menu", "drawer"]) {
+    if (document.querySelector(`[data-overlay="${scope}"]`)) return scope;
+  }
+  return null;
+}
+
 function candidates(): Candidate[] {
   const result: Candidate[] = [];
+  const scope = activeOverlayScope();
   for (const entry of entries.values()) {
     if (entry.disabled) continue;
     const element = entry.getElement();
     if (!element) continue;
+    if (scope && !element.closest(`[data-overlay="${scope}"]`)) continue;
     const rect = element.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) continue;
     result.push({
@@ -132,7 +148,7 @@ export function moveGroup(backwards: boolean): void {
 
 export function selectFocused(): boolean {
   const entry = focusedId ? entries.get(focusedId) : undefined;
-  if (!entry) return false;
+  if (!entry || entry.disabled) return false;
   entry.onSelect();
   return true;
 }
@@ -146,14 +162,9 @@ export function optionsFocused(): boolean {
 
 /** Focus the first registered element of a group (used when a modal opens). */
 export function focusFirstInGroup(group: string): boolean {
-  const inGroup = [...entries.values()]
-    .filter((entry) => entry.group === group && !entry.disabled)
-    .map((entry) => ({
-      id: entry.id,
-      rect: entry.getElement()?.getBoundingClientRect(),
-    }))
-    .filter((entry) => entry.rect && entry.rect.width > 0)
-    .sort((a, b) => (a.rect?.top ?? 0) - (b.rect?.top ?? 0) || (a.rect?.left ?? 0) - (b.rect?.left ?? 0));
+  const inGroup = candidates()
+    .filter((candidate) => candidate.group === group)
+    .sort((a, b) => a.rect.top - b.rect.top || a.rect.left - b.rect.left);
   const first = inGroup[0];
   if (!first) return false;
   setFocused(first.id);

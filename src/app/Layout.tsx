@@ -38,6 +38,10 @@ function BackdropArtwork({ url }: { url: string | null }) {
       setStack((prev) =>
         prev[prev.length - 1] === url ? prev : [...prev.slice(-1), url],
       );
+    } else {
+      // No backdrop (e.g. leaving Home): keep only the top layer so it can
+      // fade out alone instead of revealing the layer beneath forever.
+      setStack((prev) => prev.slice(-1));
     }
   }, [url]);
 
@@ -143,7 +147,7 @@ export function Layout() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
-        <BackdropArtwork url={backdrop?.url ?? null} />
+        <BackdropArtwork url={location.pathname === "/library" ? (backdrop?.url ?? null) : null} />
       </div>
       <div className="relative z-10 flex h-full min-h-0 flex-col">
       <ControllerNav />
@@ -173,6 +177,7 @@ export function Layout() {
 
       {activeModal === "addGame" && drafts.length > 0 && (
         <AddGameModal
+          key={`${drafts.length}-${drafts[0].exePath ?? ""}-${drafts[0].title}`}
           draft={drafts[0]}
           queueLength={drafts.length}
           onSave={async (input) => {

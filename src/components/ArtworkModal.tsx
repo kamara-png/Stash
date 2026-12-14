@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { FocusableButton } from "./FocusableButton";
+import { useFocusableInput } from "../controller/useFocusableInput";
 import { Modal } from "./Modal";
 import { api } from "../lib/api";
 import { artworkOf, artworkSrc } from "../lib/artwork";
@@ -51,6 +52,12 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
     queryKey: ["game", gameId],
     queryFn: () => api.getGame(gameId),
   });
+  const searchField = useFocusableInput(
+    "artwork-search-input",
+    "artwork",
+    searchTerm,
+    setSearchTerm,
+  );
 
   const { data: options, isPending } = useQuery({
     queryKey: ["artworkOptions", gameId, tab, page],
@@ -130,10 +137,12 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
       <div className="flex flex-col gap-[var(--sp-4)]">
         <div className="flex flex-wrap items-center gap-[var(--sp-2)]">
           {tabs.map((item) => (
-            <button
+            <FocusableButton
               key={item.kind}
-              type="button"
-              onClick={() => {
+              id={`art-tab-${item.kind}`}
+              group="artwork"
+              aria-pressed={tab === item.kind}
+              onSelect={() => {
                 setTab(item.kind);
                 setPage(0);
               }}
@@ -144,25 +153,25 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
               }`}
             >
               {item.label}
-            </button>
+            </FocusableButton>
           ))}
           <div className="ml-auto flex gap-[var(--sp-2)]">
-            <button type="button" onClick={() => void useLocal()} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]">
+            <FocusableButton id="art-use-local" group="artwork" onSelect={() => void useLocal()} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]">
               Use local image…
-            </button>
-            <button type="button" onClick={() => void reset()} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]">
+            </FocusableButton>
+            <FocusableButton id="art-reset" group="artwork" onSelect={() => void reset()} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]">
               Reset to automatic
-            </button>
-            <button type="button" onClick={() => setSearchOpen((open) => !open)} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]">
+            </FocusableButton>
+            <FocusableButton id="art-search-toggle" group="artwork" aria-expanded={searchOpen} onSelect={() => setSearchOpen((open) => !open)} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]">
               Search a different game
-            </button>
+            </FocusableButton>
           </div>
         </div>
 
         {searchOpen && (
           <div className="rounded-[var(--radius-sm)] bg-[var(--surface-2)] p-[var(--sp-3)]">
             <input
-              autoFocus
+              ref={searchField.ref}
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder="Search SteamGridDB"
@@ -170,15 +179,16 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
             />
             <div className="flex flex-wrap gap-[var(--sp-2)]">
               {(searchResults ?? []).map((result) => (
-                <button
+                <FocusableButton
                   key={result.id}
-                  type="button"
-                  onClick={() => void pickDifferentGame(result.id)}
+                  id={`art-search-${result.id}`}
+                  group="artwork"
+                  onSelect={() => void pickDifferentGame(result.id)}
                   className="flex items-center gap-[var(--sp-2)] rounded-[var(--radius-sm)] border border-transparent bg-[var(--surface-1)] p-[var(--sp-2)] text-left hover:border-[var(--accent)]"
                 >
                   {result.thumb && <img src={result.thumb} alt="" className="h-12 w-8 rounded-[3px] object-cover" />}
                   <span className="text-[length:var(--text-sm)]">{result.name}</span>
-                </button>
+                </FocusableButton>
               ))}
               {debouncedTerm.length >= 2 && (searchResults ?? []).length === 0 && (
                 <span className="text-[length:var(--text-sm)] text-[var(--text-muted)]">No matches.</span>
@@ -293,22 +303,24 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
                 Page {page + 1}
               </span>
               <div className="flex gap-[var(--sp-2)]">
-                <button
-                  type="button"
+                <FocusableButton
+                  id="art-page-prev"
+                  group="artwork"
                   disabled={page === 0}
-                  onClick={() => setPage((current) => Math.max(0, current - 1))}
+                  onSelect={() => setPage((current) => Math.max(0, current - 1))}
                   className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-1)] text-[length:var(--text-sm)] disabled:opacity-40"
                 >
                   Previous
-                </button>
-                <button
-                  type="button"
+                </FocusableButton>
+                <FocusableButton
+                  id="art-page-next"
+                  group="artwork"
                   disabled={!options?.hasMore}
-                  onClick={() => setPage((current) => current + 1)}
+                  onSelect={() => setPage((current) => current + 1)}
                   className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-1)] text-[length:var(--text-sm)] disabled:opacity-40"
                 >
                   Next
-                </button>
+                </FocusableButton>
               </div>
             </div>
           </>

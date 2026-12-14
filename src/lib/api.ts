@@ -49,6 +49,10 @@ export const api = {
   wifiNetworks: () => invoke<string[]>("wifi_networks"),
   wifiConnect: (ssid: string) => invoke<void>("wifi_connect", { ssid }),
   wifiOpenSettings: () => invoke<void>("wifi_open_settings"),
+  wifiForget: (ssid: string) => invoke<void>("wifi_forget", { ssid }),
+  wifiSetRadio: (enabled: boolean) => invoke<void>("wifi_set_radio", { enabled }),
+  wifiPassword: (ssid: string) => invoke<string | null>("wifi_password", { ssid }),
+  wifiOpenDatetimeSettings: () => invoke<void>("wifi_open_datetime_settings"),
 
   sgdbSearch: (query: string) => invoke<SgdbGame[]>("sgdb_search", { query }),
   refreshMetadata: (id: string) => invoke<void>("refresh_metadata", { id }),

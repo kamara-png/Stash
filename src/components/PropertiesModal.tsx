@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
+import { FocusableButton } from "./FocusableButton";
 import { Modal } from "./Modal";
+import { useFocusableInput } from "../controller/useFocusableInput";
 import { api } from "../lib/api";
 import type { Game, ProcessInfo } from "../types";
 
@@ -13,6 +15,7 @@ function DetectProcess({
   onClose: () => void;
 }) {
   const [filter, setFilter] = useState("");
+  const filterField = useFocusableInput("detect-filter", "modal", filter, setFilter);
   const { data: processes, isPending } = useQuery<ProcessInfo[]>({
     queryKey: ["processes"],
     queryFn: api.listProcesses,
@@ -33,7 +36,7 @@ function DetectProcess({
   return (
     <Modal title="Detect process" onClose={onClose} width="min(560px, 92vw)">
       <input
-        autoFocus
+        ref={filterField.ref}
         value={filter}
         onChange={(event) => setFilter(event.target.value)}
         placeholder="Filter by process or window title"
@@ -46,17 +49,18 @@ function DetectProcess({
           <p className="text-[var(--text-muted)]">No matching processes.</p>
         ) : (
           visible.map((process) => (
-            <button
+            <FocusableButton
               key={process.pid}
-              type="button"
-              onClick={() => onPick(process.name)}
+              id={`detect-${process.pid}`}
+              group="modal"
+              onSelect={() => onPick(process.name)}
               className="flex w-full items-center justify-between gap-[var(--sp-3)] rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-left hover:bg-[var(--surface-hover)]"
             >
               <span className="font-medium">{process.name}</span>
               <span className="truncate text-[length:var(--text-xs)] text-[var(--text-muted)]">
                 {process.windowTitle || `PID ${process.pid}`}
               </span>
-            </button>
+            </FocusableButton>
           ))
         )}
       </div>
@@ -73,12 +77,19 @@ function Field({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const field = useFocusableInput(
+    `prop-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+    "modal",
+    value,
+    onChange,
+  );
   return (
     <label className="block">
       <span className="mb-[var(--sp-1)] block text-[length:var(--text-sm)] text-[var(--text-muted)]">
         {label}
       </span>
       <input
+        ref={field.ref}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
@@ -131,13 +142,31 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
     onError: (cause) => setError(cause instanceof Error ? cause.message : String(cause)),
   });
 
+  const applyField = <K extends keyof Game>(key: K, value: Game[K]) =>
+    setForm((previous) => {
+      const base = previous ?? game;
+      return base ? { ...base, [key]: value } : null;
+    });
+
+  const steamAppField = useFocusableInput(
+    "prop-steam-appid",
+    "modal",
+    String(form?.steamAppId ?? game?.steamAppId ?? ""),
+    (value) => applyField("steamAppId", value ? Number(value) : null),
+  );
+  const sgdbIdField = useFocusableInput(
+    "prop-sgdb-id",
+    "modal",
+    String(form?.sgdbGameId ?? game?.sgdbGameId ?? ""),
+    (value) => applyField("sgdbGameId", value ? Number(value) : null),
+  );
+
   if (!game) {
     return <Modal title="Properties" onClose={onClose}><p className="text-[var(--text-muted)]">Loading…</p></Modal>;
   }
 
   const current = form ?? game;
-  const set = <K extends keyof Game>(key: K, value: Game[K]) =>
-    setForm((previous) => ({ ...(previous ?? game), [key]: value }));
+  const set = applyField;
 
   return (
     <Modal title={`Properties — ${game.title}`} onClose={onClose}>
@@ -154,19 +183,21 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
           <div className="flex-1">
             <Field label="Track process" value={current.trackProcess ?? ""} onChange={(value) => set("trackProcess", value)} />
           </div>
-          <button
-            type="button"
-            onClick={() => setDetecting(true)}
+          <FocusableButton
+            id="prop-detect"
+            group="modal"
+            onSelect={() => setDetecting(true)}
             className="mb-[1px] rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
           >
             Detect…
-          </button>
+          </FocusableButton>
         </div>
 
         <div className="grid grid-cols-2 gap-[var(--sp-3)]">
           <label className="block">
             <span className="mb-[var(--sp-1)] block text-[length:var(--text-sm)] text-[var(--text-muted)]">Steam AppID</span>
             <input
+              ref={steamAppField.ref}
               type="number"
               value={current.steamAppId ?? ""}
               onChange={(event) =>
@@ -178,6 +209,7 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
           <label className="block">
             <span className="mb-[var(--sp-1)] block text-[length:var(--text-sm)] text-[var(--text-muted)]">SteamGridDB game ID</span>
             <input
+              ref={sgdbIdField.ref}
               type="number"
               value={current.sgdbGameId ?? ""}
               onChange={(event) =>
@@ -188,27 +220,44 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
           </label>
         </div>
 
-        <label className="block">
+        <div className="block">
           <span className="mb-[var(--sp-1)] block text-[length:var(--text-sm)] text-[var(--text-muted)]">News source</span>
-          <select
-            value={current.newsSource}
-            onChange={(event) => set("newsSource", event.target.value as Game["newsSource"])}
-            className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)]"
+          <FocusableButton
+            id="prop-news-source"
+            group="modal"
+            aria-label={`News source: ${current.newsSource}. Activate to change`}
+            onSelect={() => {
+              const order: Game["newsSource"][] = ["steam", "web", "off"];
+              const next = order[(order.indexOf(current.newsSource) + 1) % order.length];
+              set("newsSource", next);
+            }}
+            className="flex w-full items-center justify-between rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)]"
           >
-            <option value="steam">Steam</option>
-            <option value="web">Web</option>
-            <option value="off">Off</option>
-          </select>
-        </label>
+            <span className="capitalize">{current.newsSource === "off" ? "Off" : current.newsSource}</span>
+            <span aria-hidden="true" className="text-[var(--text-muted)]">›</span>
+          </FocusableButton>
+        </div>
 
-        <label className="flex items-center gap-[var(--sp-2)] text-[length:var(--text-sm)]">
-          <input
-            type="checkbox"
-            checked={current.runAsAdmin}
-            onChange={(event) => set("runAsAdmin", event.target.checked)}
-          />
+        <FocusableButton
+          id="prop-admin"
+          group="modal"
+          role="switch"
+          aria-checked={current.runAsAdmin}
+          onSelect={() => set("runAsAdmin", !current.runAsAdmin)}
+          className="flex items-center gap-[var(--sp-2)] text-[length:var(--text-sm)]"
+        >
+          <span
+            aria-hidden="true"
+            className={`relative h-6 w-11 shrink-0 rounded-full ${current.runAsAdmin ? "bg-[var(--accent)]" : "bg-[var(--surface-2)]"}`}
+          >
+            <span
+              className={`absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white transition-all ${
+                current.runAsAdmin ? "left-[23px]" : "left-[3px]"
+              }`}
+            />
+          </span>
           Run as administrator
-        </label>
+        </FocusableButton>
 
         {error && <p className="text-[length:var(--text-sm)] text-[var(--danger)]">{error}</p>}
 
@@ -216,38 +265,41 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
           {confirmRemove ? (
             <div className="flex items-center gap-[var(--sp-2)]">
               <span className="text-[length:var(--text-sm)] text-[var(--danger)]">Remove this game?</span>
-              <button
-                type="button"
-                onClick={() => remove.mutate()}
+              <FocusableButton
+                id="prop-remove-yes"
+                group="modal"
+                onSelect={() => remove.mutate()}
                 className="rounded-[var(--radius-sm)] bg-[var(--danger)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-white"
               >
                 Yes, remove
-              </button>
-              <button type="button" onClick={() => setConfirmRemove(false)} className="text-[length:var(--text-sm)] text-[var(--text-muted)]">
+              </FocusableButton>
+              <FocusableButton id="prop-remove-cancel" group="modal" onSelect={() => setConfirmRemove(false)} className="text-[length:var(--text-sm)] text-[var(--text-muted)]">
                 Cancel
-              </button>
+              </FocusableButton>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={() => setConfirmRemove(true)}
+            <FocusableButton
+              id="prop-remove"
+              group="modal"
+              onSelect={() => setConfirmRemove(true)}
               className="text-[length:var(--text-sm)] text-[var(--danger)]"
             >
               Remove game
-            </button>
+            </FocusableButton>
           )}
           <div className="flex gap-[var(--sp-2)]">
-            <button type="button" onClick={onClose} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)]">
+            <FocusableButton id="prop-cancel" group="modal" onSelect={onClose} className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)]">
               Cancel
-            </button>
-            <button
-              type="button"
+            </FocusableButton>
+            <FocusableButton
+              id="prop-save"
+              group="modal"
               disabled={mutation.isPending}
-              onClick={() => mutation.mutate()}
+              onSelect={() => mutation.mutate()}
               className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-50"
             >
               Save
-            </button>
+            </FocusableButton>
           </div>
         </div>
       </div>

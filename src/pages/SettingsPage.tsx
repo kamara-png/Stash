@@ -87,50 +87,56 @@ function SgdbKeySection() {
           spellCheck={false}
           className="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
         />
-        <button
-          type="button"
-          onClick={() => setShow((value) => !value)}
+        <FocusableButton
+          id="sgdb-show-key"
+          group="settings"
+          aria-expanded={show}
+          onSelect={() => setShow((value) => !value)}
           className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
         >
           {show ? "Hide" : "Show"}
-        </button>
+        </FocusableButton>
       </div>
 
       <div className="mt-[var(--sp-3)] flex flex-wrap items-center gap-[var(--sp-2)]">
-        <button
-          type="button"
+        <FocusableButton
+          id="sgdb-test-key"
+          group="settings"
           disabled={!status?.hasKey && key.trim() === ""}
-          onClick={() => test.mutate()}
+          onSelect={() => test.mutate()}
           className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)] disabled:opacity-40"
         >
           Test key
-        </button>
-        <button
-          type="button"
+        </FocusableButton>
+        <FocusableButton
+          id="sgdb-save-key"
+          group="settings"
           disabled={key.trim() === ""}
-          onClick={() => save.mutate()}
+          onSelect={() => save.mutate()}
           className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-40"
         >
           Save key
-        </button>
-        <button
-          type="button"
-          onClick={() => void openUrl("https://www.steamgriddb.com/profile/preferences")}
-          className="text-[length:var(--text-sm)] text-[var(--accent)] "
+        </FocusableButton>
+        <FocusableButton
+          id="sgdb-get-key"
+          group="settings"
+          onSelect={() => void openUrl("https://www.steamgriddb.com/profile/preferences")}
+          className="text-[length:var(--text-sm)] text-[var(--accent)]"
         >
           Get a free API key
-        </button>
+        </FocusableButton>
       </div>
 
       <div className="mt-[var(--sp-4)] border-t border-[var(--border)] pt-[var(--sp-3)]">
-        <button
-          type="button"
+        <FocusableButton
+          id="sgdb-fix-missing"
+          group="settings"
           disabled={!status?.hasKey || fixMissing.isPending}
-          onClick={() => fixMissing.mutate()}
+          onSelect={() => fixMissing.mutate()}
           className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)] disabled:opacity-40"
         >
           {fixMissing.isPending ? "Queueing…" : "Fix missing artwork"}
-        </button>
+        </FocusableButton>
       </div>
     </>
   );
@@ -189,21 +195,27 @@ function SelectRow({
   options: Array<{ value: string; label: string }>;
   onChange: (value: string) => void;
 }) {
+  // A cycle button instead of a native <select>: fully operable with
+  // keyboard/controller (selecting it advances to the next option).
+  const current = options.find((option) => option.value === value) ?? options[0];
+  const cycle = () => {
+    const index = options.findIndex((option) => option.value === current?.value);
+    const next = options[(index + 1) % options.length];
+    if (next) onChange(next.value);
+  };
   return (
-    <label className="flex items-center justify-between gap-[var(--sp-6)] border-b border-[var(--border)] py-[var(--sp-3)] last:border-0">
+    <div className="flex items-center justify-between gap-[var(--sp-6)] border-b border-[var(--border)] py-[var(--sp-3)] last:border-0">
       <span className="text-[length:var(--text-base)] font-medium">{label}</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] outline-none focus:border-[var(--accent)]"
+      <FocusableButton
+        id={`setting-select-${label}`}
+        group="settings"
+        onSelect={cycle}
+        aria-label={`${label}: ${current?.label ?? value}. Activate to change`}
+        className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)]"
       >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
+        {current?.label ?? value} ›
+      </FocusableButton>
+    </div>
   );
 }
 

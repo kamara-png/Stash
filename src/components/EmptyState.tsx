@@ -1,6 +1,7 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
+import { FocusableButton } from "./FocusableButton";
 import { api } from "../lib/api";
 import { emptyDraft, useUiStore } from "../store/uiStore";
 
@@ -44,24 +45,26 @@ export function EmptyState() {
         Stash keeps track of the games already installed on your PC. Add an
         executable, a shortcut or a launcher link to get started.
       </p>
-      <button
-        type="button"
-        onClick={() => void addGame()}
+      <FocusableButton
+        id="empty-add-game"
+        group="page"
+        onSelect={() => void addGame()}
         className="mt-[var(--sp-2)] rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-6)] py-[var(--sp-3)] text-[length:var(--text-lg)] font-bold text-[var(--accent-ink)] shadow-[0_8px_30px_rgba(var(--accent-rgb),0.25)]"
       >
         Add your first game
-      </button>
+      </FocusableButton>
       <p className="text-[length:var(--text-sm)] text-[var(--text-muted)]">
         Artwork comes from SteamGridDB.{" "}
-        <button
-          type="button"
+        <FocusableButton
+          id="empty-get-key"
+          group="page"
           className="text-[var(--accent)] underline underline-offset-2"
-          onClick={() =>
+          onSelect={() =>
             void openUrl("https://www.steamgriddb.com/profile/preferences")
           }
         >
           How do I get a key?
-        </button>
+        </FocusableButton>
       </p>
     </div>
   );

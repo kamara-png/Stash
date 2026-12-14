@@ -71,6 +71,10 @@ interface UiState {
   drawerOpen: boolean;
   /** Quick Access panel (right slide-over; F1 or the header avatar). */
   qamOpen: boolean;
+  /** Title-bar Wi-Fi dropdown open. */
+  wifiMenuOpen: boolean;
+  /** Title-bar clock dropdown open. */
+  clockMenuOpen: boolean;
   /** Game art shown behind the app while a card is hovered or focused. */
   backdrop: { id: string; url: string } | null;
 
@@ -97,6 +101,8 @@ interface UiState {
   setDrawerOpen: (open: boolean) => void;
   toggleDrawer: () => void;
   setQamOpen: (open: boolean) => void;
+  setWifiMenuOpen: (open: boolean) => void;
+  setClockMenuOpen: (open: boolean) => void;
   toggleQam: () => void;
   setBackdrop: (id: string, url: string) => void;
   clearBackdrop: (id: string) => void;
@@ -166,6 +172,10 @@ export const useUiStore = create<UiState>((set) => ({
   toggleDrawer: () => set((state) => ({ drawerOpen: !state.drawerOpen })),
   qamOpen: false,
   setQamOpen: (qamOpen) => set({ qamOpen }),
+  wifiMenuOpen: false,
+  setWifiMenuOpen: (wifiMenuOpen) => set({ wifiMenuOpen }),
+  clockMenuOpen: false,
+  setClockMenuOpen: (clockMenuOpen) => set({ clockMenuOpen }),
   toggleQam: () => set((state) => ({ qamOpen: !state.qamOpen })),
   // No-op when the same backdrop is already showing: callers re-assert the
   // backdrop on every render/focus change, and minting a fresh object each

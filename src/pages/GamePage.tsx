@@ -302,13 +302,14 @@ export function GamePage() {
           <div className="mb-[var(--sp-3)] flex items-center justify-between">
             <h2 className="text-[length:var(--text-lg)] font-semibold">News</h2>
             {(news?.items.length ?? 0) > 0 && (
-              <button
-                type="button"
-                onClick={() => navigate(`/news?game=${id}`)}
+              <FocusableButton
+                id="game-news-all"
+                group="game-content"
+                onSelect={() => navigate(`/news?game=${id}`)}
                 className="text-[length:var(--text-sm)] text-[var(--accent)] underline underline-offset-2"
               >
                 See all
-              </button>
+              </FocusableButton>
             )}
           </div>
           {game.newsSource === "off" ? (
@@ -455,20 +456,22 @@ export function GamePage() {
                   Remove {game.title} from Stash? Its game files will not be touched.
                 </span>
                 <div className="flex justify-end gap-[var(--sp-2)]">
-                  <button
-                    type="button"
-                    onClick={() => setConfirmRemove(false)}
+                  <FocusableButton
+                    id="game-remove-cancel"
+                    group="modal"
+                    onSelect={() => setConfirmRemove(false)}
                     className="text-[length:var(--text-sm)] text-[var(--text-muted)]"
                   >
                     Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={remove}
+                  </FocusableButton>
+                  <FocusableButton
+                    id="game-remove-confirm"
+                    group="modal"
+                    onSelect={remove}
                     className="rounded-[var(--radius-sm)] bg-[var(--danger)] px-[var(--sp-3)] py-[var(--sp-1)] text-[length:var(--text-sm)] font-semibold text-white"
                   >
                     Remove
-                  </button>
+                  </FocusableButton>
                 </div>
               </div>
             ) : (

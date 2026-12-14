@@ -148,6 +148,8 @@ export interface WifiStatus {
   connected: boolean;
   ssid: string | null;
   signalPercent: number | null;
+  band: string | null;
+  channel: number | null;
   state: string | null;
 }
 

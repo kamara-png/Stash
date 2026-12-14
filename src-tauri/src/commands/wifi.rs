@@ -1,9 +1,10 @@
-//! Wi-Fi status and shortcuts for the title-bar Wi-Fi menu.
+//! Wi-Fi status and controls for the title-bar Wi-Fi menu.
 //!
 //! Windows owns the actual networking stack, so these helpers read the
-//! connection state with `netsh wlan`, ask Windows to connect to a saved
-//! network, and jump to the Windows Wi-Fi settings page. No credentials are
-//! ever collected or stored by Stash.
+//! connection state with `netsh wlan`, ask Windows to connect to saved
+//! networks, forget profiles, toggle the radio (autoconfig), reveal the
+//! current network's saved password, and jump to Windows settings pages.
+//! No credentials are collected or stored by Stash.
 
 use serde::Serialize;
 use tauri::State;
@@ -17,6 +18,8 @@ pub struct WifiStatus {
     pub connected: bool,
     pub ssid: Option<String>,
     pub signal_percent: Option<i64>,
+    pub band: Option<String>,
+    pub channel: Option<i64>,
     pub state: Option<String>,
 }
 
@@ -25,10 +28,29 @@ fn run_netsh(args: &[&str]) -> AppResult<String> {
         .args(args)
         .output()
         .map_err(|error| AppError::internal(format!("Could not run netsh: {error}")))?;
+    let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
     if !output.status.success() {
-        return Err(AppError::network("Wi-Fi is unavailable on this PC"));
+        // Surface netsh's own explanation (e.g. "no profile ...") instead of
+        // a generic failure.
+        let detail = format!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stderr),
+            stdout
+        )
+        .trim()
+        .chars()
+        .take(200)
+        .collect::<String>();
+        return Err(AppError::network(format!(
+            "Wi-Fi command failed{}",
+            if detail.is_empty() {
+                String::new()
+            } else {
+                format!(": {detail}")
+            }
+        )));
     }
-    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+    Ok(stdout)
 }
 
 /// Parse a `netsh` "key : value" line, if the key matches.
@@ -41,44 +63,88 @@ fn field<'a>(line: &'a str, key: &str) -> Option<&'a str> {
     }
 }
 
+#[derive(Default)]
+struct InterfaceInfo {
+    state: Option<String>,
+    ssid: Option<String>,
+    signal_percent: Option<i64>,
+    band: Option<String>,
+    channel: Option<i64>,
+}
+
 #[tauri::command]
 pub async fn wifi_status(_state: State<'_, AppState>) -> AppResult<WifiStatus> {
     let output = run_netsh(&["wlan", "show", "interfaces"])?;
-    let mut status = WifiStatus {
-        connected: false,
-        ssid: None,
-        signal_percent: None,
-        state: None,
-    };
-    // netsh lists every interface, including disconnected secondary/virtual
-    // adapters (e.g. Qualcomm DBS "Wi-Fi 4"). The first connected interface
-    // wins; later disconnected ones must not overwrite it.
-    let mut found_connected = false;
+
+    // netsh lists every interface (including disconnected secondary/virtual
+    // adapters such as Qualcomm DBS "Wi-Fi 4"). Collect each block, then
+    // report the first connected one — later disconnected adapters must not
+    // overwrite it, and the Signal line (which follows SSID) must be read.
+    let mut interfaces: Vec<InterfaceInfo> = Vec::new();
     for line in output.lines() {
+        if field(line, "Name").is_some() {
+            interfaces.push(InterfaceInfo::default());
+            continue;
+        }
+        let Some(current) = interfaces.last_mut() else {
+            continue;
+        };
         if let Some(value) = field(line, "State") {
-            if value.eq_ignore_ascii_case("connected") && !found_connected {
-                found_connected = true;
-                status.connected = true;
-                status.state = Some(value.to_string());
-                status.ssid = None;
-                status.signal_percent = None;
-            } else if !found_connected {
-                status.state = Some(value.to_string());
-            }
-        } else if found_connected && status.ssid.is_none() {
-            if let Some(value) = field(line, "SSID") {
-                status.ssid = Some(value.to_string());
-            } else if let Some(value) = field(line, "Signal") {
-                status.signal_percent = value.trim_end_matches('%').trim().parse().ok();
-            }
+            current.state = Some(value.to_string());
+        } else if let Some(value) = field(line, "SSID") {
+            current.ssid = Some(value.to_string());
+        } else if let Some(value) = field(line, "Signal") {
+            current.signal_percent = value.trim_end_matches('%').trim().parse().ok();
+        } else if let Some(value) = field(line, "Band") {
+            current.band = Some(value.to_string());
+        } else if let Some(value) = field(line, "Channel") {
+            current.channel = value.trim().parse().ok();
         }
     }
-    // Include the SSID only while actually connected.
-    if !status.connected {
-        status.ssid = None;
-        status.signal_percent = None;
-    }
-    Ok(status)
+
+    let chosen = interfaces
+        .iter()
+        .find(|iface| {
+            iface
+                .state
+                .as_deref()
+                .is_some_and(|state| state.eq_ignore_ascii_case("connected"))
+        })
+        .or_else(|| interfaces.first());
+    let Some(iface) = chosen else {
+        return Ok(WifiStatus {
+            connected: false,
+            ssid: None,
+            signal_percent: None,
+            band: None,
+            channel: None,
+            state: None,
+        });
+    };
+    let connected = iface
+        .state
+        .as_deref()
+        .is_some_and(|state| state.eq_ignore_ascii_case("connected"));
+    Ok(WifiStatus {
+        connected,
+        ssid: if connected { iface.ssid.clone() } else { None },
+        signal_percent: if connected { iface.signal_percent } else { None },
+        band: if connected { iface.band.clone() } else { None },
+        channel: if connected { iface.channel } else { None },
+        state: iface.state.clone(),
+    })
+}
+
+/// Name of the primary Wi-Fi interface ("Wi-Fi" on most PCs).
+fn primary_interface_name() -> String {
+    run_netsh(&["wlan", "show", "interfaces"])
+        .ok()
+        .and_then(|output| {
+            output
+                .lines()
+                .find_map(|line| field(line, "Name").map(str::to_string))
+        })
+        .unwrap_or_else(|| "Wi-Fi".to_string())
 }
 
 /// Names of Wi-Fi networks Windows can currently see.
@@ -111,12 +177,71 @@ pub async fn wifi_connect(_state: State<'_, AppState>, ssid: String) -> AppResul
     Ok(())
 }
 
+/// Forget a saved network profile so Windows stops auto-joining it.
+#[tauri::command]
+pub async fn wifi_forget(_state: State<'_, AppState>, ssid: String) -> AppResult<()> {
+    let ssid = ssid.trim();
+    if ssid.is_empty() {
+        return Err(AppError::invalid("No network selected"));
+    }
+    run_netsh(&["wlan", "delete", "profile", &format!("name={ssid}")])?;
+    Ok(())
+}
+
+/// Turn the Wi-Fi radio (autoconfig) on or off.
+#[tauri::command]
+pub async fn wifi_set_radio(_state: State<'_, AppState>, enabled: bool) -> AppResult<()> {
+    let interface = primary_interface_name();
+    run_netsh(&[
+        "wlan",
+        "set",
+        "autoconfig",
+        if enabled { "enabled=yes" } else { "enabled=no" },
+        &format!("interface={interface}"),
+    ])?;
+    Ok(())
+}
+
+/// The saved password for a known network, if Windows has one stored.
+#[tauri::command]
+pub async fn wifi_password(_state: State<'_, AppState>, ssid: String) -> AppResult<Option<String>> {
+    let ssid = ssid.trim();
+    if ssid.is_empty() {
+        return Err(AppError::invalid("No network selected"));
+    }
+    let output = run_netsh(&[
+        "wlan",
+        "show",
+        "profile",
+        &format!("name={ssid}"),
+        "key=clear",
+    ])?;
+    for line in output.lines() {
+        if let Some(value) = field(line, "Key Content") {
+            if !value.is_empty() {
+                return Ok(Some(value.to_string()));
+            }
+        }
+    }
+    Ok(None)
+}
+
+fn open_ms_settings(uri: &str, label: &str) -> AppResult<()> {
+    std::process::Command::new("explorer")
+        .arg(uri)
+        .spawn()
+        .map_err(|error| AppError::internal(format!("Could not open {label}: {error}")))?;
+    Ok(())
+}
+
 /// Open the Windows Wi-Fi settings page.
 #[tauri::command]
 pub async fn wifi_open_settings(_state: State<'_, AppState>) -> AppResult<()> {
-    std::process::Command::new("explorer")
-        .arg("ms-settings:network-wifi")
-        .spawn()
-        .map_err(|error| AppError::internal(format!("Could not open Wi-Fi settings: {error}")))?;
-    Ok(())
+    open_ms_settings("ms-settings:network-wifi", "Wi-Fi settings")
+}
+
+/// Open the Windows date & time settings page.
+#[tauri::command]
+pub async fn wifi_open_datetime_settings(_state: State<'_, AppState>) -> AppResult<()> {
+    open_ms_settings("ms-settings:dateandtime", "date and time settings")
 }

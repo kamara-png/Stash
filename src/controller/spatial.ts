@@ -75,8 +75,12 @@ export function findNext(
     ? candidates.find((candidate) => candidate.id === currentId)
     : undefined;
   if (!current) {
-    // Nothing focused yet: start at the first element in reading order.
-    return [...candidates].sort(
+    // Nothing focused yet: start at the first element in reading order,
+    // but never on a window control (they sit at y=0 and would win the
+    // sort) unless they are the only candidates.
+    const nonWindow = candidates.filter((candidate) => candidate.group !== "window");
+    const pool = nonWindow.length > 0 ? nonWindow : candidates;
+    return [...pool].sort(
       (a, b) => a.rect.top - b.rect.top || a.rect.left - b.rect.left,
     )[0].id;
   }
@@ -100,12 +104,19 @@ export function nextGroupTarget(
 ): string | null {
   if (candidates.length === 0) return null;
 
-  // Groups in the order their first element appears.
+  // Groups in the order their first element appears, except the window
+  // controls group, which is always last: its buttons span the full title
+  // bar height (top = 0) and would otherwise be the first Tab stop.
   const groups: string[] = [];
   for (const candidate of [...candidates].sort(
     (a, b) => a.rect.top - b.rect.top || a.rect.left - b.rect.left,
   )) {
     if (!groups.includes(candidate.group)) groups.push(candidate.group);
+  }
+  const windowIndex = groups.indexOf("window");
+  if (windowIndex >= 0 && windowIndex < groups.length - 1) {
+    groups.splice(windowIndex, 1);
+    groups.push("window");
   }
   if (groups.length === 0) return null;
 

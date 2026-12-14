@@ -237,6 +237,7 @@ export function NavDrawer() {
       {open && (
         <motion.aside
           role="dialog"
+          data-overlay="drawer"
           aria-label="Menu"
           className="absolute inset-y-0 left-0 z-40 flex shrink-0 flex-col gap-[var(--sp-2)] overflow-y-auto rounded-none border-r border-[var(--border)] bg-[var(--surface-1)] px-[var(--sp-4)] py-[var(--sp-4)]"
           style={{ width: "clamp(248px, 23vw, 360px)" }}

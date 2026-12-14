@@ -25,10 +25,25 @@ export function Modal({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key !== "Escape") return;
+      // While typing in a field, Escape blurs it (global handler) instead of
+      // losing the whole form.
+      const target = event.target as HTMLElement;
+      if (
+        ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+        target.isContentEditable
+      ) {
+        return;
+      }
+      onClose();
     };
+    const onCloseSignal = () => onClose();
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("stash:close-modal", onCloseSignal);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("stash:close-modal", onCloseSignal);
+    };
   }, [onClose]);
 
   // Move controller focus into the modal, and give it back when it closes.
@@ -45,6 +60,7 @@ export function Modal({
 
   return (
     <div
+      data-overlay="modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-[var(--sp-6)]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();

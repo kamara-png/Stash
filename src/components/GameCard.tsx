@@ -154,6 +154,13 @@ export function GameCard({
     onFocusChangeRef.current?.(coverFocused);
   }, [coverFocused]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onCloseSignal = () => setMenuOpen(false);
+    window.addEventListener("stash:close-context-menu", onCloseSignal);
+    return () => window.removeEventListener("stash:close-context-menu", onCloseSignal);
+  }, [menuOpen]);
+
   const run = async (action: () => Promise<unknown>) => {
     setMenuOpen(false);
     try {
@@ -280,7 +287,7 @@ export function GameCard({
       </button>
 
       {menuOpen && (
-        <div className="absolute left-0 top-0 z-30 w-52 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--surface-2)] p-[var(--sp-1)] shadow-[var(--shadow-lg)]">
+        <div data-context-menu="true" className="absolute left-0 top-0 z-30 w-52 rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--surface-2)] p-[var(--sp-1)] shadow-[var(--shadow-lg)]">
           {actions.map((action) => (
             <button
               key={action.label}
