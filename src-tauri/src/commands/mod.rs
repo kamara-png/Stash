@@ -4,4 +4,6 @@ pub mod games;
 pub mod launch;
 pub mod news;
 pub mod screenshots;
+pub mod spotify;
+pub mod wifi;
 pub mod settings;

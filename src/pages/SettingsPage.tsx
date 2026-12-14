@@ -376,6 +376,7 @@ export function SettingsPage() {
       </Section>
 
       <DataSection />
+      <SpotifySection />
       <Section title="SteamGridDB">
         <p className="mb-[var(--sp-3)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
           Stash uses your own free SteamGridDB key to fetch artwork. The key is
@@ -386,6 +387,122 @@ export function SettingsPage() {
 
       <AboutSection />
     </div>
+  );
+}
+
+function SpotifySection() {
+  const queryClient = useQueryClient();
+  const pushToast = useUiStore((state) => state.pushToast);
+  const [clientId, setClientId] = useState("");
+  const [waiting, setWaiting] = useState(false);
+  const clientField = useFocusableInput(
+    "settings-spotify-client",
+    "settings",
+    clientId,
+    setClientId,
+  );
+
+  const { data: status } = useQuery({
+    queryKey: ["spotifyStatus"],
+    queryFn: api.spotifyStatus,
+  });
+
+  const invalidate = () =>
+    void queryClient.invalidateQueries({ queryKey: ["spotifyStatus"] });
+
+  const disconnect = useMutation({
+    mutationFn: api.spotifyDisconnect,
+    onSuccess: () => {
+      invalidate();
+      void queryClient.invalidateQueries({ queryKey: ["spotifyNowPlaying"] });
+      pushToast("info", "Spotify disconnected.");
+    },
+    onError: (cause) =>
+      pushToast("error", cause instanceof Error ? cause.message : String(cause)),
+  });
+
+  const connect = async () => {
+    setWaiting(true);
+    try {
+      const id = clientId.trim();
+      if (id) await api.spotifySetClientId(id);
+      const url = await api.spotifyAuthUrl();
+      await openUrl(url);
+      await api.spotifyFinishLogin();
+      invalidate();
+      void queryClient.invalidateQueries({ queryKey: ["spotifyNowPlaying"] });
+      pushToast("success", "Spotify connected. Play something on any device to control it here.");
+    } catch (cause) {
+      pushToast("error", cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setWaiting(false);
+    }
+  };
+
+  const item =
+    "rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)] disabled:opacity-40";
+
+  return (
+    <Section title="Spotify">
+      <p className="mb-[var(--sp-3)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
+        See what&apos;s playing and control it (play, skip, volume) from Home
+        and Quick Access. Playback stays on your own Spotify devices — a
+        Premium account is required for control. Create a free app at the
+        Spotify developer dashboard, add this redirect URI{" "}
+        <code className="text-[var(--text)]">http://127.0.0.1:8912/callback</code>,
+        then paste its Client ID here.
+      </p>
+      <div className="mb-[var(--sp-3)] flex items-center gap-[var(--sp-2)] text-[length:var(--text-sm)]">
+        <span
+          className={`h-2 w-2 rounded-full ${status?.connected ? "bg-[#1db954]" : "bg-[var(--warning)]"}`}
+        />
+        <span className="text-[var(--text-muted)]">
+          {status?.connected
+            ? "Connected to Spotify."
+            : status?.clientId
+              ? "Client ID saved — not connected yet."
+              : "Not connected yet."}
+        </span>
+      </div>
+      <div className="flex gap-[var(--sp-2)]">
+        <input
+          ref={clientField.ref}
+          type="text"
+          value={clientId}
+          onChange={(event) => setClientId(event.target.value)}
+          placeholder={status?.clientId ?? "Paste your Spotify Client ID"}
+          autoComplete="off"
+          spellCheck={false}
+          className="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
+        />
+        <button
+          type="button"
+          onClick={() => void connect()}
+          disabled={waiting}
+          className="shrink-0 rounded-[var(--radius-sm)] bg-[#1db954] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-black disabled:opacity-50"
+        >
+          {waiting ? "Waiting for Spotify…" : "Connect Spotify"}
+        </button>
+      </div>
+      <div className="mt-[var(--sp-3)] flex flex-wrap items-center gap-[var(--sp-2)]">
+        <button
+          type="button"
+          onClick={() => void openUrl("https://developer.spotify.com/dashboard")}
+          className="text-[length:var(--text-sm)] text-[var(--accent)]"
+        >
+          Open the Spotify developer dashboard
+        </button>
+        {status?.connected && (
+          <button
+            type="button"
+            onClick={() => disconnect.mutate()}
+            className={item}
+          >
+            Disconnect
+          </button>
+        )}
+      </div>
+    </Section>
   );
 }
 

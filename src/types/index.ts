@@ -144,6 +144,30 @@ export interface NewsResponse {
   lastFetchedAt: number | null;
 }
 
+export interface SpotifyStatus {
+  connected: boolean;
+  clientId: string | null;
+}
+
+export interface NowPlaying {
+  isPlaying: boolean;
+  title: string;
+  artists: string[];
+  albumArt: string | null;
+  progressMs: number;
+  durationMs: number;
+  volumePercent: number | null;
+  deviceName: string | null;
+  deviceType: string | null;
+}
+
+export interface WifiStatus {
+  connected: boolean;
+  ssid: string | null;
+  signalPercent: number | null;
+  state: string | null;
+}
+
 export interface AppErrorPayload {
   code: string;
   message: string;

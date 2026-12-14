@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { GameCard } from "../components/GameCard";
+import { SpotifyCard } from "../components/SpotifyCard";
 import { artworkOf, artworkSrc } from "../lib/artwork";
 import { formatPlaytime, relativeTime } from "../lib/format";
 import { useUiStore } from "../store/uiStore";
@@ -89,6 +90,10 @@ export function BigArtHome({
           </p>
         </div>
       )}
+
+      <div className="mb-[var(--sp-4)] max-w-[520px]">
+        <SpotifyCard variant="compact" />
+      </div>
 
       {/* Carousel at the bottom: the focused card drives the background. */}
       <div className="no-scrollbar flex items-end gap-[var(--sp-3)] overflow-x-auto pb-[var(--sp-2)]">
