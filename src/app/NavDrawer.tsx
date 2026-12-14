@@ -23,12 +23,6 @@ import { api } from "../lib/api";
 import { useUiStore } from "../store/uiStore";
 import type { Game } from "../types";
 
-const CONTROLLER_LABELS = {
-  xbox: "Xbox controller",
-  playstation: "PlayStation controller",
-  generic: "Generic controller",
-} as const;
-
 /** "9.5 hours" / "45 minutes" for the sidebar playtime widget. */
 function formatWeek(secs: number): string {
   if (secs < 3600) {
@@ -217,9 +211,12 @@ export function NavDrawer() {
   const setOpen = useUiStore((state) => state.setDrawerOpen);
   const search = useUiStore((state) => state.search);
   const inputMode = useUiStore((state) => state.inputMode);
-  const glyphStyle = useUiStore((state) =>
-    state.glyphOverride === "auto" ? state.controllerKind : state.glyphOverride,
-  );
+  const controllerLabel = useUiStore((state) => state.controllerLabel);
+  const deviceStatus = controllerLabel
+    ? `${controllerLabel} connected`
+    : inputMode === "keyboard"
+      ? "Keyboard"
+      : "Mouse & keyboard";
   const { data: version } = useQuery({
     queryKey: ["appVersion"],
     queryFn: api.getAppVersion,
@@ -251,10 +248,10 @@ export function NavDrawer() {
           <div className="flex items-start justify-between gap-[var(--sp-2)] px-[var(--sp-1)] pt-[var(--sp-1)]">
             <div className="min-w-0">
               <p className="truncate text-[length:var(--text-sm)] font-semibold text-[var(--text)]">
-                {CONTROLLER_LABELS[glyphStyle]}
+                Stash
               </p>
               <p className="mt-[var(--sp-1)] font-[var(--font-label)] text-[length:var(--text-xs)] text-[var(--text-muted)]">
-                {inputMode === "controller" ? "Controller connected" : "Mouse & keyboard"}
+                {deviceStatus}
               </p>
             </div>
             <button

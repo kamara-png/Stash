@@ -64,6 +64,8 @@ interface UiState {
   toasts: Toast[];
   osk: OskState | null;
   controllerKind: GlyphStyle;
+  /** Friendly name of the connected gamepad ("Xbox controller"…), or null. */
+  controllerLabel: string | null;
   glyphOverride: GlyphOverride;
   pageActions: PageActions;
   drawerOpen: boolean;
@@ -89,6 +91,7 @@ interface UiState {
   openOsk: (value: string, onCommit: (value: string) => void) => void;
   closeOsk: () => void;
   setControllerKind: (kind: GlyphStyle) => void;
+  setControllerLabel: (label: string | null) => void;
   setGlyphOverride: (value: GlyphOverride) => void;
   setPageActions: (actions: PageActions) => void;
   setDrawerOpen: (open: boolean) => void;
@@ -113,6 +116,7 @@ export const useUiStore = create<UiState>((set) => ({
   toasts: [],
   osk: null,
   controllerKind: "xbox",
+  controllerLabel: null,
   glyphOverride: "auto",
   pageActions: {},
 
@@ -153,6 +157,7 @@ export const useUiStore = create<UiState>((set) => ({
   openOsk: (value, onCommit) => set({ osk: { value, onCommit } }),
   closeOsk: () => set({ osk: null }),
   setControllerKind: (controllerKind) => set({ controllerKind }),
+  setControllerLabel: (controllerLabel) => set({ controllerLabel }),
   setGlyphOverride: (glyphOverride) => set({ glyphOverride }),
   setPageActions: (pageActions) => set({ pageActions }),
   drawerOpen: false,

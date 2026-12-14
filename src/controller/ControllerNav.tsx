@@ -14,6 +14,13 @@ import type { GlyphOverride } from "../store/uiStore";
 
 const TABS = ["/library", "/news", "/settings"] as const;
 
+/** Friendly device name for the drawer status line. */
+function friendlyControllerLabel(id: string): string {
+  if (isPlayStationGamepad(id)) return "PlayStation controller";
+  if (/xbox|microsoft/i.test(id)) return "Xbox controller";
+  return "Generic controller";
+}
+
 /**
  * Installs the controller and keyboard navigation for the whole app. Mounted
  * once inside the router.
@@ -159,18 +166,33 @@ export function ControllerNav() {
       onConnected: (id: string) => {
         const state = useUiStore.getState();
         state.setControllerKind(isPlayStationGamepad(id) ? "playstation" : "xbox");
+        state.setControllerLabel(friendlyControllerLabel(id));
         state.setInputMode("controller");
         if (settings?.bigPictureOnController) state.setBigPicture(true);
       },
       onDisconnected: () => {
         // Keep the current focus, just switch back to the mouse.
-        useUiStore.getState().setInputMode("mouse");
+        const state = useUiStore.getState();
+        state.setControllerLabel(null);
+        state.setInputMode("mouse");
       },
     }),
     [dispatch, moveWithSound, settings?.bigPictureOnController],
   );
 
   useGamepad(handlers);
+
+  // A pad connected before the app launched may not fire an event we catch;
+  // check once on mount so the drawer status is right from the start.
+  useEffect(() => {
+    const pad = (navigator.getGamepads?.() ?? []).find(Boolean);
+    if (!pad) return;
+    const state = useUiStore.getState();
+    if (!state.controllerLabel) {
+      state.setControllerKind(isPlayStationGamepad(pad.id) ? "playstation" : "xbox");
+      state.setControllerLabel(friendlyControllerLabel(pad.id));
+    }
+  }, []);
 
   // Keyboard shares the same focus system.
   useEffect(() => {
