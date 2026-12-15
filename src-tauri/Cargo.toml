@@ -1,6 +1,6 @@
 [package]
 name = "stash"
-version = "0.2.7"
+version = "0.2.8"
 description = "A fast, controller-friendly game launcher"
 authors = ["Ckay"]
 edition = "2024"

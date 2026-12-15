@@ -24,7 +24,7 @@ pub struct WifiStatus {
 }
 
 fn run_netsh(args: &[&str]) -> AppResult<String> {
-    let output = std::process::Command::new("netsh")
+    let output = crate::services::process::quiet_command("netsh")
         .args(args)
         .output()
         .map_err(|error| AppError::internal(format!("Could not run netsh: {error}")))?;
@@ -201,7 +201,7 @@ pub async fn wifi_set_radio(_state: State<'_, AppState>, enabled: bool) -> AppRe
          -ArgumentList 'wlan','set','autoconfig','{enabled_arg}','interface=\"{interface}\"'; \
          exit $p.ExitCode"
     );
-    let output = std::process::Command::new("powershell")
+    let output = crate::services::process::quiet_command("powershell")
         .args(["-NoProfile", "-Command", &script])
         .output()
         .map_err(|error| AppError::internal(format!("Could not run the Wi-Fi toggle: {error}")))?;

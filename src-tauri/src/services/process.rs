@@ -1,6 +1,7 @@
 //! Process helpers shared by the watcher, `Detect process` and `Force quit`.
 
 use std::collections::HashMap;
+use std::process::Command;
 
 use serde::Serialize;
 use sysinfo::{Pid, Process, ProcessRefreshKind, ProcessesToUpdate, RefreshKind, System};
@@ -15,6 +16,26 @@ pub struct ProcessInfo {
     pub pid: u32,
     pub name: String,
     pub window_title: String,
+}
+
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// Command for a short-lived console utility (`netsh`, `reg`, `powershell`)
+/// whose output Stash reads programmatically. Without `CREATE_NO_WINDOW`,
+/// Windows allocates a visible console window for the child every time it
+/// runs, so a terminal box flashes on screen (Wi-Fi menu: `netsh`; game page,
+/// every 5s: `reg query` via screenshot sync). Stash itself is a GUI-subsystem
+/// binary in release, but that only stops Stash's *own* console - children
+/// still get one unless told not to.
+pub fn quiet_command(program: &str) -> Command {
+    let mut command = Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    command
 }
 
 pub fn new_system() -> System {

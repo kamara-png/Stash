@@ -44,7 +44,7 @@ fn home_dir() -> Option<PathBuf> {
 
 /// Steam install root from the registry (falls back to the default path).
 fn steam_root() -> Option<PathBuf> {
-    let output = std::process::Command::new("reg")
+    let output = crate::services::process::quiet_command("reg")
         .args(["query", r"HKCU\Software\Valve\Steam", "/v", "SteamPath"])
         .output()
         .ok()?;
