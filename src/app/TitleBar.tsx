@@ -10,6 +10,20 @@ import { useUiStore } from "../store/uiStore";
 
 const appWindow = getCurrentWindow();
 
+/** Tauri rejections arrive as `{ message }` objects, not Error instances. */
+function errorText(cause: unknown): string {
+  if (cause instanceof Error) return cause.message;
+  if (
+    typeof cause === "object" &&
+    cause !== null &&
+    "message" in cause &&
+    typeof (cause as { message: unknown }).message === "string"
+  ) {
+    return (cause as { message: string }).message;
+  }
+  return String(cause);
+}
+
 function Icon({ name }: { name: "min" | "max" | "restore" | "close" }) {
   const paths = {
     min: <path d="M4 12h16" />,
@@ -104,27 +118,37 @@ function StatusCluster() {
       pushToast("error", cause instanceof Error ? cause.message : String(cause)),
   });
 
-  const { data: wifi } = useQuery({
+  const { data: wifi, error: wifiStatusError } = useQuery({
     queryKey: ["wifiStatus"],
     queryFn: api.wifiStatus,
     enabled: wifiOpen,
   });
-  const { data: networks, isPending: networksPending } = useQuery({
+  const { data: networks, isPending: networksPending, error: wifiNetworksError } = useQuery({
     queryKey: ["wifiNetworks"],
     queryFn: api.wifiNetworks,
     enabled: wifiOpen,
   });
-  const { data: password } = useQuery({
+  const { data: password, error: wifiPasswordError } = useQuery({
     queryKey: ["wifiPassword", wifi?.ssid],
     queryFn: () => api.wifiPassword(wifi!.ssid!),
     enabled: wifiOpen && showPassword && Boolean(wifi?.connected && wifi.ssid),
   });
+  // Query failures used to be silent ("Not connected" / "No networks found"
+  // for any error); toast them like the mutations below already do.
+  useEffect(() => {
+    if (wifiStatusError) pushToast("error", `Wi-Fi status check failed: ${errorText(wifiStatusError)}`);
+  }, [wifiStatusError, pushToast]);
+  useEffect(() => {
+    if (wifiNetworksError) pushToast("error", `Wi-Fi scan failed: ${errorText(wifiNetworksError)}`);
+  }, [wifiNetworksError, pushToast]);
+  useEffect(() => {
+    if (wifiPasswordError) pushToast("error", `Could not read the saved Wi-Fi password: ${errorText(wifiPasswordError)}`);
+  }, [wifiPasswordError, pushToast]);
   const onWifiChanged = () => {
     void queryClient.invalidateQueries({ queryKey: ["wifiStatus"] });
     void queryClient.invalidateQueries({ queryKey: ["wifiNetworks"] });
   };
-  const wifiError = (cause: unknown) =>
-    pushToast("error", cause instanceof Error ? cause.message : String(cause));
+  const wifiError = (cause: unknown) => pushToast("error", errorText(cause));
   const connectWifi = useMutation({
     mutationFn: api.wifiConnect,
     onSuccess: (_data, ssid) => {

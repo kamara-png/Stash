@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { FocusableButton } from "../components/FocusableButton";
@@ -74,9 +74,14 @@ export function GamePage() {
     queryKey: ["screenshots", id],
     queryFn: () => api.listGameScreenshots(id),
   });
+  const syncInFlight = useRef(false);
   useEffect(() => {
     let cancelled = false;
     const sync = async () => {
+      // A sync can outlive the 5s tick (slow disk / many captures); without
+      // this guard the interval stacks concurrent backend syncs.
+      if (syncInFlight.current) return;
+      syncInFlight.current = true;
       try {
         const copied = await api.syncGameScreenshots(id);
         if (copied > 0 && !cancelled) {
@@ -84,6 +89,8 @@ export function GamePage() {
         }
       } catch {
         // Screenshot folders are optional; never break the page over them.
+      } finally {
+        syncInFlight.current = false;
       }
     };
     void sync();

@@ -44,11 +44,13 @@ fn home_dir() -> Option<PathBuf> {
 
 /// Steam install root from the registry (falls back to the default path).
 fn steam_root() -> Option<PathBuf> {
-    let output = crate::services::process::quiet_command("reg")
+    // A failed spawn must fall through to the default path below, not bail
+    // out of the function - treat it like empty output.
+    let text = crate::services::process::quiet_command("reg")
         .args(["query", r"HKCU\Software\Valve\Steam", "/v", "SteamPath"])
         .output()
-        .ok()?;
-    let text = String::from_utf8_lossy(&output.stdout);
+        .map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
+        .unwrap_or_default();
     for line in text.lines() {
         if let Some((_, value)) = line.split_once("REG_SZ") {
             let value = value.trim();

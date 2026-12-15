@@ -36,6 +36,15 @@ pub fn set_many(conn: &mut Connection, patch: &HashMap<String, Value>) -> AppRes
     Ok(())
 }
 
+/// Remove legacy `spotify*` rows. The Spotify integration was removed from
+/// the app, but OAuth tokens issued back then were stored in plaintext in
+/// this table (and copied into every daily backup). They are dead
+/// credentials now - purge them so they stop persisting. Returns rows deleted.
+pub fn purge_legacy_spotify(conn: &Connection) -> AppResult<usize> {
+    let removed = conn.execute("DELETE FROM settings WHERE key LIKE 'spotify%'", [])?;
+    Ok(removed)
+}
+
 /// Defaults returned to the frontend when a key has never been set.
 pub fn defaults() -> HashMap<String, Value> {
     let mut map = HashMap::new();
@@ -56,4 +65,38 @@ pub fn defaults() -> HashMap<String, Value> {
     map.insert("defaultSort".into(), Value::String("recent".into()));
     map.insert("showHidden".into(), Value::Bool(false));
     map
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn purge_removes_only_spotify_rows() {
+        let conn = Connection::open_in_memory().expect("in-memory db");
+        conn.execute_batch(
+            "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);",
+        )
+        .expect("create table");
+        for (key, value) in [
+            ("spotifyAccessToken", "\"tok\""),
+            ("spotifyRefreshToken", "\"ref\""),
+            ("theme", "\"dark\""),
+        ] {
+            conn.execute(
+                "INSERT INTO settings (key, value) VALUES (?1, ?2)",
+                rusqlite::params![key, value],
+            )
+            .expect("insert");
+        }
+        assert_eq!(purge_legacy_spotify(&conn).expect("purge"), 2);
+        let remaining: Vec<String> = {
+            let mut stmt = conn.prepare("SELECT key FROM settings").expect("prepare");
+            let rows = stmt.query_map([], |row| row.get(0)).expect("query");
+            rows.map(|row| row.expect("row")).collect()
+        };
+        assert_eq!(remaining, vec!["theme".to_string()]);
+        // Idempotent: a second purge finds nothing.
+        assert_eq!(purge_legacy_spotify(&conn).expect("purge again"), 0);
+    }
 }

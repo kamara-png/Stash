@@ -57,10 +57,25 @@ pub fn run() -> AppResult<()> {
             logging::init(&data_dir.join("logs"))?;
 
             let database = Arc::new(Mutex::new(db::open(&data_dir)?));
+
+            // Legacy Spotify rows hold plaintext OAuth tokens for a removed
+            // feature; purge them so they stop living in the DB and backups.
+            {
+                let db = database
+                    .lock()
+                    .map_err(|_| error::AppError::internal("database lock is poisoned"))?;
+                match db::settings::purge_legacy_spotify(&db.conn) {
+                    Ok(0) => {}
+                    Ok(removed) => {
+                        tracing::warn!(removed, "purged legacy spotify settings rows")
+                    }
+                    Err(error) => tracing::warn!(%error, "spotify settings purge failed"),
+                }
+            }
             let sessions = Arc::new(SessionManager::default());
             let http = reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(15))
-                .user_agent("Stash/0.2.8")
+                .user_agent("Stash/0.2.9")
                 .build()
                 .map_err(|error| {
                     error::AppError::internal(format!("Could not create HTTP client: {error}"))
