@@ -154,7 +154,7 @@ export function Layout() {
       </div>
       <div className="relative z-10 flex h-full min-h-0 flex-col">
       <ControllerNav />
-      {/* Always visible, even fullscreen — Fortnite-style window controls. */}
+      {/* Always visible, even fullscreen, Fortnite-style window controls. */}
       <TitleBar />
       {/* Full-height overlay drawer: slides over the whole left edge. */}
       <NavDrawer />

@@ -628,7 +628,7 @@ export function GamePage() {
 
       {lightboxIdx !== null && screenshots && screenshots[lightboxIdx] && (
         <Modal
-          title={`${game.title} — screenshot ${lightboxIdx + 1} of ${screenshots.length}`}
+          title={`${game.title} - screenshot ${lightboxIdx + 1} of ${screenshots.length}`}
           onClose={() => setLightboxIdx(null)}
           width="min(1100px, 96vw)"
         >

@@ -39,7 +39,7 @@ pub fn quiet_command(program: &str) -> Command {
 }
 
 pub fn new_system() -> System {
-    // Only processes are refreshed — never CPU, memory or disks.
+    // Only processes are refreshed, never CPU, memory or disks.
     System::new_with_specifics(
         RefreshKind::nothing().with_processes(ProcessRefreshKind::nothing()),
     )

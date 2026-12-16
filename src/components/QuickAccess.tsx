@@ -62,7 +62,7 @@ function SectionTitle({ children }: { children: ReactNode }) {
  * Quick Access panel: slides in from the right over the current screen
  * (F1, or the avatar button in the header). Shows unread news as
  * notifications and the settings worth reaching without leaving the game
- * library. Stash has no friends service, so there is no friends section —
+ * library. Stash has no friends service, so there is no friends section,
  * recent activity lives on the Big Art home's Friends tab.
  */
 export function QuickAccess() {

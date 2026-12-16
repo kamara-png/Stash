@@ -20,14 +20,14 @@ export function EmptyState() {
       <ol className="flex flex-col gap-[var(--sp-2)] text-left text-[length:var(--text-sm)] text-[var(--text-muted)]">
         <li>
           <strong className="text-[var(--text)]">1.</strong> Import games you already
-          own — or add one executable, shortcut or launcher link.
+          own, or add one executable, shortcut or launcher link.
         </li>
         <li>
           <strong className="text-[var(--text)]">2.</strong> Add a free SteamGridDB key
           in Settings so covers and banners download automatically.
         </li>
         <li>
-          <strong className="text-[var(--text)]">3.</strong> Press Play — Stash tracks
+          <strong className="text-[var(--text)]">3.</strong> Press Play, Stash tracks
           your playtime from here on.
         </li>
       </ol>

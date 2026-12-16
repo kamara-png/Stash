@@ -78,7 +78,7 @@ pub async fn wifi_status(_state: State<'_, AppState>) -> AppResult<WifiStatus> {
 
     // netsh lists every interface (including disconnected secondary/virtual
     // adapters such as Qualcomm DBS "Wi-Fi 4"). Collect each block, then
-    // report the first connected one — later disconnected adapters must not
+    // report the first connected one, later disconnected adapters must not
     // overwrite it, and the Signal line (which follows SSID) must be read.
     let mut interfaces: Vec<InterfaceInfo> = Vec::new();
     for line in output.lines() {

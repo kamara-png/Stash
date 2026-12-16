@@ -93,14 +93,14 @@ export function ScanModal({ onClose }: { onClose: () => void }) {
       `Added ${added} game${added === 1 ? "" : "s"}${skipped > 0 ? `, skipped ${skipped} already in your library` : ""}.`,
     );
     if (added > 0) onClose();
-    else setSummary("Nothing was added — those games are already in your library.");
+    else setSummary("Nothing was added, those games are already in your library.");
   };
 
   return (
     <Modal title="Import games already on this PC" onClose={onClose} width="min(760px, 94vw)">
       <p className="mb-[var(--sp-4)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
         Scan your Steam and Epic libraries or a folder of games. Review the list,
-        then add everything ticked — artwork downloads afterwards.
+        then add everything ticked, artwork downloads afterwards.
       </p>
       <div className="mb-[var(--sp-4)] flex flex-wrap gap-[var(--sp-2)]">
         <FocusableButton id="scan-steam" group="modal" aria-pressed={source === "steam"} onSelect={() => void runScan("steam")} className={`${sourceButton} ${source === "steam" ? "bg-[var(--accent)] text-[var(--accent-ink)]" : ""}`}>

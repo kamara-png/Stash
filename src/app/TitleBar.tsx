@@ -449,7 +449,7 @@ function StatusCluster() {
               }}
               className={menuButton}
             >
-              <span>Windows date &amp; time settings</span>
+              <span>Windows date and time settings</span>
             </FocusableButton>
             <FocusableButton
               id="clock-stash-settings"
@@ -470,7 +470,7 @@ function StatusCluster() {
 }
 
 /**
- * Window controls, always visible at the top-right — including fullscreen
+ * Window controls, always visible at the top-right, including fullscreen
  * Big Art Mode, the way Fortnite keeps minimize/close reachable over the
  * game screen. Transparent so the artwork shows through; the bar remains
  * a drag region when the window is not fullscreen.

@@ -2,9 +2,9 @@
 //!
 //! Sources, in order:
 //! - Steam's per-game screenshot folder (`userdata/<id>/760/remote/<appid>/screenshots`)
-//!   — game-specific, so every file there belongs to this game.
+//!   - game-specific, so every file there belongs to this game.
 //! - The shared capture folders (Xbox Game Bar `Videos\Captures` and
-//!   `Pictures\Screenshots`) — only files taken since this game's latest
+//!   `Pictures\Screenshots`), only files taken since this game's latest
 //!   play session started, so other games' captures are never misfiled.
 //!
 //! Found files are copied to `<data>/screenshots/<game_id>/` (deduplicated by

@@ -450,7 +450,7 @@ function HealthSection() {
             >
               <span className="truncate">
                 {entry.title}
-                <span className="text-[var(--text-muted)]"> — {entry.detail}</span>
+                <span className="text-[var(--text-muted)]">, {entry.detail}</span>
               </span>
               {action && <span className="shrink-0 text-[var(--accent)]">{action}</span>}
             </FocusableButton>
@@ -503,7 +503,7 @@ function HealthSection() {
                       >
                         <span className="truncate">
                           {group.title}
-                          <span className="text-[var(--text-muted)]"> — {group.detail}</span>
+                          <span className="text-[var(--text-muted)]">, {group.detail}</span>
                         </span>
                       </FocusableButton>
                     ))}
@@ -565,7 +565,7 @@ function SteamSection() {
       <div className="mb-[var(--sp-3)] flex items-center gap-[var(--sp-2)] text-[length:var(--text-sm)]">
         <span className={`h-2 w-2 rounded-full ${status?.hasKey ? "bg-[var(--success)]" : "bg-[var(--warning)]"}`} />
         <span className="text-[var(--text-muted)]">
-          {status?.hasKey ? "Steam key saved." : "No Steam key yet — achievements stay hidden."}
+          {status?.hasKey ? "Steam key saved." : "No Steam key yet, achievements stay hidden."}
         </span>
       </div>
       <label className="mb-[var(--sp-3)] block">
@@ -830,7 +830,7 @@ function AboutSection() {
 
   return (
     <Section title="About">
-      <p className="text-[length:var(--text-base)]">Stash {version ?? "0.3.2"}</p>
+      <p className="text-[length:var(--text-base)]">Stash {version ?? "0.3.3"}</p>
       <p className="mt-[var(--sp-1)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
         A fast, controller-friendly game launcher for Windows with inspiration taken from mainly Steam and Heroic. Made by Calvin Kamara.
       </p>

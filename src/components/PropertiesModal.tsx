@@ -204,7 +204,7 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
   const set = applyField;
 
   return (
-    <Modal title={`Properties — ${game.title}`} onClose={onClose}>
+    <Modal title={`Properties - ${game.title}`} onClose={onClose}>
       <div className="flex flex-col gap-[var(--sp-4)]">
         <Field label="Title" value={current.title} onChange={(value) => set("title", value)} />
         {current.launchType === "exe" ? (

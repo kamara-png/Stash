@@ -133,7 +133,7 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
   const currentSrc = artworkSrc(current, true);
 
   return (
-    <Modal title={`Artwork — ${game?.title ?? ""}`} onClose={onClose} width="min(860px, 94vw)">
+    <Modal title={`Artwork - ${game?.title ?? ""}`} onClose={onClose} width="min(860px, 94vw)">
       <div className="flex flex-col gap-[var(--sp-4)]">
         <div className="flex flex-wrap items-center gap-[var(--sp-2)]">
           {tabs.map((item) => (

@@ -6,8 +6,8 @@ import { Modal } from "./Modal";
 import { api } from "../lib/api";
 
 const CHANGES = [
-  "The Stash logo is now white everywhere — title bar, empty library, favicon and the app icon itself.",
-  "The selection highlight is much clearer now: a bright ring follows you through Settings toggles, text fields and your games, so you can always see what you're about to select.",
+  "The selection ring is back to its original style, a white outline sitting just off the button or game tile, so you can see what is selected without the ring covering it. Especially handy on white buttons.",
+  "The Stash logo is now white everywhere, title bar, empty library, favicon and the app icon itself.",
 ];
 
 /** Shown once per version to existing users (never on a fresh empty library). */

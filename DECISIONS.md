@@ -536,3 +536,20 @@ screen redesigns.
   visible. App icons (`src-tauri/icons`, all PNG sizes, ICO, ICNS, Store
   logos) were regenerated with `tauri icon` from a white recolour of the
   existing alpha mask, so the taskbar/installer icon matches.
+
+## v0.3.3 (2026-12-16) - original offset focus ring restored, plain punctuation in code
+
+- **Focus ring reverted to the pre-0.3.0 original (owner request)**: the
+  v0.3.1 double box-shadow ring was too thick. `.focus-ring` and its tokens
+  are restored exactly as they were at v0.2.9: a 3px white outline offset
+  3px from the element (the small gap shows even on white buttons), a soft
+  halo, 20px/50% glow, 1.04 scale. Text inputs keep the ring added in
+  0.3.1, minus the scale-up.
+- **Plain punctuation in code (owner request)**: every em dash character
+  in `src` and `src-tauri/src` (comments, strings, JSX text) is now a
+  comma, colon, or plain hyphen, and the one `&amp;` in UI text now reads
+  "and". There were no `&mdash;` or literal `\u2014` sequences in code to
+  remove. Two kinds of `&` intentionally remain: the `&&` logic operators
+  (removing them would break the program), and the `&amp;`/`&lt;`/`&gt;`
+  strings in the news HTML decoder and its test fixtures, which exist
+  precisely to handle escaped entities in feeds.

@@ -167,7 +167,7 @@ export function StatsPage() {
               );
             })}
             <p className="mt-[var(--sp-2)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
-              {backlog.length} in your backlog — games never played or marked backlog.
+              {backlog.length} in your backlog, games never played or marked backlog.
             </p>
           </div>
         </Section>

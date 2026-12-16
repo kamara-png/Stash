@@ -1,5 +1,5 @@
 //! Process launching. Executables are always spawned from paths stored in the
-//! database — the frontend never supplies a command string to execute.
+//! database, the frontend never supplies a command string to execute.
 
 use std::ffi::c_void;
 use std::iter::once;

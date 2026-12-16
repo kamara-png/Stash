@@ -1,6 +1,6 @@
 //! Library scanning: find games already on the PC (a folder, Steam libraries,
 //! Epic manifests) and offer them as DetectedGame candidates for review.
-//! Nothing is added here — the frontend shows the list and adds on confirm.
+//! Nothing is added here, the frontend shows the list and adds on confirm.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};

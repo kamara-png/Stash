@@ -9,7 +9,8 @@ Stash handles artwork, launching, playtime and news.
 Grab the latest installer from the [Releases page](https://github.com/kamara-png/Stash/releases).
 Once installed, Stash can update itself: **Settings → About → Check for updates**.
 
-> Status: **v0.3.2** — the Stash logo is white everywhere, following v0.3.1's
+> Status: **v0.3.3** - the selection ring is back to its original offset
+> outline style, following v0.3.2's white logo everywhere, v0.3.1's
 > clearer focus highlight in Settings and across your games, and v0.3.0's
 > import scanner (Steam/Epic/folder), collections, tags,
 > completion status, ratings and notes, launch presets, automatic save

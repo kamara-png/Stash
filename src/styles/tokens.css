@@ -3,7 +3,7 @@
  * duration used by components lives here so the look can be retuned centrally.
  * Big Picture mode raises --scale (text) and --card-scale (cards).
  *
- * Identity: a monochrome Steam-like theme — near-black ground, neutral
+ * Identity: a monochrome Steam-like theme, near-black ground, neutral
  * grey surfaces, white type and a white accent. Panels use near-square
  * corners, set in Figtree (the bundled Motiva Sans look-alike) with Inter labels.
  * The green PLAY button is the one colour accent kept, as in Steam.
@@ -13,7 +13,7 @@
   --scale: 1;
   --card-scale: 1;
 
-  /* Palette — monochrome: black ground, grey surfaces, white accent. */
+  /* Palette: monochrome, black ground, grey surfaces, white accent. */
   --bg: #0b0b0b;
   --surface-1: #161616;
   --surface-2: #1f1f1f;
@@ -34,18 +34,13 @@
   --green: #5da130;
   --panel: rgba(12, 12, 12, 0.86);
 
-  /* Focus ring: a full-strength white ring that hugs the element's own
-     corners (box-shadow follows border-radius), mirrored outside the
-     element (.focus-ring) with a dark separator, plus a clear glow and a
-     slight scale-up. The 0.3.0 hairline was too faint to find on bright
-     game covers and small controls (Settings toggles), hence full opacity
-     and a thicker stroke here. Scales up with --scale in Big Picture. */
-  --focus-width: calc(3px * var(--scale));
-  --focus-glow-blur: calc(18px * var(--scale));
-  --focus-glow-alpha: 0.55;
+  /* Focus ring: white outline offset from the element + soft glow. */
+  --focus-width: 3px;
+  --focus-glow-blur: 20px;
+  --focus-glow-alpha: 0.5;
   --focus-scale: 1.04;
 
-  /* Spacing scale — 8px base */
+  /* Spacing scale: 8px base */
   --sp-1: calc(4px * var(--scale));
   --sp-2: calc(8px * var(--scale));
   --sp-3: calc(12px * var(--scale));
@@ -55,7 +50,7 @@
   --sp-8: calc(32px * var(--scale));
   --sp-10: calc(40px * var(--scale));
 
-  /* Radii — near-square, Steam-like panels. */
+  /* Radii: near-square, Steam-like panels. */
   --radius-sm: calc(2px * var(--scale));
   --radius-card: calc(3px * var(--scale));
   --radius-modal: calc(3px * var(--scale));

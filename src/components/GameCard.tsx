@@ -138,7 +138,7 @@ export function GameCard({
   const backdropId = `${idPrefix}-${game.id}`;
   // Keep the latest callback in a ref and out of the effect deps: parents
   // pass a fresh `onFocusChange` closure on every render, and depending on
-  // it re-ran this effect after each backdrop update — an infinite render
+  // it re-ran this effect after each backdrop update, an infinite render
   // loop (Maximum update depth exceeded) that blanked the whole app the
   // moment a card took focus.
   const onFocusChangeRef = useRef(onFocusChange);
@@ -270,7 +270,7 @@ export function GameCard({
           {game.title}
         </span>
 
-        {/* Dim only while there is no cover to show yet — a pending game
+        {/* Dim only while there is no cover to show yet, a pending game
             that already has artwork must not look darker than done ones. */}
         {game.metadataStatus === "pending" && !gridSrc && (
           <div className="absolute inset-0 animate-pulse bg-[var(--surface-1)]/40" />

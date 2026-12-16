@@ -59,7 +59,7 @@ export function LibraryGridPage() {
     return () => setPageActions({});
   }, [setPageActions]);
 
-  // The Library grid has no backdrop artwork — plain background only.
+  // The Library grid has no backdrop artwork, plain background only.
   useEffect(() => {
     useUiStore.setState({ backdrop: null });
   }, []);
