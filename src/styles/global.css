@@ -65,19 +65,31 @@ a:hover {
   display: none;
 }
 
-/* The controller focus ring: a dull inset hairline plus a faint outer glow.
- * The inset shadow follows each element's own border-radius, so the ring's
- * corners match the tile/button it surrounds instead of floating outside it
- * as a rounder halo. Mouse mode has no ring. */
+/* The controller focus ring: a bright white ring drawn both inside and
+ * just outside the element, so the selection is unmistakable whether the
+ * tile sits on the dark ground (Settings toggles) or on bright game
+ * artwork. Both shadows follow the element's own border-radius, so the
+ * ring's corners match the tile/button it surrounds instead of floating
+ * outside it as a rounder halo. The thin dark band beyond the outer white
+ * ring keeps it legible against light covers. The inset ring alone still
+ * shows where a scroll container clips the outer one. Mouse mode has no
+ * ring. Text inputs take the ring but not the scale-up (they are sized to
+ * their row; scaling would overflow it). */
 .focus-ring {
   outline: none;
   box-shadow:
-    inset 0 0 0 var(--focus-width) rgba(var(--accent-rgb), 0.8),
+    inset 0 0 0 var(--focus-width) var(--accent-bright),
+    0 0 0 var(--focus-width) var(--accent-bright),
+    0 0 0 calc(var(--focus-width) + 2px) rgba(0, 0, 0, 0.65),
     var(--shadow-focus);
   transform: scale(var(--focus-scale));
   transition: transform var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out);
   z-index: 2;
+}
+
+input.focus-ring {
+  transform: none;
 }
 
 /* Wide TV margins from the Figma homepage, capped on smaller windows. */

@@ -175,7 +175,7 @@ export function ArtworkModal({ gameId, onClose }: { gameId: string; onClose: () 
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder="Search SteamGridDB"
-              className="mb-[var(--sp-2)] w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-1)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
+              className={`mb-[var(--sp-2)] w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-1)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)] ${searchField.focused ? "focus-ring" : ""}`}
             />
             <div className="flex flex-wrap gap-[var(--sp-2)]">
               {(searchResults ?? []).map((result) => (

@@ -9,7 +9,8 @@ Stash handles artwork, launching, playtime and news.
 Grab the latest installer from the [Releases page](https://github.com/kamara-png/Stash/releases).
 Once installed, Stash can update itself: **Settings → About → Check for updates**.
 
-> Status: **v0.3.0** — import scanner (Steam/Epic/folder), collections, tags,
+> Status: **v0.3.1** — clearer focus highlight in Settings and across your
+> games. Following v0.3.0's import scanner (Steam/Epic/folder), collections, tags,
 > completion status, ratings and notes, launch presets, automatic save
 > backups, full backup bundles including artwork, a Stats page with a random
 > backlog pick, a library health check, screenshot hero setting, Steam

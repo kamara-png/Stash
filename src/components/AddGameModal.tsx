@@ -16,12 +16,14 @@ function Field({
   onChange,
   placeholder,
   inputRef,
+  focused = false,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   inputRef?: React.RefObject<HTMLInputElement | null>;
+  focused?: boolean;
 }) {
   return (
     <label className="block">
@@ -33,7 +35,7 @@ function Field({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
+        className={`w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)] ${focused ? "focus-ring" : ""}`}
       />
     </label>
   );
@@ -210,6 +212,7 @@ export function AddGameModal({
           onChange={(value) => set("title", value)}
           placeholder="Game title"
           inputRef={titleField.ref}
+          focused={titleField.focused}
         />
 
         {!hasKey ? (
@@ -314,6 +317,7 @@ export function AddGameModal({
             onChange={(value) => set("launchUrl", value)}
             placeholder="steam://rungameid/620"
             inputRef={urlField.ref}
+            focused={urlField.focused}
           />
         )}
 
@@ -323,12 +327,14 @@ export function AddGameModal({
           onChange={(value) => set("launchArgs", value)}
           placeholder="-windowed -noupdate"
           inputRef={argsField.ref}
+          focused={argsField.focused}
         />
         <Field
           label="Working folder"
           value={form.workingDir ?? ""}
           onChange={(value) => set("workingDir", value)}
           inputRef={workingField.ref}
+          focused={workingField.focused}
         />
 
         <FocusableButton
@@ -349,6 +355,7 @@ export function AddGameModal({
               onChange={(value) => set("trackProcess", value)}
               placeholder="Game.exe"
               inputRef={trackField.ref}
+              focused={trackField.focused}
             />
             <FocusableButton
               id="add-admin"

@@ -85,7 +85,7 @@ function SgdbKeySection() {
           placeholder={status?.hasKey ? "Paste a new key to replace the saved one" : "Paste your SteamGridDB API key"}
           autoComplete="off"
           spellCheck={false}
-          className="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
+          className={`min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)] ${keyField.focused ? "focus-ring" : ""}`}
         />
         <FocusableButton
           id="sgdb-show-key"
@@ -578,7 +578,7 @@ function SteamSection() {
             placeholder="7656119…"
             autoComplete="off"
             spellCheck={false}
-            className="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
+            className={`min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)] ${idField.focused ? "focus-ring" : ""}`}
           />
           <FocusableButton id="steam-save-id" group="settings" disabled={saveId.isPending} onSelect={() => saveId.mutate()} className={`${itemBtn} disabled:opacity-40`}>
             Save ID
@@ -596,7 +596,7 @@ function SteamSection() {
             placeholder={status?.hasKey ? "Paste a new key to replace the saved one" : "Paste your Steam Web API key"}
             autoComplete="off"
             spellCheck={false}
-            className="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
+            className={`min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)] ${keyField.focused ? "focus-ring" : ""}`}
           />
           <FocusableButton id="steam-save-key" group="settings" disabled={!key.trim() || saveKey.isPending} onSelect={() => saveKey.mutate()} className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-40">
             Save key
@@ -830,7 +830,7 @@ function AboutSection() {
 
   return (
     <Section title="About">
-      <p className="text-[length:var(--text-base)]">Stash {version ?? "0.3.0"}</p>
+      <p className="text-[length:var(--text-base)]">Stash {version ?? "0.3.1"}</p>
       <p className="mt-[var(--sp-1)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
         A fast, controller-friendly game launcher for Windows with inspiration taken from mainly Steam and Heroic. Made by Calvin Kamara.
       </p>

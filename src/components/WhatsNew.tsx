@@ -6,12 +6,7 @@ import { Modal } from "./Modal";
 import { api } from "../lib/api";
 
 const CHANGES = [
-  "Import games you already own: scan your Steam/Epic libraries or a folder, then add the ones you want.",
-  "Organise your library with collections, tags, completion status, ratings and notes from Properties.",
-  "New Stats page: totals, most played, your backlog — plus a random backlog pick when you can't decide.",
-  "Per-game launch presets (\"Play with…\"), automatic save backups before launch, and savable full backups that include artwork.",
-  "Library health check in Settings finds missing executables and artwork. Game pages gained screenshots you can set as hero art, Steam trailers, and optional real Steam achievements.",
-  "Quick Access now has Sleep / Restart / Shut down.",
+  "The selection highlight is much clearer now: a bright ring follows you through Settings toggles, text fields and your games, so you can always see what you're about to select.",
 ];
 
 /** Shown once per version to existing users (never on a fresh empty library). */

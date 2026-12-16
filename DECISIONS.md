@@ -512,3 +512,15 @@ screen redesigns.
   Steam/Epic installs, a real gamepad walkthrough of the new modals, or a
   clean-room upgrade from 0.2.x — typecheck, 24 frontend tests, 40 Rust
   tests, clippy `-D warnings` and the production build all pass.
+
+## v0.3.1 (2026-12-16) — focus highlight made clear again
+
+- **Focus ring strengthened (owner request, reversing the 0.3.0 dulling)**:
+  the selection could not be found on bright game covers or on the small
+  Settings toggles. `.focus-ring` is now a full-opacity white ring drawn
+  inside *and* just outside the element (3px at base scale, 18px/55% glow,
+  1.04 scale), with a thin dark band beyond the outer ring for legibility
+  against light artwork; both shadows still follow the element's own
+  border-radius. Text inputs (Settings keys, Properties system IDs, modal
+  fields) also take the ring — they registered controller focus but never
+  rendered it — without the scale-up, which would overflow their rows.

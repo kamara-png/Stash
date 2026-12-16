@@ -44,7 +44,7 @@ function DetectProcess({
         value={filter}
         onChange={(event) => setFilter(event.target.value)}
         placeholder="Filter by process or window title"
-        className="mb-[var(--sp-3)] w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
+        className={`mb-[var(--sp-3)] w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)] ${filterField.focused ? "focus-ring" : ""}`}
       />
       <div className="max-h-[50vh] overflow-auto">
         {isPending ? (
@@ -96,7 +96,7 @@ function Field({
         ref={field.ref}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
+        className={`w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)] ${field.focused ? "focus-ring" : ""}`}
       />
     </label>
   );
@@ -238,7 +238,7 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
               onChange={(event) =>
                 set("steamAppId", event.target.value ? Number(event.target.value) : null)
               }
-              className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
+              className={`w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)] ${steamAppField.focused ? "focus-ring" : ""}`}
             />
           </label>
           <label className="block">
@@ -250,7 +250,7 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
               onChange={(event) =>
                 set("sgdbGameId", event.target.value ? Number(event.target.value) : null)
               }
-              className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
+              className={`w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)] ${sgdbIdField.focused ? "focus-ring" : ""}`}
             />
           </label>
         </div>
@@ -338,7 +338,7 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
               value={newCollection}
               onChange={(event) => setNewCollection(event.target.value)}
               placeholder="New collection name"
-              className="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
+              className={`min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)] ${newCollectionField.focused ? "focus-ring" : ""}`}
             />
             <FocusableButton
               id="prop-collection-add"

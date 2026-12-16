@@ -34,13 +34,16 @@
   --green: #5da130;
   --panel: rgba(12, 12, 12, 0.86);
 
-  /* Focus ring: a dull inset hairline that hugs the element's own corners
-     (box-shadow follows border-radius) plus a faint glow. Deliberately
-     quieter than a bright outline — visible on the dark ground, not glaring. */
-  --focus-width: 2px;
-  --focus-glow-blur: 10px;
-  --focus-glow-alpha: 0.24;
-  --focus-scale: 1.02;
+  /* Focus ring: a full-strength white ring that hugs the element's own
+     corners (box-shadow follows border-radius), mirrored outside the
+     element (.focus-ring) with a dark separator, plus a clear glow and a
+     slight scale-up. The 0.3.0 hairline was too faint to find on bright
+     game covers and small controls (Settings toggles), hence full opacity
+     and a thicker stroke here. Scales up with --scale in Big Picture. */
+  --focus-width: calc(3px * var(--scale));
+  --focus-glow-blur: calc(18px * var(--scale));
+  --focus-glow-alpha: 0.55;
+  --focus-scale: 1.04;
 
   /* Spacing scale — 8px base */
   --sp-1: calc(4px * var(--scale));
