@@ -238,9 +238,12 @@ export function SettingsPage() {
     queryFn: () => api.getSettings(),
   });
 
+  const pushToast = useUiStore((state) => state.pushToast);
   const mutation = useMutation({
     mutationFn: (patch: Settings) => api.updateSettings(patch),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: settingsKey }),
+    onError: (cause) =>
+      pushToast("error", cause instanceof Error ? cause.message : String(cause)),
   });
 
   const update = (key: string, value: string | number | boolean) => {
@@ -377,6 +380,7 @@ export function SettingsPage() {
             { value: "az", label: "A to Z" },
             { value: "played", label: "Most played" },
             { value: "added", label: "Recently added" },
+            { value: "rating", label: "Highest rated" },
           ]}
           onChange={(value) => update("defaultSort", value)}
         />
@@ -385,8 +389,16 @@ export function SettingsPage() {
           checked={bool("showHidden")}
           onChange={(value) => update("showHidden", value)}
         />
+        <Toggle
+          label="Back up saves before launching"
+          description="For games with a save folder set in Properties, Stash snapshots it before each launch (keeps the last 10)."
+          checked={bool("saveBackups", true)}
+          onChange={(value) => update("saveBackups", value)}
+        />
       </Section>
 
+      <HealthSection />
+      <SteamSection />
       <DataSection />
       <Section title="SteamGridDB">
         <p className="mb-[var(--sp-3)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
@@ -398,6 +410,200 @@ export function SettingsPage() {
 
       <AboutSection />
     </div>
+  );
+}
+
+function HealthSection() {
+  const pushToast = useUiStore((state) => state.pushToast);
+  const openProperties = useUiStore((state) => state.openProperties);
+  const [result, setResult] = useState<Awaited<ReturnType<typeof api.libraryHealth>> | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const check = async () => {
+    setBusy(true);
+    try {
+      setResult(await api.libraryHealth());
+    } catch (cause) {
+      pushToast("error", cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const itemBtn =
+    "rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]";
+
+  const renderList = (title: string, items: { id: string; title: string; detail: string }[], action?: string) =>
+    items.length > 0 ? (
+      <div className="mt-[var(--sp-3)]">
+        <p className="mb-[var(--sp-1)] text-[length:var(--text-sm)] font-medium">
+          {title} ({items.length})
+        </p>
+        <div className="flex flex-col">
+          {items.slice(0, 8).map((entry) => (
+            <FocusableButton
+              key={entry.id}
+              id={`health-${title}-${entry.id}`}
+              group="settings"
+              onSelect={() => openProperties(entry.id)}
+              className="flex items-center justify-between gap-[var(--sp-3)] rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-left text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
+            >
+              <span className="truncate">
+                {entry.title}
+                <span className="text-[var(--text-muted)]"> — {entry.detail}</span>
+              </span>
+              {action && <span className="shrink-0 text-[var(--accent)]">{action}</span>}
+            </FocusableButton>
+          ))}
+          {items.length > 8 && (
+            <p className="px-[var(--sp-3)] text-[length:var(--text-xs)] text-[var(--text-muted)]">
+              …and {items.length - 8} more. Open one to fix it in Properties.
+            </p>
+          )}
+        </div>
+      </div>
+    ) : null;
+
+  return (
+    <Section title="Library health">
+      <p className="mb-[var(--sp-3)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
+        Finds games whose executable has moved, games with no artwork, games never
+        played, and duplicate launch targets. Activate an entry to open it in Properties.
+      </p>
+      <FocusableButton id="health-check" group="settings" disabled={busy} onSelect={() => void check()} className={`${itemBtn} disabled:opacity-40`}>
+        {busy ? "Checking…" : "Check library health"}
+      </FocusableButton>
+      {result && (
+        <>
+          {result.missing.length === 0 &&
+          result.missingArtwork.length === 0 &&
+          result.duplicates.length === 0 &&
+          result.neverPlayed.length === 0 ? (
+            <p className="mt-[var(--sp-3)] text-[length:var(--text-sm)] text-[var(--success)]">
+              Everything looks healthy.
+            </p>
+          ) : (
+            <>
+              {renderList("Missing executable", result.missing, "Relink ›")}
+              {renderList("Missing artwork", result.missingArtwork)}
+              {renderList("Never played", result.neverPlayed)}
+              {result.duplicates.length > 0 && (
+                <div className="mt-[var(--sp-3)]">
+                  <p className="mb-[var(--sp-1)] text-[length:var(--text-sm)] font-medium">
+                    Duplicates ({result.duplicates.length})
+                  </p>
+                  <div className="flex flex-col">
+                    {result.duplicates.slice(0, 8).map((group) => (
+                      <FocusableButton
+                        key={group.title}
+                        id={`health-dupe-${group.title}`}
+                        group="settings"
+                        onSelect={() => group.ids[0] && openProperties(group.ids[0])}
+                        className="flex items-center justify-between gap-[var(--sp-3)] rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-left text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
+                      >
+                        <span className="truncate">
+                          {group.title}
+                          <span className="text-[var(--text-muted)]"> — {group.detail}</span>
+                        </span>
+                      </FocusableButton>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </Section>
+  );
+}
+
+function SteamSection() {
+  const queryClient = useQueryClient();
+  const pushToast = useUiStore((state) => state.pushToast);
+  const [key, setKey] = useState("");
+  const keyField = useFocusableInput("settings-steam-key", "settings", key, setKey);
+  const { data: status } = useQuery({ queryKey: ["steamKeyStatus"], queryFn: api.steamKeyStatus });
+  const { data: settings } = useQuery({ queryKey: settingsKey, queryFn: api.getSettings });
+  const [steamId, setSteamId] = useState<string | null>(null);
+  const idField = useFocusableInput(
+    "settings-steam-id",
+    "settings",
+    steamId ?? String(settings?.steamId64 ?? ""),
+    (value) => setSteamId(value),
+  );
+
+  const saveKey = useMutation({
+    mutationFn: () => api.setSteamKey(key.trim()),
+    onSuccess: () => {
+      setKey("");
+      void queryClient.invalidateQueries({ queryKey: ["steamKeyStatus"] });
+      void queryClient.invalidateQueries({ queryKey: ["achievements"] });
+      pushToast("success", "Steam API key saved.");
+    },
+    onError: (cause) => pushToast("error", cause instanceof Error ? cause.message : String(cause)),
+  });
+  const saveId = useMutation({
+    mutationFn: () => api.updateSettings({ steamId64: (steamId ?? String(settings?.steamId64 ?? "")).trim() }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: settingsKey });
+      void queryClient.invalidateQueries({ queryKey: ["achievements"] });
+      pushToast("success", "SteamID saved.");
+    },
+    onError: (cause) => pushToast("error", cause instanceof Error ? cause.message : String(cause)),
+  });
+
+  const itemBtn =
+    "rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]";
+
+  return (
+    <Section title="Steam achievements (optional)">
+      <p className="mb-[var(--sp-3)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
+        Add your own Steam Web API key and SteamID64 to see real achievement progress
+        on Steam games. Both stay on this PC; your profile achievements must be public.
+      </p>
+      <div className="mb-[var(--sp-3)] flex items-center gap-[var(--sp-2)] text-[length:var(--text-sm)]">
+        <span className={`h-2 w-2 rounded-full ${status?.hasKey ? "bg-[var(--success)]" : "bg-[var(--warning)]"}`} />
+        <span className="text-[var(--text-muted)]">
+          {status?.hasKey ? "Steam key saved." : "No Steam key yet — achievements stay hidden."}
+        </span>
+      </div>
+      <label className="mb-[var(--sp-3)] block">
+        <span className="mb-[var(--sp-1)] block text-[length:var(--text-sm)] text-[var(--text-muted)]">SteamID64</span>
+        <div className="flex gap-[var(--sp-2)]">
+          <input
+            ref={idField.ref}
+            value={steamId ?? String(settings?.steamId64 ?? "")}
+            onChange={(event) => setSteamId(event.target.value)}
+            placeholder="7656119…"
+            autoComplete="off"
+            spellCheck={false}
+            className="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
+          />
+          <FocusableButton id="steam-save-id" group="settings" disabled={saveId.isPending} onSelect={() => saveId.mutate()} className={`${itemBtn} disabled:opacity-40`}>
+            Save ID
+          </FocusableButton>
+        </div>
+      </label>
+      <label className="block">
+        <span className="mb-[var(--sp-1)] block text-[length:var(--text-sm)] text-[var(--text-muted)]">Steam Web API key</span>
+        <div className="flex gap-[var(--sp-2)]">
+          <input
+            ref={keyField.ref}
+            type="password"
+            value={key}
+            onChange={(event) => setKey(event.target.value)}
+            placeholder={status?.hasKey ? "Paste a new key to replace the saved one" : "Paste your Steam Web API key"}
+            autoComplete="off"
+            spellCheck={false}
+            className="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
+          />
+          <FocusableButton id="steam-save-key" group="settings" disabled={!key.trim() || saveKey.isPending} onSelect={() => saveKey.mutate()} className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-40">
+            Save key
+          </FocusableButton>
+        </div>
+      </label>
+    </Section>
   );
 }
 
@@ -443,6 +649,23 @@ function DataSection() {
       return "News cache cleared.";
     });
 
+  const exportBundle = () =>
+    run(async () => {
+      const picked = await open({ multiple: false, directory: true });
+      if (typeof picked !== "string") return "Backup cancelled.";
+      const count = await api.exportBundle(picked);
+      return `Full backup created in ${picked} (${count} games, artwork included).`;
+    });
+
+  const importBundle = () =>
+    run(async () => {
+      const picked = await open({ multiple: false, directory: true });
+      if (typeof picked !== "string") return "Restore cancelled.";
+      const count = await api.importBundle(picked);
+      void queryClient.invalidateQueries();
+      return `Restored ${count} game${count === 1 ? "" : "s"} from the backup in ${picked}.`;
+    });
+
   const item =
     "rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]";
 
@@ -474,10 +697,17 @@ function DataSection() {
         <FocusableButton id="data-clear-news" group="settings" onSelect={() => void clearNews()} className={item}>
           Clear news cache
         </FocusableButton>
+        <FocusableButton id="data-export-bundle" group="settings" onSelect={() => void exportBundle()} className={item}>
+          Create full backup…
+        </FocusableButton>
+        <FocusableButton id="data-import-bundle" group="settings" onSelect={() => void importBundle()} className={item}>
+          Restore full backup…
+        </FocusableButton>
       </div>
       <p className="mt-[var(--sp-3)] text-[length:var(--text-xs)] text-[var(--text-muted)]">
         Exports contain your games, sessions and settings, never your API key.
-        Importing merges into the current library and skips duplicates.
+        Importing merges into the current library and skips duplicates. A full
+        backup also includes artwork, screenshots and a database snapshot.
       </p>
     </Section>
   );
@@ -600,7 +830,7 @@ function AboutSection() {
 
   return (
     <Section title="About">
-      <p className="text-[length:var(--text-base)]">Stash {version ?? "0.2.9"}</p>
+      <p className="text-[length:var(--text-base)]">Stash {version ?? "0.3.0"}</p>
       <p className="mt-[var(--sp-1)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
         A fast, controller-friendly game launcher for Windows with inspiration taken from mainly Steam and Heroic. Made by Calvin Kamara.
       </p>

@@ -6,7 +6,7 @@ export type ModalName =
   | "addGame"
   | "properties"
   | "artwork"
-  | "confirm"
+  | "scan"
   | null;
 
 export type GlyphStyle = "xbox" | "playstation" | "generic";
@@ -51,6 +51,15 @@ export const emptyDraft = (): GameInput => ({
   steamAppId: null,
   sgdbGameId: null,
   newsSource: "steam",
+  description: null,
+  developer: null,
+  releaseYear: null,
+  userRating: 0,
+  status: "owned",
+  notes: null,
+  tags: [],
+  savePath: null,
+  launchPresets: null,
 });
 
 interface UiState {
@@ -90,6 +99,8 @@ interface UiState {
   clearDrafts: () => void;
   openProperties: (id: string) => void;
   closeProperties: () => void;
+  openScan: () => void;
+  closeScan: () => void;
   openArtwork: (id: string) => void;
   closeArtwork: () => void;
   pushToast: (level: Toast["level"], message: string) => void;
@@ -154,6 +165,8 @@ export const useUiStore = create<UiState>((set) => ({
   openProperties: (propertiesGameId) =>
     set({ propertiesGameId, activeModal: "properties" }),
   closeProperties: () => set({ propertiesGameId: null, activeModal: null }),
+  openScan: () => set({ activeModal: "scan" }),
+  closeScan: () => set({ activeModal: null }),
   openArtwork: (artworkGameId) =>
     set({ artworkGameId, activeModal: "artwork" }),
   closeArtwork: () => set({ artworkGameId: null, activeModal: null }),

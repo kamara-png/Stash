@@ -1,6 +1,7 @@
 pub mod artwork;
 pub mod data;
 pub mod games;
+pub mod library;
 pub mod launch;
 pub mod news;
 pub mod screenshots;

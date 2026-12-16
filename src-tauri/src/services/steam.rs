@@ -68,6 +68,107 @@ pub async fn search_app_id(http: &reqwest::Client, title: &str) -> AppResult<Opt
     Ok(pick_exact_match(title, &items))
 }
 
+/// First trailer MP4 for a Steam game, from the public storefront API.
+pub async fn fetch_trailer(http: &reqwest::Client, app_id: i64) -> AppResult<Option<String>> {
+    let url = format!(
+        "https://store.steampowered.com/api/appdetails?appids={app_id}&filters=movies&cc=US&l=english"
+    );
+    let response = http.get(&url).send().await
+        .map_err(|e| AppError::network(format!("Steam store request failed: {e}")))?;
+    if !response.status().is_success() { return Ok(None); }
+    let value: serde_json::Value = response.json().await
+        .map_err(|e| AppError::network(format!("Unexpected Steam response: {e}")))?;
+    let movies = value
+        .get(app_id.to_string())
+        .and_then(|v| v.get("data"))
+        .and_then(|v| v.get("movies"))
+        .and_then(|v| v.as_array());
+    let Some(movies) = movies else { return Ok(None) };
+    for movie in movies {
+        if let Some(mp4) = movie.get("mp4").and_then(|m| m.get("max")).and_then(|v| v.as_str()) {
+            return Ok(Some(mp4.to_string()));
+        }
+        if let Some(mp4) = movie.get("mp4").and_then(|m| m.get("480")).and_then(|v| v.as_str()) {
+            return Ok(Some(mp4.to_string()));
+        }
+    }
+    Ok(None)
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AchievementSummary {
+    pub unlocked: i64,
+    pub total: i64,
+    /// Most recently unlocked achievement display names (best effort).
+    pub recent: Vec<String>,
+}
+
+/// Real player achievements. Needs the user's own Steam Web API key and
+/// SteamID64 (Settings → Steam). Returns None when not configured or when
+/// Steam reports the profile/achievements as private.
+pub async fn fetch_player_achievements(
+    http: &reqwest::Client,
+    api_key: &str,
+    steam_id: &str,
+    app_id: i64,
+) -> AppResult<Option<AchievementSummary>> {
+    let url = "https://api.steampowered.com/ISteamUserStats/GetPlayerAchievements/v1/";
+    let response = http
+        .get(url)
+        .query(&[("appid", app_id.to_string()), ("key", api_key.to_string()), ("steamid", steam_id.to_string())])
+        .send().await
+        .map_err(|e| AppError::network(format!("Steam achievements request failed: {e}")))?;
+    if !response.status().is_success() { return Ok(None); }
+    let value: serde_json::Value = response.json().await
+        .map_err(|e| AppError::network(format!("Unexpected Steam response: {e}")))?;
+    let achievements = value
+        .get("playerstats").and_then(|v| v.get("achievements"))
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+    if achievements.is_empty() && value.get("playerstats").is_none() {
+        return Ok(None);
+    }
+    let total = achievements.len() as i64;
+    let unlocked_entries: Vec<&serde_json::Value> = achievements.iter()
+        .filter(|a| a.get("achieved").and_then(|v| v.as_i64()).unwrap_or(0) == 1)
+        .collect();
+    let unlocked = unlocked_entries.len() as i64;
+
+    // Display names live in the schema endpoint; merge best-effort.
+    let mut names: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    let schema_url = "https://api.steampowered.com/ISteamUserStats/GetSchemaForGame/v2/";
+    if let Ok(resp) = http.get(schema_url)
+        .query(&[("appid", app_id.to_string()), ("key", api_key.to_string())])
+        .send().await
+        && resp.status().is_success()
+        && let Ok(schema) = resp.json::<serde_json::Value>().await
+        && let Some(list) = schema.get("game").and_then(|g| g.get("availableGameStats"))
+            .and_then(|g| g.get("achievements")).and_then(|v| v.as_array())
+    {
+        for ach in list {
+            let (Some(name), Some(display)) = (
+                ach.get("name").and_then(|v| v.as_str()),
+                ach.get("displayName").and_then(|v| v.as_str()),
+            ) else { continue };
+            names.insert(name.to_string(), display.to_string());
+        }
+    }
+
+    let mut recent: Vec<(i64, String)> = unlocked_entries.iter().map(|a| {
+        let api_name = a.get("apiname").and_then(|v| v.as_str()).unwrap_or_default().to_string();
+        let label = names.get(&api_name).cloned().unwrap_or(api_name);
+        (a.get("unlocktime").and_then(|v| v.as_i64()).unwrap_or(0), label)
+    }).collect();
+    recent.sort_by_key(|(t, _)| std::cmp::Reverse(*t));
+    Ok(Some(AchievementSummary {
+        unlocked,
+        total,
+        recent: recent.into_iter().take(5).map(|(_, label)| label).collect(),
+    }))
+}
+
 pub fn news_url(app_id: i64, count: u32, max_length: u32) -> String {
     format!(
         "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid={app_id}&count={count}&maxlength={max_length}&format=json"

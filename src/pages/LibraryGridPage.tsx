@@ -9,13 +9,23 @@ import { useRunningSessions } from "../lib/events";
 import { useUiStore } from "../store/uiStore";
 import type { Game } from "../types";
 
-type SortKey = "recent" | "az" | "played" | "added";
+type SortKey = "recent" | "az" | "played" | "added" | "rating";
+type FilterKey = "all" | "fav" | "unplayed" | "backlog" | "completed";
 
 const sorts: Array<{ key: SortKey; label: string }> = [
   { key: "recent", label: "Recently played" },
   { key: "az", label: "A to Z" },
   { key: "played", label: "Most played" },
   { key: "added", label: "Recently added" },
+  { key: "rating", label: "Highest rated" },
+];
+
+const filters: Array<{ key: FilterKey; label: string }> = [
+  { key: "all", label: "All games" },
+  { key: "fav", label: "Favorites" },
+  { key: "unplayed", label: "Unplayed" },
+  { key: "backlog", label: "Backlog" },
+  { key: "completed", label: "Completed" },
 ];
 
 /**
@@ -31,6 +41,12 @@ export function LibraryGridPage() {
   const running = useRunningSessions();
   const [sort, setSort] = useState<SortKey>("recent");
   const [sortApplied, setSortApplied] = useState(false);
+  const [filter, setFilter] = useState<FilterKey>("all");
+  const [collectionId, setCollectionId] = useState<string>("all");
+  const { data: collections } = useQuery({
+    queryKey: ["collections"],
+    queryFn: api.listCollections,
+  });
 
   useEffect(() => {
     setPageActions({
@@ -77,8 +93,24 @@ export function LibraryGridPage() {
 
   const visible = useMemo(() => {
     let list = (games ?? []).filter((game) => showHidden || !game.hidden);
+    switch (filter) {
+      case "fav": list = list.filter((g) => g.favorite); break;
+      case "unplayed": list = list.filter((g) => g.totalPlaytimeSecs === 0); break;
+      case "backlog": list = list.filter((g) => g.status === "backlog" || g.totalPlaytimeSecs === 0); break;
+      case "completed": list = list.filter((g) => g.status === "completed"); break;
+      default: break;
+    }
+    if (collectionId !== "all") {
+      list = list.filter((g) => g.collectionIds.includes(collectionId));
+    }
     const term = search.trim().toLowerCase();
-    if (term) list = list.filter((game) => game.title.toLowerCase().includes(term));
+    if (term) {
+      list = list.filter((game) =>
+        game.title.toLowerCase().includes(term) ||
+        (game.developer ?? "").toLowerCase().includes(term) ||
+        game.tags.some((tag) => tag.toLowerCase().includes(term)),
+      );
+    }
     const sorted = [...list];
     switch (sort) {
       case "az":
@@ -90,11 +122,14 @@ export function LibraryGridPage() {
       case "added":
         sorted.sort((a, b) => b.addedAt - a.addedAt);
         break;
+      case "rating":
+        sorted.sort((a, b) => b.userRating - a.userRating || b.totalPlaytimeSecs - a.totalPlaytimeSecs);
+        break;
       default:
         sorted.sort((a, b) => (b.lastPlayedAt ?? 0) - (a.lastPlayedAt ?? 0));
     }
     return sorted;
-  }, [games, search, sort, showHidden]);
+  }, [games, search, sort, showHidden, filter, collectionId]);
 
   if (isPending) {
     return (
@@ -154,9 +189,40 @@ export function LibraryGridPage() {
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-[var(--sp-1)]" role="group" aria-label="Filter library">
+        {filters.map((entry) => (
+          <FocusableButton
+            key={entry.key}
+            id={`library-filter-${entry.key}`}
+            group="library-filter"
+            aria-pressed={filter === entry.key}
+            onSelect={() => setFilter(entry.key)}
+            className={`rounded-[var(--radius-pill)] px-[var(--sp-3)] py-[var(--sp-1)] text-[length:var(--text-sm)] font-medium ${
+              filter === entry.key
+                ? "bg-[var(--accent)] text-[var(--accent-ink)]"
+                : "bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-[var(--text)]"
+            }`}
+          >
+            {entry.label}
+          </FocusableButton>
+        ))}
+        <FocusableButton
+          id="library-collection"
+          group="library-filter"
+          aria-label={`Collection: ${collectionId === "all" ? "All collections" : (collections ?? []).find((c) => c.id === collectionId)?.name ?? "All collections"}. Activate to change`}
+          onSelect={() => {
+            const ids = ["all", ...(collections ?? []).map((c) => c.id)];
+            setCollectionId(ids[(ids.indexOf(collectionId) + 1) % ids.length]);
+          }}
+          className="rounded-[var(--radius-pill)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-1)] text-[length:var(--text-sm)] font-medium text-[var(--text-muted)] hover:text-[var(--text)]"
+        >
+          {(collections ?? []).find((c) => c.id === collectionId)?.name ?? "All collections"} ›
+        </FocusableButton>
+      </div>
+
       {visible.length === 0 ? (
         <p className="py-[var(--sp-8)] text-center text-[length:var(--text-sm)] text-[var(--text-muted)]">
-          No games match “{search.trim()}”.
+          No games match{search.trim() ? ` “${search.trim()}”` : " this filter"}.
         </p>
       ) : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(calc(107px*var(--scale)),1fr))] gap-[var(--sp-5)]">

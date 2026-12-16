@@ -1,11 +1,15 @@
+import { open } from "@tauri-apps/plugin-dialog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { FocusableButton } from "./FocusableButton";
 import { Modal } from "./Modal";
 import { useFocusableInput } from "../controller/useFocusableInput";
 import { api } from "../lib/api";
-import type { Game, ProcessInfo } from "../types";
+import { lineToPresets, parsePresets, presetsToJson, presetsToLine } from "../lib/presets";
+import type { Game, GameStatus, ProcessInfo } from "../types";
+
+const STATUSES: GameStatus[] = ["owned", "backlog", "playing", "completed", "abandoned"];
 
 function DetectProcess({
   onPick,
@@ -108,6 +112,23 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [detecting, setDetecting] = useState(false);
+  const [collectionSel, setCollectionSel] = useState<string[] | null>(null);
+  const [presetsLine, setPresetsLine] = useState<string | null>(null);
+  const [newCollection, setNewCollection] = useState("");
+  const newCollectionField = useFocusableInput(
+    "prop-new-collection",
+    "modal",
+    newCollection,
+    setNewCollection,
+  );
+  const { data: collections } = useQuery({
+    queryKey: ["collections"],
+    queryFn: api.listCollections,
+  });
+
+  useEffect(() => {
+    if (game && collectionSel === null) setCollectionSel(game.collectionIds);
+  }, [game, collectionSel]);
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -123,11 +144,25 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
         steamAppId: form.steamAppId ?? undefined,
         sgdbGameId: form.sgdbGameId ?? undefined,
         newsSource: form.newsSource,
+        description: form.description ?? "",
+        developer: form.developer ?? "",
+        releaseYear: form.releaseYear ?? 0,
+        userRating: form.userRating,
+        status: form.status,
+        notes: form.notes ?? "",
+        tags: form.tags,
+        savePath: form.savePath ?? "",
+        launchPresets:
+          presetsLine !== null ? presetsToJson(lineToPresets(presetsLine)) : form.launchPresets ?? "",
       });
+      if (collectionSel !== null) {
+        await api.setGameCollections(gameId, collectionSel);
+      }
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["games"] });
       void queryClient.invalidateQueries({ queryKey: ["game", gameId] });
+      void queryClient.invalidateQueries({ queryKey: ["collections"] });
       onClose();
     },
     onError: (cause) => setError(cause instanceof Error ? cause.message : String(cause)),
@@ -237,6 +272,135 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
             <span aria-hidden="true" className="text-[var(--text-muted)]">›</span>
           </FocusableButton>
         </div>
+
+        <div className="grid grid-cols-2 gap-[var(--sp-3)]">
+          <div className="block">
+            <span className="mb-[var(--sp-1)] block text-[length:var(--text-sm)] text-[var(--text-muted)]">Status</span>
+            <FocusableButton
+              id="prop-status"
+              group="modal"
+              aria-label={`Status: ${current.status}. Activate to change`}
+              onSelect={() => {
+                const next = STATUSES[(STATUSES.indexOf(current.status) + 1) % STATUSES.length];
+                set("status", next);
+              }}
+              className="flex w-full items-center justify-between rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] capitalize"
+            >
+              <span>{current.status}</span>
+              <span aria-hidden="true" className="text-[var(--text-muted)]">›</span>
+            </FocusableButton>
+          </div>
+          <div className="block">
+            <span className="mb-[var(--sp-1)] block text-[length:var(--text-sm)] text-[var(--text-muted)]">Your rating</span>
+            <FocusableButton
+              id="prop-rating"
+              group="modal"
+              aria-label={`Your rating: ${current.userRating} of 5. Activate to change`}
+              onSelect={() => set("userRating", (current.userRating + 1) % 6)}
+              className="flex w-full items-center justify-between rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)]"
+            >
+              <span>{current.userRating === 0 ? "Not rated" : "★".repeat(current.userRating)}</span>
+              <span aria-hidden="true" className="text-[var(--text-muted)]">›</span>
+            </FocusableButton>
+          </div>
+        </div>
+
+        <div className="block">
+          <span className="mb-[var(--sp-1)] block text-[length:var(--text-sm)] text-[var(--text-muted)]">Collections</span>
+          <div className="flex flex-wrap items-center gap-[var(--sp-2)]">
+            {(collections ?? []).map((collection) => {
+              const checked = (collectionSel ?? current.collectionIds).includes(collection.id);
+              return (
+                <FocusableButton
+                  key={collection.id}
+                  id={`prop-collection-${collection.id}`}
+                  group="modal"
+                  aria-pressed={checked}
+                  onSelect={() =>
+                    setCollectionSel((prev) => {
+                      const base = prev ?? current.collectionIds;
+                      return checked ? base.filter((id) => id !== collection.id) : [...base, collection.id];
+                    })
+                  }
+                  className={`rounded-[var(--radius-pill)] border px-[var(--sp-3)] py-[var(--sp-1)] text-[length:var(--text-sm)] ${checked ? "border-[var(--accent)] bg-[var(--accent)] font-semibold text-[var(--accent-ink)]" : "border-[var(--border)] bg-[var(--surface-2)]"}`}
+                >
+                  {collection.name}
+                </FocusableButton>
+              );
+            })}
+            {(collections ?? []).length === 0 && (
+              <span className="text-[length:var(--text-sm)] text-[var(--text-muted)]">No collections yet.</span>
+            )}
+          </div>
+          <div className="mt-[var(--sp-2)] flex gap-[var(--sp-2)]">
+            <input
+              ref={newCollectionField.ref}
+              value={newCollection}
+              onChange={(event) => setNewCollection(event.target.value)}
+              placeholder="New collection name"
+              className="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] outline-none focus:border-[var(--accent)]"
+            />
+            <FocusableButton
+              id="prop-collection-add"
+              group="modal"
+              disabled={!newCollection.trim()}
+              onSelect={() => {
+                const name = newCollection.trim();
+                if (!name) return;
+                void api.createCollection(name).then((created) => {
+                  void queryClient.invalidateQueries({ queryKey: ["collections"] });
+                  setCollectionSel((prev) => [...(prev ?? current.collectionIds), created.id]);
+                  setNewCollection("");
+                });
+              }}
+              className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)] disabled:opacity-40"
+            >
+              Create
+            </FocusableButton>
+          </div>
+        </div>
+
+        <Field label="Description" value={current.description ?? ""} onChange={(value) => set("description", value)} />
+        <div className="grid grid-cols-2 gap-[var(--sp-3)]">
+          <Field label="Developer" value={current.developer ?? ""} onChange={(value) => set("developer", value)} />
+          <Field
+            label="Release year"
+            value={current.releaseYear ? String(current.releaseYear) : ""}
+            onChange={(value) => set("releaseYear", value ? Number(value) : null)}
+          />
+        </div>
+        <Field
+          label="Tags (comma separated)"
+          value={current.tags.join(", ")}
+          onChange={(value) => set("tags", value ? value.split(",") : [])}
+        />
+        <Field label="Notes" value={current.notes ?? ""} onChange={(value) => set("notes", value)} />
+
+        <div className="flex items-end gap-[var(--sp-2)]">
+          <div className="flex-1">
+            <Field label="Save folder" value={current.savePath ?? ""} onChange={(value) => set("savePath", value)} />
+          </div>
+          <FocusableButton
+            id="prop-save-browse"
+            group="modal"
+            onSelect={() => {
+              void open({ multiple: false, directory: true }).then((picked) => {
+                if (typeof picked === "string") set("savePath", picked);
+              });
+            }}
+            className="mb-[1px] rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
+          >
+            Browse…
+          </FocusableButton>
+        </div>
+        <p className="-mt-[var(--sp-2)] text-[length:var(--text-xs)] text-[var(--text-muted)]">
+          Backed up automatically before launch (Settings → Library) and on demand from the game menu.
+        </p>
+        <Field
+          label="Launch presets (Name = args; …)"
+          value={presetsLine ?? presetsToLine(parsePresets(current.launchPresets))}
+          onChange={(value) => setPresetsLine(value)}
+        />
 
         <FocusableButton
           id="prop-admin"

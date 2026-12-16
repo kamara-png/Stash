@@ -4,7 +4,22 @@ use rusqlite::{Connection, OptionalExtension};
 use uuid::Uuid;
 
 use crate::error::{AppError, AppResult};
-use crate::models::{Game, GameInput, GamePatch};
+use crate::models::{clean_tags, Game, GameInput, GamePatch};
+
+pub const STATUSES: &[&str] = &["owned", "backlog", "playing", "completed", "abandoned"];
+
+pub fn valid_status(status: &str) -> AppResult<String> {
+    let lowered = status.trim().to_lowercase();
+    if STATUSES.contains(&lowered.as_str()) {
+        Ok(lowered)
+    } else {
+        Err(AppError::invalid("Unknown status"))
+    }
+}
+
+fn empty_to_none(value: Option<String>) -> Option<String> {
+    value.filter(|s| !s.trim().is_empty())
+}
 use crate::services::title::clean_title;
 
 pub fn now_secs() -> i64 {
@@ -98,14 +113,19 @@ pub fn insert(conn: &mut Connection, input: &GameInput) -> AppResult<Game> {
     });
     let news_source = input.news_source.clone().unwrap_or_else(|| "steam".to_string());
 
+    let status = valid_status(&input.status)?;
+    let rating = input.user_rating.clamp(0, 5);
+    let tags_joined = clean_tags(&input.tags).join(",");
     conn.execute(
         "INSERT INTO games (
             id, title, sort_title, launch_type, exe_path, launch_url, working_dir,
             launch_args, track_process, run_as_admin, steam_app_id, sgdb_game_id,
             news_source, favorite, hidden, added_at, last_played_at,
-            total_playtime_secs, metadata_status, updated_at
+            total_playtime_secs, metadata_status, updated_at,
+            description, developer, release_year, user_rating, status, notes,
+            tags, save_path, launch_presets
         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 0, 0,
-                 ?14, NULL, 0, 'pending', ?15)",
+                 ?14, NULL, 0, 'pending', ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24)",
         rusqlite::params![
             id,
             input.title.trim(),
@@ -122,6 +142,15 @@ pub fn insert(conn: &mut Connection, input: &GameInput) -> AppResult<Game> {
             news_source,
             now,
             now,
+            empty_to_none(input.description.clone()),
+            empty_to_none(input.developer.clone()),
+            input.release_year,
+            rating,
+            status,
+            empty_to_none(input.notes.clone()),
+            tags_joined,
+            empty_to_none(input.save_path.clone()),
+            empty_to_none(input.launch_presets.clone()),
         ],
     )?;
 
@@ -145,12 +174,25 @@ pub fn update(conn: &mut Connection, id: &str, patch: &GamePatch) -> AppResult<G
         return Err(AppError::invalid("A launch URL is required"));
     }
 
+    // New 0.3.0 fields: Some("") clears the stored value, None keeps it.
+    let status = match &patch.status {
+        Some(s) => valid_status(s)?,
+        None => existing.status.clone(),
+    };
+    let rating = patch.user_rating.unwrap_or(existing.user_rating).clamp(0, 5);
+    let tags_joined = match &patch.tags {
+        Some(tags) => clean_tags(tags).join(","),
+        None => existing.tags.join(","),
+    };
     conn.execute(
         "UPDATE games SET
             title = ?2, sort_title = ?3, exe_path = ?4, launch_url = ?5,
             working_dir = ?6, launch_args = ?7, track_process = ?8,
             run_as_admin = ?9, steam_app_id = ?10, sgdb_game_id = ?11,
-            news_source = ?12, updated_at = ?13
+            news_source = ?12, updated_at = ?13,
+            description = ?14, developer = ?15, release_year = ?16,
+            user_rating = ?17, status = ?18, notes = ?19, tags = ?20,
+            save_path = ?21, launch_presets = ?22
          WHERE id = ?1",
         rusqlite::params![
             id,
@@ -172,6 +214,18 @@ pub fn update(conn: &mut Connection, id: &str, patch: &GamePatch) -> AppResult<G
             patch.sgdb_game_id.or(existing.sgdb_game_id),
             patch.news_source.clone().or(Some(existing.news_source)),
             now_secs(),
+            match &patch.description { Some(v) => empty_to_none(Some(v.clone())), None => existing.description.clone() },
+            match &patch.developer { Some(v) => empty_to_none(Some(v.clone())), None => existing.developer.clone() },
+            patch
+                .release_year
+                .filter(|year| *year > 0)
+                .or(existing.release_year),
+            rating,
+            status,
+            match &patch.notes { Some(v) => empty_to_none(Some(v.clone())), None => existing.notes.clone() },
+            tags_joined,
+            match &patch.save_path { Some(v) => empty_to_none(Some(v.clone())), None => existing.save_path.clone() },
+            match &patch.launch_presets { Some(v) => empty_to_none(Some(v.clone())), None => existing.launch_presets.clone() },
         ],
     )?;
 
@@ -238,6 +292,15 @@ mod tests {
             steam_app_id: None,
             sgdb_game_id: None,
             news_source: None,
+            description: None,
+            developer: None,
+            release_year: None,
+            user_rating: 0,
+            status: "owned".into(),
+            notes: None,
+            tags: vec![],
+            save_path: None,
+            launch_presets: None,
         }
     }
 

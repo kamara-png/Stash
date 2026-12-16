@@ -73,41 +73,11 @@ export function ClockIcon({ size = 20, className }: IconProps) {
   );
 }
 
-/** Original two-link mark for game/community links. */
-export function LinkIcon({ size = 20, className }: IconProps) {
-  return (
-    <svg width={size} height={size} {...outline} className={className}>
-      <path d="M10.2 13.8 13.8 10.2" />
-      <path d="M8.4 15.6 7 17a3.4 3.4 0 0 1-4.8-4.8l2.2-2.2a3.4 3.4 0 0 1 4.8 0" />
-      <path d="M15.6 8.4 17 7a3.4 3.4 0 0 1 4.8 4.8l-2.2 2.2a3.4 3.4 0 0 1-4.8 0" />
-    </svg>
-  );
-}
-
 /** Small filled play triangle, used with the green accent. */
 export function PlayTriangleIcon({ size = 14, className }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
       <path d="M8 5.3v13.4a1 1 0 0 0 1.5.86l11-6.7a1 1 0 0 0 0-1.72l-11-6.7A1 1 0 0 0 8 5.3Z" />
-    </svg>
-  );
-}
-
-/** Large circular play control: blue disc with a white triangle. */
-export function CirclePlayIcon({ size = 56, className }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className={className}>
-      <circle cx="32" cy="32" r="30" fill="currentColor" />
-      <circle cx="32" cy="32" r="30" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="1.5" />
-      <path d="M26 20.5v23a1.2 1.2 0 0 0 1.83 1.02l18-11.5a1.2 1.2 0 0 0 0-2.04l-18-11.5A1.2 1.2 0 0 0 26 20.5Z" fill="#fff" />
-    </svg>
-  );
-}
-
-export function CheckIcon({ size = 16, className }: IconProps) {
-  return (
-    <svg width={size} height={size} {...outline} className={className}>
-      <path d="m4.5 12.5 5 5 10-11" />
     </svg>
   );
 }
@@ -186,16 +156,6 @@ export function PlusIcon({ size = 20, className }: IconProps) {
   );
 }
 
-export function SlidersIcon({ size = 20, className }: IconProps) {
-  return (
-    <svg width={size} height={size} {...outline} className={className}>
-      <path d="M4 8h9M17 8h3M4 16h3M11 16h9" />
-      <circle cx="15" cy="8" r="2.2" />
-      <circle cx="9" cy="16" r="2.2" />
-    </svg>
-  );
-}
-
 /** Nine-dot grid, used for the big-art (Big Picture) entry. */
 export function GridIcon({ size = 20, className }: IconProps) {
   return (
@@ -213,12 +173,3 @@ export function GridIcon({ size = 20, className }: IconProps) {
   );
 }
 
-export function FriendIcon({ size = 20, className }: IconProps) {
-  return (
-    <svg width={size} height={size} {...outline} className={className}>
-      <circle cx="9" cy="9" r="3.4" />
-      <path d="M2.8 19.5c.4-3.3 3-5.4 6.2-5.4s5.8 2.1 6.2 5.4" />
-      <path d="M16.2 6.2a3.2 3.2 0 0 1 0 6.1M17.5 14.5c2.1.6 3.5 2.3 3.8 5" />
-    </svg>
-  );
-}

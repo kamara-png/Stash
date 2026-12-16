@@ -26,6 +26,29 @@ pub struct Game {
     pub total_playtime_secs: i64,
     pub metadata_status: String,
     pub updated_at: i64,
+    // --- Added in 0.3.0 (serde defaults keep older exports importable). ---
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub developer: Option<String>,
+    #[serde(default)]
+    pub release_year: Option<i64>,
+    #[serde(default)]
+    pub user_rating: i64,
+    #[serde(default = "default_status")]
+    pub status: String,
+    #[serde(default)]
+    pub notes: Option<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub save_path: Option<String>,
+    /// JSON array of `{ name, args }` launch presets, as stored text.
+    #[serde(default)]
+    pub launch_presets: Option<String>,
+    /// Filled by the command layer from game_collections.
+    #[serde(default)]
+    pub collection_ids: Vec<String>,
     /// Filled by the command layer from the artwork table, not a column.
     #[serde(default)]
     pub artwork: Vec<Artwork>,
@@ -65,6 +88,34 @@ pub struct NewsItem {
     pub read: bool,
 }
 
+fn default_status() -> String {
+    "owned".to_string()
+}
+
+/// Normalise a free-form tag list: trim, drop empties, dedupe case-insensitively.
+pub fn clean_tags(tags: &[String]) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for tag in tags {
+        // Tags are stored comma-joined, so commas inside a tag split it.
+        for part in tag.split(',') {
+            let trimmed = part.trim().to_string();
+            if !trimmed.is_empty() && seen.insert(trimmed.to_lowercase()) {
+                out.push(trimmed);
+            }
+        }
+    }
+    out
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Collection {
+    pub id: String,
+    pub name: String,
+    pub created_at: i64,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameInput {
@@ -79,6 +130,24 @@ pub struct GameInput {
     pub steam_app_id: Option<i64>,
     pub sgdb_game_id: Option<i64>,
     pub news_source: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub developer: Option<String>,
+    #[serde(default)]
+    pub release_year: Option<i64>,
+    #[serde(default)]
+    pub user_rating: i64,
+    #[serde(default = "default_status")]
+    pub status: String,
+    #[serde(default)]
+    pub notes: Option<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub save_path: Option<String>,
+    #[serde(default)]
+    pub launch_presets: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -94,6 +163,29 @@ pub struct GamePatch {
     pub steam_app_id: Option<i64>,
     pub sgdb_game_id: Option<i64>,
     pub news_source: Option<String>,
+    pub description: Option<String>,
+    pub developer: Option<String>,
+    pub release_year: Option<i64>,
+    pub user_rating: Option<i64>,
+    pub status: Option<String>,
+    pub notes: Option<String>,
+    pub tags: Option<Vec<String>>,
+    pub save_path: Option<String>,
+    pub launch_presets: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DetectedGame {
+    pub title: String,
+    pub launch_type: String,
+    pub exe_path: Option<String>,
+    pub launch_url: Option<String>,
+    pub working_dir: Option<String>,
+    pub launch_args: Option<String>,
+    pub steam_app_id: Option<i64>,
+    /// Where it was found: "Steam", "Epic" or the scanned folder.
+    pub source: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -114,7 +206,9 @@ impl Game {
         "id, title, sort_title, launch_type, exe_path, launch_url, working_dir, \
          launch_args, track_process, run_as_admin, steam_app_id, sgdb_game_id, \
          news_source, favorite, hidden, added_at, last_played_at, \
-         total_playtime_secs, metadata_status, updated_at";
+         total_playtime_secs, metadata_status, updated_at, \
+         description, developer, release_year, user_rating, status, notes, \
+         tags, save_path, launch_presets";
 
     pub fn from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Self> {
         Ok(Self {
@@ -138,6 +232,21 @@ impl Game {
             total_playtime_secs: row.get(17)?,
             metadata_status: row.get(18)?,
             updated_at: row.get(19)?,
+            description: row.get(20)?,
+            developer: row.get(21)?,
+            release_year: row.get(22)?,
+            user_rating: row.get(23)?,
+            status: row
+                .get::<_, Option<String>>(24)?
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| "owned".to_string()),
+            notes: row.get(25)?,
+            tags: clean_tags(
+                &row.get::<_, String>(26)?.split(',').map(str::to_string).collect::<Vec<_>>(),
+            ),
+            save_path: row.get(27)?,
+            launch_presets: row.get(28)?,
+            collection_ids: Vec::new(),
             artwork: Vec::new(),
             unread_news: false,
         })

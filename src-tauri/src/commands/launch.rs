@@ -35,11 +35,31 @@ async fn launch_impl(
     state: &AppState,
     sessions: &Arc<SessionManager>,
     id: &str,
+    args_override: Option<String>,
 ) -> AppResult<LaunchResult> {
     let game = {
         let db = lock_db(state)?;
         game_queries::get(&db.conn, id)?
     };
+
+    // Snapshot saves before launching when the game has a save folder set
+    // (Settings → Library → "Back up saves before launching", on by default).
+    // Failures never block the launch.
+    if let Some(save_path) = game.save_path.clone() {
+        let enabled = {
+            let db = lock_db(state)?;
+            setting_queries::all(&db.conn)
+                .ok()
+                .and_then(|s| s.get("saveBackups").and_then(|v| v.as_bool()))
+                .unwrap_or(true)
+        };
+        if enabled
+            && let Err(error) =
+                crate::services::saves::backup(&state.data_dir, id, Path::new(&save_path))
+        {
+            tracing::warn!(game = %game.title, %error, "save backup before launch failed");
+        }
+    }
 
     let started_at = game_queries::now_secs();
 
@@ -66,7 +86,11 @@ async fn launch_impl(
                 ));
             }
             let working_dir = game.working_dir.as_deref().map(Path::new);
-            let args = split_args(game.launch_args.as_deref().unwrap_or_default());
+            let args = split_args(
+                args_override
+                    .as_deref()
+                    .unwrap_or(game.launch_args.as_deref().unwrap_or_default()),
+            );
             launch_exe(exe, working_dir, &args, game.run_as_admin)?
         }
         other => return Err(AppError::invalid(format!("Unsupported launch type: {other}"))),
@@ -137,15 +161,16 @@ pub async fn launch_game(
     state: State<'_, AppState>,
     sessions: State<'_, Arc<SessionManager>>,
     id: String,
+    args_override: Option<String>,
 ) -> AppResult<LaunchResult> {
-    launch_impl(&app, state.inner(), sessions.inner(), &id).await
+    launch_impl(&app, state.inner(), sessions.inner(), &id, args_override).await
 }
 
 /// Entry point shared with the tray menu.
 pub async fn launch_by_id(app: &AppHandle, id: &str) -> AppResult<LaunchResult> {
     let state = app.state::<AppState>();
     let sessions = app.state::<Arc<SessionManager>>();
-    launch_impl(app, state.inner(), sessions.inner(), id).await
+    launch_impl(app, state.inner(), sessions.inner(), id, None).await
 }
 
 #[tauri::command]
@@ -158,11 +183,6 @@ pub async fn force_quit(
     } else {
         Err(AppError::not_found("This game is not running"))
     }
-}
-
-#[tauri::command]
-pub async fn running_games(sessions: State<'_, Arc<SessionManager>>) -> AppResult<Vec<String>> {
-    Ok(sessions.running())
 }
 
 #[tauri::command]

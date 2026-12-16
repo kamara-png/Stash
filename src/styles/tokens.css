@@ -22,7 +22,6 @@
   --text-muted: #a8a8a8;
   --text-faint: #737373;
   --accent: #e8e8e8;
-  --accent-2: #cfcfcf;
   --accent-bright: #ffffff;
   --accent-rgb: 232, 232, 232;
   --accent-ink: #0b0b0b;
@@ -35,11 +34,13 @@
   --green: #5da130;
   --panel: rgba(12, 12, 12, 0.86);
 
-  /* Focus ring: white outline offset from the element + soft glow. */
-  --focus-width: 3px;
-  --focus-glow-blur: 20px;
-  --focus-glow-alpha: 0.5;
-  --focus-scale: 1.04;
+  /* Focus ring: a dull inset hairline that hugs the element's own corners
+     (box-shadow follows border-radius) plus a faint glow. Deliberately
+     quieter than a bright outline — visible on the dark ground, not glaring. */
+  --focus-width: 2px;
+  --focus-glow-blur: 10px;
+  --focus-glow-alpha: 0.24;
+  --focus-scale: 1.02;
 
   /* Spacing scale — 8px base */
   --sp-1: calc(4px * var(--scale));
@@ -50,8 +51,6 @@
   --sp-6: calc(24px * var(--scale));
   --sp-8: calc(32px * var(--scale));
   --sp-10: calc(40px * var(--scale));
-  --sp-12: calc(48px * var(--scale));
-  --sp-16: calc(64px * var(--scale));
 
   /* Radii — near-square, Steam-like panels. */
   --radius-sm: calc(2px * var(--scale));
@@ -82,7 +81,6 @@
 
   /* Layout */
   --titlebar-h: calc(52px * var(--scale));
-  --tabbar-h: calc(72px * var(--scale));
   --hintbar-h: calc(40px * var(--scale));
   /* 2:3 cover cards; at Big Picture scale a row matches the Figma homepage
    * density (~8 across at 1920). */

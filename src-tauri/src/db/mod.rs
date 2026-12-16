@@ -1,4 +1,5 @@
 pub mod artwork;
+pub mod collections;
 pub mod games;
 pub mod migrations;
 pub mod news;

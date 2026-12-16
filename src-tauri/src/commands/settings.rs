@@ -16,6 +16,13 @@ pub async fn get_settings(state: State<'_, AppState>) -> AppResult<HashMap<Strin
         .map_err(|_| AppError::internal("database lock is poisoned"))?;
     let mut settings = setting_queries::defaults();
     settings.extend(setting_queries::all(&db.conn)?);
+    // Secrets never reach the webview, even in fallback storage mode.
+    settings.retain(|key, _| {
+        let lower = key.to_lowercase();
+        !(lower.contains("key") && lower.contains("fallback") || lower == "sgdbapikeyfallback" || lower == "steamapikeyfallback")
+    });
+    settings.remove("sgdbApiKeyFallback");
+    settings.remove("steamApiKeyFallback");
     Ok(settings)
 }
 
@@ -23,8 +30,14 @@ pub async fn get_settings(state: State<'_, AppState>) -> AppResult<HashMap<Strin
 pub async fn update_settings(
     app: AppHandle,
     state: State<'_, AppState>,
-    patch: HashMap<String, Value>,
+    mut patch: HashMap<String, Value>,
 ) -> AppResult<()> {
+    // The webview may never write secret storage directly; keys go through
+    // the dedicated set_*_key commands into Credential Manager.
+    patch.remove("sgdbApiKeyFallback");
+    patch.remove("steamApiKeyFallback");
+    patch.remove("sgdbApiKey");
+    patch.remove("steamApiKey");
     {
         let mut db = state
             .db

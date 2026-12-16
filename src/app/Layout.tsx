@@ -15,6 +15,8 @@ import { OnScreenKeyboard } from "../components/OnScreenKeyboard";
 import { QuickAccess } from "../components/QuickAccess";
 import { Screensaver } from "../components/Screensaver";
 import { PropertiesModal } from "../components/PropertiesModal";
+import { ScanModal } from "../components/ScanModal";
+import { WhatsNew } from "../components/WhatsNew";
 import { ToastHost } from "../components/ToastHost";
 import { ControllerNav } from "../controller/ControllerNav";
 import { enterPage } from "../controller/registry";
@@ -76,6 +78,7 @@ export function Layout() {
   const popDraft = useUiStore((state) => state.popDraft);
   const clearDrafts = useUiStore((state) => state.clearDrafts);
   const closeProperties = useUiStore((state) => state.closeProperties);
+  const closeScan = useUiStore((state) => state.closeScan);
   const closeArtwork = useUiStore((state) => state.closeArtwork);
   const setActiveModal = useUiStore((state) => state.setActiveModal);
 
@@ -197,6 +200,10 @@ export function Layout() {
       {activeModal === "properties" && propertiesGameId && (
         <PropertiesModal gameId={propertiesGameId} onClose={closeProperties} />
       )}
+
+      {activeModal === "scan" && <ScanModal onClose={closeScan} />}
+
+      <WhatsNew />
 
       {activeModal === "artwork" && artworkGameId && (
         <ArtworkModal gameId={artworkGameId} onClose={closeArtwork} />

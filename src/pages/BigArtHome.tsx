@@ -100,6 +100,17 @@ export function BigArtHome({
             {running[selectedGame.id] !== undefined
               ? "Now playing"
               : `${formatPlaytime(selectedGame.totalPlaytimeSecs)} played`}
+            {(selectedGame.status !== "owned" || selectedGame.userRating > 0 || selectedGame.tags.length > 0) && (
+              <span className="block capitalize">
+                {[
+                  selectedGame.status !== "owned" ? selectedGame.status : null,
+                  selectedGame.userRating > 0 ? "★".repeat(selectedGame.userRating) : null,
+                  ...selectedGame.tags.slice(0, 3),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            )}
           </p>
         </div>
       )}

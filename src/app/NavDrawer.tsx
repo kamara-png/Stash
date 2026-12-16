@@ -6,9 +6,11 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { exit } from "@tauri-apps/plugin-process";
 
 import {
+  AchievementIcon,
   ClockIcon,
   ControllerIcon,
   GearIcon,
+  GridIcon,
   HomeIcon,
   LibraryIcon,
   NewsIcon,
@@ -290,6 +292,16 @@ export function NavDrawer() {
                 void pickGamesToAdd();
               }}
             />
+            <DrawerButton
+              id="tab-scan-games"
+              label="Import games"
+              icon={<GridIcon size={18} />}
+              onActivate={() => {
+                setOpen(false);
+                useUiStore.getState().openScan();
+              }}
+            />
+            <DrawerLink to="/stats" label="Stats" icon={<AchievementIcon size={18} />} />
             <DrawerLink to="/settings" label="Settings" icon={<GearIcon size={18} />} />
             <DrawerLink to="/controls" label="Controllers" icon={<ControllerIcon size={18} />} />
           </nav>

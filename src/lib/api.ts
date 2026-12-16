@@ -1,16 +1,21 @@
 import { invoke } from "./invoke";
 import type {
+  AchievementSummary,
   ArtworkOptions,
   ArtworkSource,
+  Collection,
+  DetectedGame,
   Game,
   GameInput,
   GamePatch,
   KeyStatus,
   LaunchResult,
+  LibraryHealth,
   NewsResponse,
   PlaytimeStats,
   ProcessInfo,
   Settings,
+  SteamKeyStatus,
   WifiStatus,
   SgdbGame,
   ShortcutInfo,
@@ -33,9 +38,27 @@ export const api = {
     invoke<string>("suggest_title", { exePath }),
   openInstallFolder: (id: string) =>
     invoke<void>("open_install_folder", { id }),
-  launchGame: (id: string) => invoke<LaunchResult>("launch_game", { id }),
+  launchGame: (id: string, argsOverride?: string) =>
+    invoke<LaunchResult>("launch_game", { id, argsOverride: argsOverride ?? null }),
+  listCollections: () => invoke<Collection[]>("list_collections"),
+  createCollection: (name: string) => invoke<Collection>("create_collection", { name }),
+  setGameCollections: (id: string, collectionIds: string[]) =>
+    invoke<void>("set_game_collections", { id, collectionIds }),
+  scanFolder: (path: string) => invoke<DetectedGame[]>("scan_folder", { path }),
+  scanSteam: () => invoke<DetectedGame[]>("scan_steam"),
+  scanEpic: () => invoke<DetectedGame[]>("scan_epic"),
+  libraryHealth: () => invoke<LibraryHealth>("library_health"),
+  backupSave: (id: string) => invoke<string>("backup_save", { id }),
+  systemPower: (action: "sleep" | "restart" | "shutdown" | "cancel_shutdown") =>
+    invoke<void>("system_power", { action }),
+  getGameTrailer: (id: string) => invoke<string | null>("get_game_trailer", { id }),
+  getGameAchievements: (id: string) =>
+    invoke<AchievementSummary | null>("get_game_achievements", { id }),
+  steamKeyStatus: () => invoke<SteamKeyStatus>("steam_key_status"),
+  setSteamKey: (key: string) => invoke<string>("set_steam_key", { key }),
+  exportBundle: (folder: string) => invoke<number>("export_bundle", { folder }),
+  importBundle: (folder: string) => invoke<number>("import_bundle", { folder }),
   forceQuit: (id: string) => invoke<void>("force_quit", { id }),
-  runningGames: () => invoke<string[]>("running_games"),
   listProcesses: () => invoke<ProcessInfo[]>("list_processes"),
   getPlaytimeStats: (id: string) =>
     invoke<PlaytimeStats>("get_playtime_stats", { id }),

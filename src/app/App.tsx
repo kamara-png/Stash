@@ -9,6 +9,7 @@ import { LibraryGridPage } from "../pages/LibraryGridPage";
 import { LibraryPage } from "../pages/LibraryPage";
 import { NewsPage } from "../pages/NewsPage";
 import { SettingsPage } from "../pages/SettingsPage";
+import { StatsPage } from "../pages/StatsPage";
 import { useUiStore } from "../store/uiStore";
 
 const queryClient = new QueryClient({
@@ -44,6 +45,7 @@ export function App() {
             <Route path="/news" element={<NewsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/controls" element={<ControlsPage />} />
+            <Route path="/stats" element={<StatsPage />} />
           </Route>
         </Routes>
       </HashRouter>

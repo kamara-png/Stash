@@ -15,6 +15,7 @@ import { api } from "../lib/api";
 import { artworkOf, artworkSrc, localFileSrc } from "../lib/artwork";
 import { useElapsed, useRunningSessions } from "../lib/events";
 import { formatClock, relativeTime } from "../lib/format";
+import { parsePresets } from "../lib/presets";
 import { useNewsActions } from "../lib/useNewsActions";
 import { useUiStore } from "../store/uiStore";
 import type { NewsResponse, PlaytimeStats } from "../types";
@@ -62,6 +63,24 @@ export function GamePage() {
     queryFn: () => api.getNews(id, false, false),
   });
   const newsActions = useNewsActions();
+  const { data: collectionsList } = useQuery({
+    queryKey: ["collections"],
+    queryFn: api.listCollections,
+  });
+  const { data: achievements } = useQuery({
+    queryKey: ["achievements", id],
+    queryFn: () => api.getGameAchievements(id),
+    enabled: Boolean(game?.steamAppId),
+    retry: false,
+  });
+  const [trailerWanted, setTrailerWanted] = useState(false);
+  const { data: trailerUrl, isFetching: trailerLoading } = useQuery({
+    queryKey: ["trailer", id],
+    queryFn: () => api.getGameTrailer(id),
+    enabled: trailerWanted && Boolean(game?.steamAppId),
+    retry: false,
+  });
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
   // The backend only refreshes when the cached news is an hour old.
   useEffect(() => {
@@ -124,6 +143,10 @@ export function GamePage() {
     mutationFn: () => api.launchGame(id),
     onSuccess: () => rumble(),
   });
+  const launchPreset = useMutation({
+    mutationFn: (args: string) => api.launchGame(id, args),
+    onSuccess: () => rumble(),
+  });
   const forceQuit = useMutation({ mutationFn: () => api.forceQuit(id) });
   const favorite = useMutation({
     mutationFn: (value: boolean) => api.setFavorite(id, value),
@@ -162,6 +185,11 @@ export function GamePage() {
     .filter((item) => item.src !== null);
   const totalSecs = stats?.totalSecs ?? game.totalPlaytimeSecs;
   const year = game.addedAt ? new Date(game.addedAt * 1000).getFullYear() : "";
+  const presets = parsePresets(game.launchPresets);
+  const collectionNames = game.collectionIds.flatMap((cid) => {
+    const found = (collectionsList ?? []).find((c) => c.id === cid);
+    return found ? [found.name] : [];
+  });
   const playedHours = Math.floor(totalSecs / 3600);
   const menuItem =
     "w-full rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-left text-[length:var(--text-base)] hover:bg-[var(--surface-hover)]";
@@ -242,7 +270,47 @@ export function GamePage() {
           <div className="mt-[var(--sp-5)] flex flex-wrap gap-x-[var(--sp-8)] gap-y-[var(--sp-3)] border-t border-[var(--border)] pt-[var(--sp-4)]">
             <Stat label="YOU'VE PLAYED" value={`${playedHours} Hours`} />
             <Stat label="LAST PLAYED" value={relativeTime(game.lastPlayedAt)} />
+            <Stat label="STATUS" value={game.status} />
+            {achievements && (
+              <Stat label="ACHIEVEMENTS" value={`${achievements.unlocked}/${achievements.total}`} />
+            )}
           </div>
+
+          {(game.developer || game.releaseYear || game.description || game.notes || game.tags.length > 0 || collectionNames.length > 0 || game.userRating > 0) && (
+            <div className="mt-[var(--sp-4)] flex flex-col gap-[var(--sp-2)]">
+              {(game.developer || game.releaseYear || game.userRating > 0) && (
+                <p className="text-[length:var(--text-sm)] text-[var(--text-muted)]">
+                  {[game.developer, game.releaseYear ? String(game.releaseYear) : null, game.userRating > 0 ? `Your rating: ${"★".repeat(game.userRating)}` : null]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              )}
+              {game.description && (
+                <p className="max-w-3xl text-[length:var(--text-sm)] leading-relaxed text-[var(--text-muted)]">{game.description}</p>
+              )}
+              {(game.tags.length > 0 || collectionNames.length > 0) && (
+                <div className="flex flex-wrap gap-[var(--sp-1)]">
+                  {collectionNames.map((name) => (
+                    <span key={`c-${name}`} className="rounded-[var(--radius-pill)] bg-[var(--accent)] px-[var(--sp-2)] py-[var(--sp-1)] text-[length:var(--text-xs)] font-semibold text-[var(--accent-ink)]">{name}</span>
+                  ))}
+                  {game.tags.map((tag) => (
+                    <span key={`t-${tag}`} className="rounded-[var(--radius-pill)] bg-[var(--surface-2)] px-[var(--sp-2)] py-[var(--sp-1)] text-[length:var(--text-xs)] text-[var(--text-muted)]">{tag}</span>
+                  ))}
+                </div>
+              )}
+              {game.notes && (
+                <p className="max-w-3xl text-[length:var(--text-sm)] leading-relaxed">
+                  <span className="text-[var(--text-muted)]">Notes: </span>
+                  {game.notes}
+                </p>
+              )}
+              {achievements && achievements.recent.length > 0 && (
+                <p className="text-[length:var(--text-sm)] text-[var(--text-muted)]">
+                  Recent achievements: {achievements.recent.join(", ")}
+                </p>
+              )}
+            </div>
+          )}
 
           <div className="mt-[var(--sp-4)] flex flex-wrap items-center gap-[var(--sp-2)]">
             <div className="mr-auto" />
@@ -271,10 +339,10 @@ export function GamePage() {
 
       </div>
 
-      {(launch.isError || forceQuit.isError) && (
+      {(launch.isError || launchPreset.isError || forceQuit.isError) && (
         <p className="text-[length:var(--text-sm)] text-[var(--danger)]">
           {(() => {
-            const cause = launch.error ?? forceQuit.error;
+            const cause = launch.error ?? launchPreset.error ?? forceQuit.error;
             return cause instanceof Error ? cause.message : String(cause);
           })()}
         </p>
@@ -342,18 +410,48 @@ export function GamePage() {
         </section>
       ) : (
         <section aria-label={`${game.title} media`} className="flex flex-col gap-[var(--sp-5)]">
+          {game.steamAppId && (
+            <div>
+              <h3 className="mb-[var(--sp-2)] text-[length:var(--text-base)] font-semibold">Trailer</h3>
+              {trailerUrl ? (
+                <video
+                  key={trailerUrl}
+                  src={trailerUrl}
+                  controls
+                  className="aspect-video w-full rounded-[var(--radius-card)] bg-black"
+                />
+              ) : (
+                <FocusableButton
+                  id="game-trailer-load"
+                  group="game-content"
+                  disabled={trailerLoading}
+                  onSelect={() => setTrailerWanted(true)}
+                  className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)] disabled:opacity-40"
+                >
+                  {trailerLoading ? "Loading trailer…" : trailerWanted ? "No trailer available" : "Load trailer"}
+                </FocusableButton>
+              )}
+            </div>
+          )}
           <div>
             <h3 className="mb-[var(--sp-2)] text-[length:var(--text-base)] font-semibold">
               Screenshots{(screenshots?.length ?? 0) > 0 ? ` (${screenshots!.length})` : ""}
             </h3>
             {(screenshots?.length ?? 0) > 0 ? (
               <div className="grid grid-cols-3 gap-[var(--sp-2)] md:grid-cols-4 lg:grid-cols-6">
-                {screenshots!.map((path) => {
+                {screenshots!.map((path, index) => {
                   const src = localFileSrc(path);
                   return src ? (
-                    <figure key={path} className="aspect-video overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-1)]">
+                    <FocusableButton
+                      key={path}
+                      id={`game-shot-${index}`}
+                      group="game-content"
+                      aria-label={`${game.title} screenshot ${index + 1}. Activate to view large`}
+                      onSelect={() => setLightboxIdx(index)}
+                      className="block aspect-video w-full overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-1)]"
+                    >
                       <img src={src} alt={`${game.title} screenshot`} className="h-full w-full object-cover" loading="lazy" decoding="async" />
-                    </figure>
+                    </FocusableButton>
                   ) : null;
                 })}
               </div>
@@ -455,6 +553,39 @@ export function GamePage() {
               </FocusableButton>
             )}
 
+            {presets.map((preset) => (
+              <FocusableButton
+                key={preset.name}
+                id={`opt-preset-${preset.name}`}
+                group="modal"
+                onSelect={() => {
+                  setMenuOpen(false);
+                  launchPreset.mutate(preset.args);
+                }}
+                className={menuItem}
+              >
+                Play · {preset.name}
+              </FocusableButton>
+            ))}
+            {game.savePath && (
+              <FocusableButton
+                id="opt-backup-save"
+                group="modal"
+                onSelect={() => {
+                  setMenuOpen(false);
+                  void api
+                    .backupSave(id)
+                    .then((dest) => pushToast("success", `Save backed up to ${dest}`))
+                    .catch((cause: unknown) =>
+                      pushToast("error", cause instanceof Error ? cause.message : String(cause)),
+                    );
+                }}
+                className={menuItem}
+              >
+                Back up saves now
+              </FocusableButton>
+            )}
+
             <div className="my-[var(--sp-1)] h-px bg-[var(--border)]" />
 
             {confirmRemove ? (
@@ -492,6 +623,64 @@ export function GamePage() {
               </FocusableButton>
             )}
           </div>
+        </Modal>
+      )}
+
+      {lightboxIdx !== null && screenshots && screenshots[lightboxIdx] && (
+        <Modal
+          title={`${game.title} — screenshot ${lightboxIdx + 1} of ${screenshots.length}`}
+          onClose={() => setLightboxIdx(null)}
+          width="min(1100px, 96vw)"
+        >
+          {(() => {
+            const path = screenshots[lightboxIdx];
+            const src = localFileSrc(path);
+            return src ? (
+              <div className="flex flex-col gap-[var(--sp-3)]">
+                <img src={src} alt={`${game.title} screenshot large`} className="w-full rounded-[var(--radius-card)] bg-black object-contain" />
+                <div className="flex flex-wrap items-center justify-between gap-[var(--sp-2)]">
+                  <div className="flex gap-[var(--sp-2)]">
+                    <FocusableButton
+                      id="shot-prev"
+                      group="modal"
+                      aria-label="Previous screenshot"
+                      onSelect={() => setLightboxIdx((lightboxIdx - 1 + screenshots.length) % screenshots.length)}
+                      className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
+                    >
+                      ← Previous
+                    </FocusableButton>
+                    <FocusableButton
+                      id="shot-next"
+                      group="modal"
+                      aria-label="Next screenshot"
+                      onSelect={() => setLightboxIdx((lightboxIdx + 1) % screenshots.length)}
+                      className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
+                    >
+                      Next →
+                    </FocusableButton>
+                  </div>
+                  <FocusableButton
+                    id="shot-set-hero"
+                    group="modal"
+                    onSelect={() => {
+                      void api
+                        .setArtwork(id, "hero", { type: "local", path })
+                        .then(() => {
+                          pushToast("success", "Screenshot set as hero artwork.");
+                          invalidate();
+                        })
+                        .catch((cause: unknown) =>
+                          pushToast("error", cause instanceof Error ? cause.message : String(cause)),
+                        );
+                    }}
+                    className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-[var(--accent-ink)]"
+                  >
+                    Set as hero artwork
+                  </FocusableButton>
+                </div>
+              </div>
+            ) : null;
+          })()}
         </Modal>
       )}
     </div>

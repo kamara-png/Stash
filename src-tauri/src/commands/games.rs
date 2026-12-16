@@ -3,6 +3,7 @@ use std::path::Path;
 use tauri::State;
 use uuid::Uuid;
 
+use crate::db::collections as collection_queries;
 use crate::db::games::{self as game_queries, now_secs};
 use crate::db::{artwork as artwork_queries, news as news_queries};
 use crate::error::{AppError, AppResult};
@@ -15,6 +16,7 @@ use crate::AppState;
 /// list of games in a single pass.
 fn decorate(conn: &rusqlite::Connection, games: &mut [Game]) -> AppResult<()> {
     artwork_queries::for_games(conn, games)?;
+    collection_queries::for_games(conn, games)?;
     let unread =
         news_queries::unread_official_game_ids(conn, now_secs() - 7 * 24 * 3600)?;
     for game in games {
@@ -142,9 +144,9 @@ pub async fn open_install_folder(state: State<'_, AppState>, id: String) -> AppR
     let game = game_queries::get(&db.conn, &id)?;
     drop(db);
 
-    let exe_path = game
-        .exe_path
-        .ok_or_else(|| AppError::invalid("This game has no executable path"))?;
+    let Some(exe_path) = game.exe_path.clone() else {
+        return Err(AppError::invalid("This game has no executable path"));
+    };
     let folder = Path::new(&exe_path)
         .parent()
         .ok_or_else(|| AppError::invalid("Could not determine the install folder"))?;

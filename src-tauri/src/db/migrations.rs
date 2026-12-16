@@ -110,7 +110,36 @@ DROP TABLE artwork;
 ALTER TABLE artwork_new RENAME TO artwork;
 "#;
 
-const MIGRATIONS: &[&str] = &[MIGRATION_1, MIGRATION_2];
+// v3 (0.3.0): library organisation + per-game extras. New nullable columns on
+// games (description/developer/release year, user rating 0-5, completion
+// status, free-form notes, comma-joined tags, save folder, launch presets as
+// JSON text) plus collections tables.
+const MIGRATION_3: &str = r#"
+ALTER TABLE games ADD COLUMN description TEXT;
+ALTER TABLE games ADD COLUMN developer TEXT;
+ALTER TABLE games ADD COLUMN release_year INTEGER;
+ALTER TABLE games ADD COLUMN user_rating INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE games ADD COLUMN status TEXT NOT NULL DEFAULT 'owned';
+ALTER TABLE games ADD COLUMN notes TEXT;
+ALTER TABLE games ADD COLUMN tags TEXT NOT NULL DEFAULT '';
+ALTER TABLE games ADD COLUMN save_path TEXT;
+ALTER TABLE games ADD COLUMN launch_presets TEXT;
+
+CREATE TABLE collections (
+    id         TEXT PRIMARY KEY,
+    name       TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+
+CREATE TABLE game_collections (
+    game_id       TEXT NOT NULL REFERENCES games(id) ON DELETE CASCADE,
+    collection_id TEXT NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+    PRIMARY KEY (game_id, collection_id)
+);
+CREATE INDEX idx_game_collections_collection ON game_collections(collection_id);
+"#;
+
+const MIGRATIONS: &[&str] = &[MIGRATION_1, MIGRATION_2, MIGRATION_3];
 
 fn now_secs() -> i64 {
     SystemTime::now()
@@ -176,8 +205,8 @@ mod tests {
                 |row| row.get(0),
             )
             .expect("table count must be readable");
-        // games, artwork, play_sessions, news_items, news_fetch_log, settings
-        // plus schema_migrations.
-        assert_eq!(tables, 7);
+        // games, artwork, play_sessions, news_items, news_fetch_log, settings,
+        // collections, game_collections plus schema_migrations.
+        assert_eq!(tables, 9);
     }
 }

@@ -22,6 +22,16 @@ export interface Game {
   updatedAt: number;
   artwork: Artwork[];
   unreadNews: boolean;
+  description: string | null;
+  developer: string | null;
+  releaseYear: number | null;
+  userRating: number;
+  status: GameStatus;
+  notes: string | null;
+  tags: string[];
+  savePath: string | null;
+  launchPresets: string | null;
+  collectionIds: string[];
 }
 
 export type ArtworkKind = "grid" | "wide" | "hero" | "logo" | "icon";
@@ -84,6 +94,15 @@ export interface GameInput {
   steamAppId: number | null;
   sgdbGameId: number | null;
   newsSource: "steam" | "web" | "off";
+  description?: string | null;
+  developer?: string | null;
+  releaseYear?: number | null;
+  userRating?: number;
+  status?: GameStatus;
+  notes?: string | null;
+  tags?: string[];
+  savePath?: string | null;
+  launchPresets?: string | null;
 }
 
 export interface GamePatch {
@@ -97,6 +116,15 @@ export interface GamePatch {
   steamAppId?: number;
   sgdbGameId?: number;
   newsSource?: "steam" | "web" | "off";
+  description?: string;
+  developer?: string;
+  releaseYear?: number;
+  userRating?: number;
+  status?: GameStatus;
+  notes?: string;
+  tags?: string[];
+  savePath?: string;
+  launchPresets?: string;
 }
 
 export interface ShortcutInfo extends GameInput {}
@@ -159,3 +187,59 @@ export interface AppErrorPayload {
 }
 
 export type Settings = Record<string, string | number | boolean | null>;
+
+export type GameStatus = "owned" | "backlog" | "playing" | "completed" | "abandoned";
+
+export interface Collection {
+  id: string;
+  name: string;
+  createdAt: number;
+}
+
+export interface DetectedGame {
+  title: string;
+  launchType: "exe" | "url";
+  exePath: string | null;
+  launchUrl: string | null;
+  workingDir: string | null;
+  launchArgs: string | null;
+  steamAppId: number | null;
+  source: string;
+}
+
+export interface HealthItem {
+  id: string;
+  title: string;
+  detail: string;
+}
+
+export interface DuplicateGroup {
+  title: string;
+  detail: string;
+  count: number;
+  ids: string[];
+}
+
+export interface LibraryHealth {
+  missing: HealthItem[];
+  missingArtwork: HealthItem[];
+  neverPlayed: HealthItem[];
+  duplicates: DuplicateGroup[];
+}
+
+export interface LaunchPreset {
+  name: string;
+  args: string;
+}
+
+export interface AchievementSummary {
+  unlocked: number;
+  total: number;
+  recent: string[];
+}
+
+export interface SteamKeyStatus {
+  hasKey: boolean;
+  source: string | null;
+  steamId: string | null;
+}

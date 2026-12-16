@@ -455,3 +455,60 @@ screen redesigns.
   timing was code-reviewed but not screenshot-verified. Rust unchanged
   except the version bump/user agent; `v0.2.5` tag triggers the signed
   OTA release workflow.
+
+## v0.3.0 (2026-12-16) — scanner, organisation, backups, stats (no emulation)
+
+- **Emulation deferred by owner direction**: no ROM/emulator launch type,
+  systems or cores were added. Everything below is launcher-library work.
+- **Schema (Migration 3)**: nullable `games` columns for description,
+  developer, release year, user rating (0–5), completion status
+  (`owned/backlog/playing/completed/abandoned`), notes, comma-joined tags,
+  save path and launch presets (JSON text), plus `collections` and
+  `game_collections`. Serde defaults on the new `Game` fields keep pre-0.3.0
+  exports importable; export version is now 2.
+- **Scanner** (`services/scan.rs`): Steam libraries parsed from
+  `libraryfolders.vdf` + `appmanifest_*.acf` (added as `steam://rungameid/`
+  URL games with AppID), Epic `.item` manifests, and recursive folder scans
+  (`.exe` with an uninstaller/setup denylist, `.lnk`, `.url`). Nothing is
+  added until the user confirms in ScanModal; duplicates are skipped by the
+  existing target check and counted.
+- **Save backups** (`services/saves.rs`): optional per-game save folder/file
+  copied to `save-backups/<game-id>/<timestamp>/` before launch (setting
+  `saveBackups`, default on) and on demand from the game menu; newest 10 kept.
+  Failures never block a launch.
+- **Launch presets**: stored as JSON, edited as one `Name = args; …` line,
+  applied as a per-launch `argsOverride` so the saved arguments stay intact.
+- **Full backup bundles**: a picked folder receives `stash-library.json`, a
+  `VACUUM INTO stash.db` snapshot and copies of `artwork/`, `screenshots/`
+  and `news-images/`. Restore re-imports the JSON and copies media back into
+  UUID-named folders only.
+- **Steam achievements (opt-in)**: user's own Steam Web API key (Credential
+  Manager, `steam-api-key` account, settings fallback stripped from
+  `get_settings`/`update_settings` like the SGDB fallback) + SteamID64
+  setting. Without both, the Game Page simply omits the stat. Trailers use
+  the public storefront API; CSP gained a narrow `media-src` for Steam CDNs.
+- **Power actions**: Sleep/Restart/Shut down from Quick Access via
+  `rundll32`/`shutdown.exe` behind a two-step confirm; `cancel_shutdown`
+  aborts a pending shutdown.
+- **Focus ring dulled (owner request)**: the pure-white 3px offset outline +
+  5px halo + 20px/50% glow became a 2px inset hairline (80% accent) with a
+  10px/24% glow at 1.02 scale. An inset `box-shadow` follows each element's
+  own border-radius, so ring corners match the tile instead of floating
+  outside it as a rounder halo.
+- **Dead code removed** (agent-audited, reference-verified): five unused
+  icons, `placeholderGradient`, the unused `.ember` progress CSS, four unused
+  tokens, the `ModalName "confirm"` member, template `public/tauri.svg`/
+  `vite.svg`, and the JS deps `@tanstack/react-virtual`,
+  `@tormak/tauri-steamgriddb`, `@testing-library/react` (zero imports). The
+  three registered-but-never-called commands (`delete_collection`,
+  `list_save_backups`, `running_games`) were removed as a set
+  (wrapper + command + registration). Tier-2 de-exports (no size win) and
+  the `PageActions` extension seam / autostart JS dep were kept.
+- **Repo size**: the folder was ~50 GB, of which `src-tauri/target` (gitignored
+  build output) was 49.87 GB. `cargo clean` after verification returns the
+  folder to ~200 MB; CI rebuilds via `rust-cache`.
+- **Deferred**: multi-monitor Big Picture placement and Guide-button chord
+  (no reliable gamepad API for the Guide button). Not verified on real
+  Steam/Epic installs, a real gamepad walkthrough of the new modals, or a
+  clean-room upgrade from 0.2.x — typecheck, 24 frontend tests, 40 Rust
+  tests, clippy `-D warnings` and the production build all pass.

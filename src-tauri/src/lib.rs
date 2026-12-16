@@ -75,7 +75,7 @@ pub fn run() -> AppResult<()> {
             let sessions = Arc::new(SessionManager::default());
             let http = reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(15))
-                .user_agent("Stash/0.2.9")
+                .user_agent("Stash/0.3.0")
                 .build()
                 .map_err(|error| {
                     error::AppError::internal(format!("Could not create HTTP client: {error}"))
@@ -203,7 +203,6 @@ pub fn run() -> AppResult<()> {
             commands::games::open_install_folder,
             commands::launch::launch_game,
             commands::launch::force_quit,
-            commands::launch::running_games,
             commands::launch::list_processes,
             commands::launch::get_playtime_stats,
             commands::artwork::sgdb_search,
@@ -234,9 +233,24 @@ pub fn run() -> AppResult<()> {
             commands::settings::get_app_version,
             commands::data::export_library,
             commands::data::import_library,
+            commands::data::export_bundle,
+            commands::data::import_bundle,
             commands::data::open_data_folder,
             commands::data::open_logs_folder,
             commands::data::clear_news_cache,
+            commands::library::list_collections,
+            commands::library::create_collection,
+            commands::library::set_game_collections,
+            commands::library::scan_folder,
+            commands::library::scan_steam,
+            commands::library::scan_epic,
+            commands::library::library_health,
+            commands::library::backup_save,
+            commands::library::system_power,
+            commands::library::get_game_trailer,
+            commands::library::steam_key_status,
+            commands::library::set_steam_key,
+            commands::library::get_game_achievements,
         ])
         .run(tauri::generate_context!())?;
 

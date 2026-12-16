@@ -94,6 +94,65 @@ pub fn store(conn: &Connection, key: &str) -> AppResult<&'static str> {
     Ok("settings")
 }
 
+/// Steam Web API key (optional, for real achievements). Same storage rules
+/// as the SteamGridDB key, but with its own credential-manager account.
+const STEAM_ACCOUNT: &str = "steam-api-key";
+pub const STEAM_FALLBACK_KEY: &str = "steamApiKeyFallback";
+
+fn steam_entry() -> Result<Entry, keyring::Error> {
+    Entry::new(SERVICE, STEAM_ACCOUNT)
+}
+
+fn steam_fallback_read(conn: &Connection) -> Option<String> {
+    conn.query_row(
+        "SELECT value FROM settings WHERE key = ?1",
+        [STEAM_FALLBACK_KEY],
+        |row| row.get::<_, String>(0),
+    )
+    .ok()
+    .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
+    .and_then(|value| value.as_str().map(str::to_string))
+    .filter(|key| !key.is_empty())
+}
+
+pub fn load_steam(conn: &Connection) -> Option<String> {
+    if let Ok(entry) = steam_entry()
+        && let Ok(key) = entry.get_password()
+        && !key.is_empty()
+    {
+        return Some(key);
+    }
+    steam_fallback_read(conn)
+}
+
+pub fn steam_status(conn: &Connection) -> KeyStatus {
+    if let Ok(entry) = steam_entry()
+        && entry.get_password().is_ok_and(|key| !key.is_empty())
+    {
+        return KeyStatus { has_key: true, source: Some("keyring".into()) };
+    }
+    match steam_fallback_read(conn) {
+        Some(_) => KeyStatus { has_key: true, source: Some("settings".into()) },
+        None => KeyStatus { has_key: false, source: None },
+    }
+}
+
+pub fn store_steam(conn: &Connection, key: &str) -> AppResult<&'static str> {
+    let stored = steam_entry().and_then(|entry| entry.set_password(key)).is_ok();
+    if stored {
+        conn.execute("DELETE FROM settings WHERE key = ?1", [STEAM_FALLBACK_KEY])?;
+        return Ok("keyring");
+    }
+    tracing::warn!("credential manager unavailable; storing the Steam key in settings");
+    let encoded = serde_json::to_string(key)?;
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES (?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        rusqlite::params![STEAM_FALLBACK_KEY, encoded],
+    )?;
+    Ok("settings")
+}
+
 pub fn clear(conn: &Connection) -> AppResult<()> {
     if let Ok(entry) = entry() {
         let _ = entry.delete_credential();

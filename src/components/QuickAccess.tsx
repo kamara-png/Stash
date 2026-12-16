@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import { FocusableButton } from "./FocusableButton";
@@ -92,6 +92,34 @@ export function QuickAccess() {
     mutationFn: (patch: Settings) => api.updateSettings(patch),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["settings"] }),
   });
+
+  const [confirmPower, setConfirmPower] = useState<string | null>(null);
+  const power = useMutation({
+    mutationFn: (action: "sleep" | "restart" | "shutdown" | "cancel_shutdown") =>
+      api.systemPower(action),
+    onSuccess: () => {
+      setConfirmPower(null);
+      setOpen(false);
+    },
+    onError: (cause) =>
+      useUiStore.getState().pushToast("error", cause instanceof Error ? cause.message : String(cause)),
+  });
+
+  const powerRow = (action: "sleep" | "restart" | "shutdown", label: string) => (
+    <QamRow
+      key={action}
+      id={`qam-power-${action}`}
+      label={confirmPower === action ? `Confirm ${label.toLowerCase()}?` : label}
+      onSelect={() => {
+        if (confirmPower === action) power.mutate(action);
+        else setConfirmPower(action);
+      }}
+    >
+      <span className="text-[length:var(--text-xs)] text-[var(--text-muted)]">
+        {confirmPower === action ? "Activate again" : ""}
+      </span>
+    </QamRow>
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -192,6 +220,25 @@ export function QuickAccess() {
               >
                 <TogglePill checked={settings?.interfaceSounds !== false} />
               </QamRow>
+
+              <SectionTitle>Power</SectionTitle>
+              {powerRow("sleep", "Sleep")}
+              {powerRow("restart", "Restart PC")}
+              {powerRow("shutdown", "Shut down")}
+              {confirmPower === "shutdown" && (
+                <QamRow
+                  id="qam-power-cancel"
+                  label="Cancel shutdown"
+                  onSelect={() => power.mutate("cancel_shutdown")}
+                />
+              )}
+              {confirmPower && (
+                <QamRow
+                  id="qam-power-abort"
+                  label="Never mind"
+                  onSelect={() => setConfirmPower(null)}
+                />
+              )}
             </nav>
           </motion.aside>
         </div>

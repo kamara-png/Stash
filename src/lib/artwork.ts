@@ -29,7 +29,3 @@ export function localFileSrc(path: string): string | null {
     return null;
   }
 }
-
-/** Gradient placeholder derived from the accent colour. */
-export const placeholderGradient =
-  "linear-gradient(150deg, var(--surface-2), var(--bg))";

@@ -228,10 +228,10 @@ pub async fn wifi_password(_state: State<'_, AppState>, ssid: String) -> AppResu
         "key=clear",
     ])?;
     for line in output.lines() {
-        if let Some(value) = field(line, "Key Content") {
-            if !value.is_empty() {
-                return Ok(Some(value.to_string()));
-            }
+        if let Some(value) = field(line, "Key Content")
+            && !value.is_empty()
+        {
+            return Ok(Some(value.to_string()));
         }
     }
     Ok(None)
