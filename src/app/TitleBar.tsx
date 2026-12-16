@@ -516,15 +516,16 @@ export function TitleBar() {
         className="flex items-center gap-[var(--sp-3)] px-[var(--sp-4)] py-[var(--sp-1)] text-[var(--text)]"
       >
         <img
-          // Black logo with a soft white glow behind it, so it pops on both
-          // the dark theme and bright game artwork.
+          // White logo (white everywhere since 0.3.2) with a soft dark
+          // shadow behind it, so it stays readable when bright game
+          // artwork passes under the title bar.
           src="/logo.svg"
           alt="Stash"
           style={{
             height: "calc(28px * var(--scale))",
             width: "auto",
             filter:
-              "drop-shadow(0 0 5px rgba(255,255,255,0.85)) drop-shadow(0 0 14px rgba(255,255,255,0.45))",
+              "drop-shadow(0 0 5px rgba(0,0,0,0.85)) drop-shadow(0 0 14px rgba(0,0,0,0.45))",
           }}
         />
       </FocusableButton>

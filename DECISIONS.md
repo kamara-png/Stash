@@ -524,3 +524,15 @@ screen redesigns.
   border-radius. Text inputs (Settings keys, Properties system IDs, modal
   fields) also take the ring — they registered controller focus but never
   rendered it — without the scale-up, which would overflow their rows.
+
+## v0.3.2 (2026-12-16) — white logo everywhere
+
+- **Brand mark turned white (owner request)**: `public/logo.svg` fills are
+  now white (inheriting the root fill for classless paths), so the title
+  bar, the empty-library tile and the favicon all show the white mark. The
+  title-bar treatment inverts with it: a dark drop-shadow replaces the
+  white glow that made the black mark pop. The empty-library tile drops
+  its white background for a bordered dark surface so the mark stays
+  visible. App icons (`src-tauri/icons`, all PNG sizes, ICO, ICNS, Store
+  logos) were regenerated with `tauri icon` from a white recolour of the
+  existing alpha mask, so the taskbar/installer icon matches.

@@ -9,7 +9,7 @@ export function EmptyState() {
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-[var(--sp-3)] text-center">
-      <div className="grid h-20 w-20 place-items-center rounded-[var(--radius-card)] bg-white p-3">
+      <div className="grid h-20 w-20 place-items-center rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--surface-2)] p-3">
         <img src="/logo.svg" alt="Stash" className="h-full w-full object-contain" />
       </div>
       <h1 className="text-display text-[length:var(--text-3xl)]">Your library is empty</h1>

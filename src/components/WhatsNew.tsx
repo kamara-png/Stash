@@ -6,6 +6,7 @@ import { Modal } from "./Modal";
 import { api } from "../lib/api";
 
 const CHANGES = [
+  "The Stash logo is now white everywhere — title bar, empty library, favicon and the app icon itself.",
   "The selection highlight is much clearer now: a bright ring follows you through Settings toggles, text fields and your games, so you can always see what you're about to select.",
 ];
 
