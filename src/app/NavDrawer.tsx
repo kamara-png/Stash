@@ -11,8 +11,10 @@ import {
   ControllerIcon,
   GearIcon,
   GridIcon,
+  GithubIcon,
   HomeIcon,
   LibraryIcon,
+  LinkIcon,
   NewsIcon,
   PlusIcon,
   PowerIcon,
@@ -216,6 +218,40 @@ function DrawerButton({
   );
 }
 
+function ExternalDrawerLink({
+  href,
+  label,
+  icon,
+}: {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+}) {
+  const { ref, focused } = useFocusable({
+    id: `external-${label}`,
+    group: "tabs",
+    onSelect: () => {
+      window.open(href, "_blank", "noreferrer");
+    },
+  });
+  return (
+    <a
+      ref={ref as React.RefObject<HTMLAnchorElement>}
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      data-focusable="true"
+      aria-current={undefined}
+      className={`flex items-center gap-[var(--sp-3)] rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-3)] text-[length:var(--text-sm)] font-medium transition-colors ${
+        focused ? "bg-[var(--surface-hover)] font-semibold text-[var(--accent-bright)]" : "text-[var(--text)] hover:bg-[var(--surface-2)]"
+      } ${focused ? "focus-ring" : ""}`}
+    >
+      <span className={focused ? "text-[var(--accent-bright)]" : "text-[var(--text-muted)]"}>{icon}</span>
+      {label}
+    </a>
+  );
+}
+
 /**
  * Figma sidebar panel: profile/controller status, icon navigation, Big Art
  * (Big Picture) toggle and this week's real playtime. It sits beside the
@@ -304,6 +340,21 @@ export function NavDrawer() {
             <DrawerLink to="/stats" label="Stats" icon={<AchievementIcon size={18} />} />
             <DrawerLink to="/settings" label="Settings" icon={<GearIcon size={18} />} />
             <DrawerLink to="/controls" label="Controllers" icon={<ControllerIcon size={18} />} />
+            <div className="mt-[var(--sp-3)] border-t border-[var(--border)] pt-[var(--sp-3)]">
+              <p className="px-[var(--sp-3)] text-[length:var(--text-xs)] font-semibold text-[var(--text-faint)] uppercase tracking-[0.14em]">
+                Links
+              </p>
+              <ExternalDrawerLink
+                href="https://stash-launcher.vercel.app"
+                label="Website"
+                icon={<LinkIcon size={18} />}
+              />
+              <ExternalDrawerLink
+                href="https://github.com/kamara-png/Stash"
+                label="GitHub"
+                icon={<GithubIcon size={18} />}
+              />
+            </div>
           </nav>
 
           <div className="mt-auto flex flex-col gap-[var(--sp-3)] pt-[var(--sp-4)]">
