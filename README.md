@@ -6,6 +6,8 @@ Stash handles artwork, launching, playtime and news.
 
 ## Download
 
+Website and documentation: [stash-launcher.vercel.app](https://stash-launcher.vercel.app)
+
 Grab the latest installer from the [Releases page](https://github.com/kamara-png/Stash/releases).
 Once installed, Stash can update itself: **Settings → About → Check for updates**.
 
