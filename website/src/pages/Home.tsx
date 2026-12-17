@@ -19,146 +19,107 @@ function Reveal({ children, delay = 0, className }: { children: React.ReactNode;
   );
 }
 
-/* ---------------------------------- mock ---------------------------------- */
+/* ------------------------------ screenshots ------------------------------ */
 
-interface MockGame {
-  title: string;
-  bg: string;
-  tile: string;
-  played: string;
-  status: string;
-  tags: string;
-}
-
-const MOCK_GAMES: MockGame[] = [
-  { title: "Neon Drift", bg: "linear-gradient(160deg,#3b4a8f 0%,#141a38 45%,#0b0b0b 100%)", tile: "linear-gradient(165deg,#5d74d8,#232c5e)", played: "128 hours played", status: "Playing", tags: "Racing · Arcade" },
-  { title: "Starfall Odyssey", bg: "linear-gradient(160deg,#6b3a6e 0%,#2a1430 50%,#0b0b0b 100%)", tile: "linear-gradient(165deg,#a05aa8,#3d1c46)", played: "64 hours played", status: "Backlog", tags: "RPG · Space" },
-  { title: "The Last Orchard", bg: "linear-gradient(160deg,#3f6b4a 0%,#17281c 50%,#0b0b0b 100%)", tile: "linear-gradient(165deg,#5f9c6e,#1f4029)", played: "21 hours played", status: "Completed", tags: "Indie · Cozy" },
-  { title: "Void Runner", bg: "linear-gradient(160deg,#565656 0%,#1c1c1c 55%,#0b0b0b 100%)", tile: "linear-gradient(165deg,#8a8a8a,#2b2b2b)", played: "47 hours played", status: "Playing", tags: "Action · Roguelike" },
-  { title: "Emberfall", bg: "linear-gradient(160deg,#8f4a2a 0%,#381a0e 50%,#0b0b0b 100%)", tile: "linear-gradient(165deg,#c46a3a,#4a2410)", played: "9 hours played", status: "Owned", tags: "Adventure" },
+const SHOTS = [
+  {
+    src: "/screenshots/home.webp",
+    alt: "Stash Big Art home screen: the selected game's artwork fills the screen above a Recently Played carousel",
+    title: "Big Art home",
+    text: "The selected game's art fills the screen; focus a cover and the backdrop follows.",
+    to: "/docs/library-and-home",
+  },
+  {
+    src: "/screenshots/library.webp",
+    alt: "Stash Library grid with sort pills (Recently played, A to Z, Most played) and filter pills (All games, Favorites, Unplayed, Backlog, Completed)",
+    title: "Library grid",
+    text: "Sorts, filters, collections, ratings and completion status across your whole library.",
+    to: "/docs/library-and-home",
+  },
+  {
+    src: "/screenshots/game-page.webp",
+    alt: "Stash game page with full-bleed artwork, Ready to play and the green PLAY button",
+    title: "Game page",
+    text: "One place for PLAY, playtime, launch presets, save backups and artwork.",
+    to: "/docs/game-page",
+  },
 ];
 
-function Glyph({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--accent)] px-1 text-[10px] font-bold text-[var(--accent-ink)]">
-      {children}
-    </span>
-  );
-}
-
-function BigArtMock() {
-  const [selected, setSelected] = useState(0);
+function ScreenshotCarousel() {
+  const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const game = MOCK_GAMES[selected];
+  const shot = SHOTS[index];
 
   useEffect(() => {
     if (paused) return;
-    const id = window.setInterval(() => setSelected((s) => (s + 1) % MOCK_GAMES.length), 4200);
+    const id = window.setInterval(() => setIndex((s) => (s + 1) % SHOTS.length), 5000);
     return () => window.clearInterval(id);
-  }, [paused, selected]);
+  }, [paused, index]);
 
   return (
     <div
-      className="relative overflow-hidden rounded-[3px] border border-[var(--border-strong)] shadow-[0_32px_90px_rgba(0,0,0,0.65)]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      aria-label="Illustrative mock of the Stash Big Art home screen"
-      role="img"
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
     >
-      <AnimatePresence mode="popLayout">
-        <motion.div
-          key={game.title}
-          className="absolute inset-0"
-          style={{ background: game.bg }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.7, ease: "easeInOut" }}
-        />
-      </AnimatePresence>
-      <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(11,11,11,0.92)_0%,rgba(11,11,11,0.25)_55%,rgba(11,11,11,0.35)_100%)]" />
+      <div className="relative aspect-[16/9] overflow-hidden rounded-[3px] border border-[var(--border-strong)] bg-[var(--surface-1)] shadow-[0_32px_90px_rgba(0,0,0,0.65)]">
+        <AnimatePresence mode="popLayout">
+          <motion.img
+            key={shot.src}
+            src={shot.src}
+            alt={shot.alt}
+            className="absolute inset-0 h-full w-full object-cover object-top"
+            initial={{ opacity: 0, scale: 1.02 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.6, ease: "easeInOut" }}
+          />
+        </AnimatePresence>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-[linear-gradient(to_top,rgba(11,11,11,0.88),transparent)]" />
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={shot.title}
+            className="absolute bottom-0 left-0 max-w-md p-4 sm:p-5"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.35, ease: EASE }}
+          >
+            <p className="text-display text-lg text-white drop-shadow sm:text-xl">{shot.title}</p>
+            <p className="mt-0.5 hidden text-sm leading-snug text-white/85 drop-shadow sm:block">{shot.text}</p>
+          </motion.div>
+        </AnimatePresence>
+        <Link
+          to={shot.to}
+          className="absolute right-4 bottom-4 hidden rounded-[3px] bg-[var(--accent)] px-3 py-1.5 text-xs font-bold text-[var(--accent-ink)] transition hover:bg-white sm:block"
+        >
+          Read the guide →
+        </Link>
+      </div>
 
-      <div className="relative flex aspect-[16/10] flex-col justify-between p-4 sm:p-6">
-        {/* title-bar chips */}
-        <div className="flex items-center justify-between">
-          <img src="/logo.svg" alt="" className="h-6 w-6 sm:h-7 sm:w-7" />
-          <div className="flex gap-1.5">
-            {[0, 1, 2].map((i) => (
-              <span key={i} className="flex h-6 w-6 items-center justify-center rounded-full bg-black/45 text-[10px] text-[var(--text-muted)] backdrop-blur">
-                {["–", "▢", "✕"][i]}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={game.title}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.35, ease: EASE }}
-              className="mb-4 flex flex-wrap items-end justify-between gap-3"
+      <div className="mt-3 flex items-center justify-center gap-2" role="tablist" aria-label="Screenshots">
+        {SHOTS.map((s, i) => {
+          const active = i === index;
+          return (
+            <button
+              key={s.src}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              aria-label={`Show screenshot: ${s.title}`}
+              onClick={() => setIndex(i)}
+              className="relative h-7 overflow-hidden rounded-[3px] transition"
+              style={{
+                outline: active ? "3px solid #ffffff" : "1px solid var(--border-strong)",
+                outlineOffset: "2px",
+                transform: active ? "scale(1.04)" : "scale(1)",
+              }}
             >
-              <div>
-                <p className="text-display text-2xl leading-tight text-white drop-shadow-lg sm:text-4xl">{game.title}</p>
-                <p className="font-label mt-1 text-xs text-white/80 sm:text-sm">
-                  {game.status} · ★★★★☆ · {game.tags}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-display text-lg text-white sm:text-xl">{game.played}</p>
-                <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-[3px] bg-[var(--green)] px-3 py-1 text-xs font-bold tracking-wide text-white uppercase">
-                  ▶ Play
-                </span>
-              </div>
-            </motion.div>
-          </AnimatePresence>
-
-          {/* carousel */}
-          <div className="flex items-end gap-2.5 overflow-hidden sm:gap-3">
-            {MOCK_GAMES.map((g, i) => {
-              const active = i === selected;
-              return (
-                <button
-                  key={g.title}
-                  type="button"
-                  onClick={() => setSelected(i)}
-                  aria-label={`Preview ${g.title}`}
-                  aria-pressed={active}
-                  className={`relative shrink-0 transition-all duration-150 ease-out ${
-                    i === 0 ? "aspect-[92/43] w-[34%] max-w-56" : "aspect-[2/3] w-[15%] max-w-24"
-                  }`}
-                  style={{
-                    outline: active ? "3px solid #ffffff" : "none",
-                    outlineOffset: "3px",
-                    transform: active ? "scale(1.04)" : "scale(1)",
-                    boxShadow: active ? "0 0 20px rgba(232,232,232,0.5)" : "none",
-                  }}
-                >
-                  <span
-                    className="absolute inset-0 rounded-[3px] border border-white/15"
-                    style={{ background: g.tile }}
-                  />
-                  <span className="absolute bottom-1.5 left-2 max-w-full truncate text-left text-[10px] font-semibold text-white drop-shadow sm:text-xs">
-                    {g.title}
-                  </span>
-                </button>
-              );
-            })}
-            <span className="hidden aspect-[2/3] w-[15%] max-w-24 shrink-0 items-center justify-center rounded-[3px] border border-dashed border-white/25 px-1 text-center text-[9px] font-medium text-white/70 sm:flex sm:text-[10px]">
-              View more in your Library
-            </span>
-          </div>
-
-          <div className="mt-4 flex items-center gap-4 text-[10px] font-semibold tracking-wider text-white/85 uppercase sm:text-[11px]">
-            <span className="flex items-center gap-1.5"><Glyph>A</Glyph> Select</span>
-            <span className="flex items-center gap-1.5"><Glyph>B</Glyph> Back</span>
-            <span className="flex items-center gap-1.5"><Glyph>≡</Glyph> Panel</span>
-            <span className="ml-auto hidden normal-case sm:inline">Hover or tap a cover — the art follows focus</span>
-          </div>
-        </div>
+              <img src={s.src} alt="" className="h-full w-14 object-cover object-top sm:w-20" loading="lazy" />
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -307,9 +268,9 @@ export function Home() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.7, delay: 0.15, ease: EASE }}
           >
-            <BigArtMock />
+            <ScreenshotCarousel />
             <p className="font-label mt-3 text-center text-xs text-[var(--text-faint)]">
-              Illustrative mock of the Big Art home. In the app, focusing a cover crossfades its artwork behind the whole screen.
+              Real screenshots from Stash. The Big Art home crossfades its artwork behind the whole screen as you move focus.
             </p>
           </motion.div>
         </div>
