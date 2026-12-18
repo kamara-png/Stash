@@ -36,6 +36,7 @@ async fn launch_impl(
     sessions: &Arc<SessionManager>,
     id: &str,
     args_override: Option<String>,
+    input_launch_anyway: bool,
 ) -> AppResult<LaunchResult> {
     let game = {
         let db = lock_db(state)?;
@@ -61,40 +62,120 @@ async fn launch_impl(
         }
     }
 
-    let started_at = game_queries::now_secs();
-
-    let pid = match game.launch_type.as_str() {
-        "url" => {
-            let url = game
-                .launch_url
-                .as_deref()
-                .ok_or_else(|| AppError::invalid("This game has no launch URL"))?;
-            tauri_plugin_opener::open_url(url, None::<&str>).map_err(|error| {
-                AppError::internal(format!("Could not open launcher URL: {error}"))
-            })?;
-            None
-        }
-        "exe" => {
-            let exe = Path::new(
-                game.exe_path
-                    .as_deref()
-                    .ok_or_else(|| AppError::invalid("This game has no executable path"))?,
+    // Stash Input: create the virtual controller BEFORE spawning the game
+    // (some games only detect controllers at startup). Failures only warn:
+    // they must never block launching or playtime. The physical-pad warning
+    // with Recheck / Launch anyway happens in the UI; `input_launch_anyway`
+    // is the UI's answer, and tray launches pass true (no UI to ask).
+    let input_manager = app.state::<Arc<crate::services::input::InputManager>>();
+    let mut input_started = false;
+    if game.input_enabled {
+        let will_track = game.track_process.is_some()
+            || (game.launch_type == "exe" && !game.run_as_admin);
+        if !will_track {
+            tracing::warn!(
+                game = %game.title,
+                "Stash Input needs a tracked process to know when to stop; not started"
             );
-            if !exe.is_file() {
-                return Err(AppError::not_found(
-                    "The game executable no longer exists. Update its path in Properties.",
+        } else {
+            let preflight = input_manager.preflight();
+            if !input_launch_anyway && !preflight.physical_slots.is_empty() {
+                return Err(AppError::invalid(
+                    "A physical controller is connected and the game may ignore the virtual controller. Disconnect it, or launch anyway from the warning dialog.",
                 ));
             }
-            let working_dir = game.working_dir.as_deref().map(Path::new);
-            let args = split_args(
-                args_override
-                    .as_deref()
-                    .unwrap_or(game.launch_args.as_deref().unwrap_or_default()),
+            if !preflight.physical_slots.is_empty() {
+                tracing::warn!(
+                    slots = ?preflight.physical_slots,
+                    "physical controller connected alongside Stash Input virtual pad"
+                );
+            }
+            let mut names: std::collections::HashSet<String> = std::collections::HashSet::new();
+            if let Some(track) = game.track_process.as_deref() {
+                names.insert(track.to_lowercase());
+            }
+            if let Some(exe) = game.exe_path.as_deref()
+                && let Some(file) = Path::new(exe).file_name() {
+                    names.insert(file.to_string_lossy().to_lowercase());
+                }
+            let profile = crate::services::input::profile::parse_or_default(
+                game.input_profile.as_deref(),
             );
-            launch_exe(exe, working_dir, &args, game.run_as_admin)?
+            match input_manager.start(id, profile, names, false) {
+                Ok(status) => {
+                    input_started = true;
+                    tracing::info!(slot = ?status.slot, "Stash Input virtual pad created");
+                }
+                Err(error) => {
+                    tracing::warn!(game = %game.title, %error, "Stash Input unavailable; launching without it");
+                    let _ = app.emit(
+                        "toast",
+                        json!({
+                            "level": "info",
+                            "message": format!("Stash Input could not start for {}: {error}", game.title)
+                        }),
+                    );
+                }
+            }
         }
-        other => return Err(AppError::invalid(format!("Unsupported launch type: {other}"))),
+    }
+
+    let started_at = game_queries::now_secs();
+
+    let pid_result: AppResult<Option<u32>> = (|| {
+        Ok(match game.launch_type.as_str() {
+            "url" => {
+                let url = game
+                    .launch_url
+                    .as_deref()
+                    .ok_or_else(|| AppError::invalid("This game has no launch URL"))?;
+                tauri_plugin_opener::open_url(url, None::<&str>).map_err(|error| {
+                    AppError::internal(format!("Could not open launcher URL: {error}"))
+                })?;
+                None
+            }
+            "exe" => {
+                let exe = Path::new(
+                    game.exe_path
+                        .as_deref()
+                        .ok_or_else(|| AppError::invalid("This game has no executable path"))?,
+                );
+                if !exe.is_file() {
+                    return Err(AppError::not_found(
+                        "The game executable no longer exists. Update its path in Properties.",
+                    ));
+                }
+                let working_dir = game.working_dir.as_deref().map(Path::new);
+                let args = split_args(
+                    args_override
+                        .as_deref()
+                        .unwrap_or(game.launch_args.as_deref().unwrap_or_default()),
+                );
+                launch_exe(exe, working_dir, &args, game.run_as_admin)?
+            }
+            other => {
+                return Err(AppError::invalid(format!("Unsupported launch type: {other}")));
+            }
+        })
+    })();
+    let pid = match pid_result {
+        Ok(pid) => pid,
+        Err(error) => {
+            // The spawn failed after the virtual pad was created: unplug it
+            // now so nothing leaks past a launch that never happened.
+            if input_started {
+                input_manager.stop_game(id);
+            }
+            return Err(error);
+        }
     };
+    if input_started {
+        if let Some(pid) = pid {
+            input_manager.set_root_pid(id, pid);
+        }
+        let status = input_manager.status(&[]);
+        let _ = app.emit("input-status", json!({ "gameId": id, "slot": status.slot }));
+    }
 
     // Without a process to watch (URL games with no Track process) there is
     // nothing to time, so no session is created.
@@ -162,15 +243,26 @@ pub async fn launch_game(
     sessions: State<'_, Arc<SessionManager>>,
     id: String,
     args_override: Option<String>,
+    input_launch_anyway: Option<bool>,
 ) -> AppResult<LaunchResult> {
-    launch_impl(&app, state.inner(), sessions.inner(), &id, args_override).await
+    launch_impl(
+        &app,
+        state.inner(),
+        sessions.inner(),
+        &id,
+        args_override,
+        input_launch_anyway.unwrap_or(false),
+    )
+    .await
 }
 
 /// Entry point shared with the tray menu.
 pub async fn launch_by_id(app: &AppHandle, id: &str) -> AppResult<LaunchResult> {
     let state = app.state::<AppState>();
     let sessions = app.state::<Arc<SessionManager>>();
-    launch_impl(app, state.inner(), sessions.inner(), id, None).await
+    // Tray launches have no dialog: warn in the log (done in launch_impl)
+    // and launch anyway.
+    launch_impl(app, state.inner(), sessions.inner(), id, None, true).await
 }
 
 #[tauri::command]

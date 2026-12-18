@@ -46,6 +46,12 @@ pub struct Game {
     /// JSON array of `{ name, args }` launch presets, as stored text.
     #[serde(default)]
     pub launch_presets: Option<String>,
+    /// Stash Input: off by default per game (0.4.0).
+    #[serde(default)]
+    pub input_enabled: bool,
+    /// Stash Input profile JSON (binding names only), as stored text.
+    #[serde(default)]
+    pub input_profile: Option<String>,
     /// Filled by the command layer from game_collections.
     #[serde(default)]
     pub collection_ids: Vec<String>,
@@ -148,6 +154,10 @@ pub struct GameInput {
     pub save_path: Option<String>,
     #[serde(default)]
     pub launch_presets: Option<String>,
+    #[serde(default)]
+    pub input_enabled: Option<bool>,
+    #[serde(default)]
+    pub input_profile: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -172,6 +182,8 @@ pub struct GamePatch {
     pub tags: Option<Vec<String>>,
     pub save_path: Option<String>,
     pub launch_presets: Option<String>,
+    pub input_enabled: Option<bool>,
+    pub input_profile: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -208,7 +220,7 @@ impl Game {
          news_source, favorite, hidden, added_at, last_played_at, \
          total_playtime_secs, metadata_status, updated_at, \
          description, developer, release_year, user_rating, status, notes, \
-         tags, save_path, launch_presets";
+         tags, save_path, launch_presets, input_enabled, input_profile";
 
     pub fn from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Self> {
         Ok(Self {
@@ -246,6 +258,8 @@ impl Game {
             ),
             save_path: row.get(27)?,
             launch_presets: row.get(28)?,
+            input_enabled: row.get::<_, i64>(29)? != 0,
+            input_profile: row.get(30)?,
             collection_ids: Vec::new(),
             artwork: Vec::new(),
             unread_news: false,

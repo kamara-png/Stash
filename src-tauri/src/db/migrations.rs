@@ -139,7 +139,14 @@ CREATE TABLE game_collections (
 CREATE INDEX idx_game_collections_collection ON game_collections(collection_id);
 "#;
 
-const MIGRATIONS: &[&str] = &[MIGRATION_1, MIGRATION_2, MIGRATION_3];
+// v4 (0.4.0): Stash Input per-game settings. Off by default; the profile is
+// JSON text (the launch_presets precedent) holding binding names only.
+const MIGRATION_4: &str = r#"
+ALTER TABLE games ADD COLUMN input_enabled INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE games ADD COLUMN input_profile TEXT;
+"#;
+
+const MIGRATIONS: &[&str] = &[MIGRATION_1, MIGRATION_2, MIGRATION_3, MIGRATION_4];
 
 fn now_secs() -> i64 {
     SystemTime::now()

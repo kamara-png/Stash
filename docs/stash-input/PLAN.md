@@ -1,0 +1,96 @@
+# Stash Input plan (shared source of truth)
+
+Status: Phase 0 in progress. Owner asked for an accelerated run to the next
+release tag instead of stop-after-each-phase, so phases are implemented in
+sequence with the reviewer agent after each, and the release is cut when the
+quality bar passes. Driver install / elevation still require explicit owner
+approval and are never automated.
+
+## Confirmed from the repo (2026-12-18)
+
+- Latest tag v0.3.3; next feature release is v0.4.0. Pushing a `v*` tag runs
+  `.github/workflows/build-windows.yml` (tauri-action, updater signing).
+- Launch funnels through `launch_impl` (`src-tauri/src/commands/launch.rs`):
+  pre-launch work (save backup) already happens before spawn and never blocks.
+  Stash Input virtual pad creation goes right after it, before spawn, with
+  cleanup if spawn fails.
+- Session cleanup funnels through `process_watch::finalize()` End mode
+  (normal end, startup timeout, force quit). SleepSplit must NOT stop input.
+  Cleanup also needs the repair-on-startup bypass path covered.
+- DB is at schema version 3 (`db/migrations.rs`). Per-game input settings:
+  Migration 4 adds `games.input_enabled INTEGER NOT NULL DEFAULT 0` and
+  `games.input_profile TEXT` (JSON, the `launch_presets` precedent).
+- No sidecar/externalBin exists yet; `tauri.conf.json` bundle block is minimal.
+  No shell plugin: spawn the sidecar with `std::process::Command` from the
+  resource dir, or drive it in-process via the MIT client crate.
+- `windows` 0.62.2 is already a dependency. XInput state is in
+  `Win32_UI_Input_XboxController` (`XInputGetState`); LL hooks message loop
+  helpers are in `Win32_UI_WindowsAndMessaging` (already enabled).
+
+## Design decisions
+
+- Mapping logic is pure Rust (`services/input/mapping.rs`): key/button state in,
+  `PadState` out. Opposite stick directions cancel; diagonals clamped to the
+  unit circle; mouse right stick with sensitivity, deadzone compensation,
+  response curve, and decay back to centre when the mouse stops.
+- Panic chord Ctrl+Alt+F10 is hard-coded, never remappable, checked before
+  profile bindings.
+- Virtual pad sits behind a trait. The production backend talks to the VIIPER
+  daemon as a separate process via the MIT client crate (pending research
+  confirmation); libVIIPER/GPL code is never linked into Stash. A no-op/null
+  backend keeps tests and machines without the driver working: Stash Input
+  then reports "not available" and never blocks launching.
+- Capture/suppress only while a window of the tracked process tree is the
+  foreground window (`GetForegroundWindow` pid + descendants), except test
+  mode, which skips the focus rule for https://hardwaretester.com/gamepad.
+- Physical-pad preflight: before launch with Stash Input enabled, XInput slots
+  are probed. Any connected slot other than Stash's own virtual pad triggers
+  the "disconnect the real pad" warning with Recheck / Launch anyway, and the
+  virtual pad's slot is shown after creation.
+- Physical controller to virtual Xbox (after Phase 3): gamepad reading via
+  `gilrs` 0.11.2 (pure-Rust-facing; the brief allowed "SDL3 or gilrs" and
+  SDL3's crate needs CMake/native SDL3 to build, which this machine lacks, so
+  SDL3 was not verifiable here). Positional mapping (South/East/West/North)
+  is isolated in `physical.rs` so SDL3 can replace the reader later. Guided
+  per-controller remapping saved per game, keyboard and pad merge into one
+  `PadState`, HidHide cloaking by explicit CLI calls only when already
+  installed (install always asks first, restores visibility on every exit
+  path, warns if hiding fails).
+- Research (input-researcher, primary sources): VIIPER server GPL-3.0-or-later,
+  `viiper-client` 0.10.1 MIT over TCP :3242; usbip-win2 0.9.8.1 BSD-2 signed
+  (no test-signing for the signed x64 build; never bundle its test CA).
+  LL-hook suppression with a nonzero return also hides the key from Raw
+  Input games in the normal separate-process case; it does not work into an
+  elevated foreground window from a medium-integrity process (warn instead).
+  VIIPER has no slot API: identify our slot by pulsing a button and scanning
+  `XInputGetState`.
+- Privacy: keystrokes are never logged, stored, or transmitted. Profiles store
+  binding names (e.g. `KeyW`), never typed text.
+
+## Shipping obligations (pending researcher confirmation)
+
+- VIIPER server is GPL-3.0: if shipped, ship it as a separate unmodified (or
+  with source offer) sidecar binary with its licence and copyright notices,
+  not linked into Stash. Client crate is MIT. usbip-win2 driver must be
+  installed by the user with admin rights; Stash only detects and explains.
+
+## Phases
+
+- [x] Phase 0: agents created (`.opencode/agents/`, OpenCode v2.6.0 format),
+      repo explored, this plan. Research: in progress.
+- [ ] Phase 1: pure mapping + hook + virtual pad, test mode for browser tester.
+- [ ] Phase 2: launch integration, first-run driver check, cleanup everywhere.
+- [ ] Phase 3: per-game JSON profiles + editor UI (click button, press key).
+- [ ] Phase 3b: physical pad to virtual Xbox via SDL3, guided mapping, HidHide.
+- [ ] Phase 4: physical controller to keyboard/mouse (SendInput) if time and
+      research allow; otherwise documented as deferred with the seam in place.
+- [ ] Release: bump 0.4.0 everywhere, cargo test + clippy, npm test/typecheck/
+      build, full Tauri build, reviewer pass, commit, tag v0.4.0, push.
+
+## Manual checks only the owner can do (needs driver/game/hardware)
+
+- Install usbip-win2 + run VIIPER daemon; hardwaretester.com/gamepad shows the
+  virtual pad; sticks/buttons/triggers correct in a real game.
+- Raw Input games: confirm suppressed keys do not also reach the game.
+- Elevated game window: confirm the integrity warning path.
+- Alt-Tab away: keyboard behaves normally; Alt-Tab back: capture resumes.

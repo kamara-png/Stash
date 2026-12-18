@@ -1,4 +1,5 @@
 pub mod args;
+pub mod input;
 pub mod backup;
 pub mod launcher;
 pub mod metadata_queue;

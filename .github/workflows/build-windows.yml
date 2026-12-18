@@ -29,6 +29,16 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      # Stash Input sidecar: the unmodified upstream VIIPER server binary
+      # (GPL-3.0, shipped separately with licences and a source offer, see
+      # src-tauri/licenses/THIRD-PARTY.md). Pinned version; bump deliberately.
+      - name: Download VIIPER sidecar
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force src-tauri/binaries | Out-Null
+          curl.exe -L -o src-tauri/binaries/viiper-x86_64-pc-windows-msvc.exe https://github.com/Alia5/VIIPER/releases/download/v0.10.1/viiper-windows-amd64.exe
+          if ($LASTEXITCODE -ne 0) { throw "VIIPER download failed" }
+
       # Builds the app, signs the updater artifacts and publishes a GitHub
       # Release containing the NSIS installer, the .sig files and latest.json.
       # The releases page is the download link users see.

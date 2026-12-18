@@ -31,6 +31,8 @@ export interface Game {
   tags: string[];
   savePath: string | null;
   launchPresets: string | null;
+  inputEnabled: boolean;
+  inputProfile: string | null;
   collectionIds: string[];
 }
 
@@ -103,6 +105,8 @@ export interface GameInput {
   tags?: string[];
   savePath?: string | null;
   launchPresets?: string | null;
+  inputEnabled?: boolean;
+  inputProfile?: string | null;
 }
 
 export interface GamePatch {
@@ -125,6 +129,8 @@ export interface GamePatch {
   tags?: string[];
   savePath?: string;
   launchPresets?: string;
+  inputEnabled?: boolean;
+  inputProfile?: string | null;
 }
 
 export interface ShortcutInfo extends GameInput {}
@@ -242,4 +248,48 @@ export interface SteamKeyStatus {
   hasKey: boolean;
   source: string | null;
   steamId: string | null;
+}
+
+/** One named source (for example "key:KeyW" or "mouse:left") to one target. */
+export interface InputBinding {
+  source: string;
+  target: string;
+}
+
+export interface InputPadMapping {
+  device: string;
+  bindings: InputBinding[];
+}
+
+export type InputPhysicalMode = "off" | "virtual" | "keys";
+
+/** Mirrors the Rust InputProfile (serde rename_all = "camelCase"). */
+export interface InputProfile {
+  bindings: InputBinding[];
+  mouseSensitivity: number;
+  mouseDeadzone: number;
+  mouseCurve: number;
+  mouseReturnHalfLifeMs: number;
+  physicalMode: InputPhysicalMode;
+  padDeadzone: number;
+  padMappings: InputPadMapping[];
+}
+
+export interface InputStatus {
+  running: boolean;
+  gameId: string | null;
+  testMode: boolean;
+  slot: number | null;
+  elevatedWarning: boolean;
+  padError: string | null;
+  physicalError: string | null;
+  physicalDevices: string[];
+  viiperRunning: boolean;
+  viiperFound: boolean;
+  hidhideInstalled: boolean;
+}
+
+export interface InputPreflight {
+  physicalSlots: number[];
+  virtualSlot: number | null;
 }

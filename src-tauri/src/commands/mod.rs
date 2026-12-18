@@ -1,4 +1,5 @@
 pub mod artwork;
+pub mod input;
 pub mod data;
 pub mod games;
 pub mod library;

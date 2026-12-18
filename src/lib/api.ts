@@ -8,6 +8,9 @@ import type {
   Game,
   GameInput,
   GamePatch,
+  InputPreflight,
+  InputProfile,
+  InputStatus,
   KeyStatus,
   LaunchResult,
   LibraryHealth,
@@ -38,8 +41,27 @@ export const api = {
     invoke<string>("suggest_title", { exePath }),
   openInstallFolder: (id: string) =>
     invoke<void>("open_install_folder", { id }),
-  launchGame: (id: string, argsOverride?: string) =>
-    invoke<LaunchResult>("launch_game", { id, argsOverride: argsOverride ?? null }),
+  launchGame: (id: string, argsOverride?: string, inputLaunchAnyway?: boolean | null) =>
+    invoke<LaunchResult>("launch_game", {
+      id,
+      argsOverride: argsOverride ?? null,
+      inputLaunchAnyway: inputLaunchAnyway ?? null,
+    }),
+  inputStatus: () => invoke<InputStatus>("input_status"),
+  inputPreflight: () => invoke<InputPreflight>("input_preflight"),
+  inputGetProfile: (gameId: string) =>
+    invoke<InputProfile>("input_get_profile", { gameId }),
+  inputSetProfile: (gameId: string, profile: InputProfile) =>
+    invoke<InputProfile>("input_set_profile", { gameId, profile }),
+  inputStartTest: () => invoke<InputStatus>("input_start_test"),
+  inputStop: () => invoke<void>("input_stop"),
+  inputDetectPads: () => invoke<string[]>("input_detect_pads"),
+  inputPadCaptureStart: (device: string) =>
+    invoke<void>("input_pad_capture_start", { device }),
+  inputPadCapturePoll: () => invoke<string | null>("input_pad_capture_poll"),
+  inputHidhideCloak: (devicePaths: string[]) =>
+    invoke<void>("input_hidhide_cloak", { devicePaths }),
+  inputHidhideRestore: () => invoke<void>("input_hidhide_restore"),
   listCollections: () => invoke<Collection[]>("list_collections"),
   createCollection: (name: string) => invoke<Collection>("create_collection", { name }),
   setGameCollections: (id: string, collectionIds: string[]) =>

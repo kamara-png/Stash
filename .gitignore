@@ -15,6 +15,9 @@ dist-ssr
 # Rust build output
 src-tauri/target/
 
+# Downloaded VIIPER sidecar binary (fetched by CI / THIRD-PARTY.md)
+src-tauri/binaries/
+
 # Secrets / local environment
 .env
 .env.*

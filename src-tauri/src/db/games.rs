@@ -123,9 +123,9 @@ pub fn insert(conn: &mut Connection, input: &GameInput) -> AppResult<Game> {
             news_source, favorite, hidden, added_at, last_played_at,
             total_playtime_secs, metadata_status, updated_at,
             description, developer, release_year, user_rating, status, notes,
-            tags, save_path, launch_presets
+            tags, save_path, launch_presets, input_enabled, input_profile
         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 0, 0,
-                 ?14, NULL, 0, 'pending', ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24)",
+                 ?14, NULL, 0, 'pending', ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)",
         rusqlite::params![
             id,
             input.title.trim(),
@@ -151,6 +151,8 @@ pub fn insert(conn: &mut Connection, input: &GameInput) -> AppResult<Game> {
             tags_joined,
             empty_to_none(input.save_path.clone()),
             empty_to_none(input.launch_presets.clone()),
+            i64::from(input.input_enabled.unwrap_or(false)),
+            empty_to_none(input.input_profile.clone()),
         ],
     )?;
 
@@ -192,7 +194,7 @@ pub fn update(conn: &mut Connection, id: &str, patch: &GamePatch) -> AppResult<G
             news_source = ?12, updated_at = ?13,
             description = ?14, developer = ?15, release_year = ?16,
             user_rating = ?17, status = ?18, notes = ?19, tags = ?20,
-            save_path = ?21, launch_presets = ?22
+            save_path = ?21, launch_presets = ?22, input_enabled = ?23, input_profile = ?24
          WHERE id = ?1",
         rusqlite::params![
             id,
@@ -226,6 +228,8 @@ pub fn update(conn: &mut Connection, id: &str, patch: &GamePatch) -> AppResult<G
             tags_joined,
             match &patch.save_path { Some(v) => empty_to_none(Some(v.clone())), None => existing.save_path.clone() },
             match &patch.launch_presets { Some(v) => empty_to_none(Some(v.clone())), None => existing.launch_presets.clone() },
+            patch.input_enabled.map(i64::from).unwrap_or(i64::from(existing.input_enabled)),
+            match &patch.input_profile { Some(v) => empty_to_none(Some(v.clone())), None => existing.input_profile.clone() },
         ],
     )?;
 
@@ -301,6 +305,8 @@ mod tests {
             tags: vec![],
             save_path: None,
             launch_presets: None,
+            input_enabled: None,
+            input_profile: None,
         }
     }
 

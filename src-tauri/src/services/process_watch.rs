@@ -264,6 +264,11 @@ fn finalize(
         return kept;
     };
     manager.remove(game_id);
+    // Stash Input: the game session is over, so release every key, remove
+    // the hooks and unplug the virtual pad. SleepSplit never reaches here.
+    if let Some(input) = app.try_state::<Arc<crate::services::input::InputManager>>() {
+        input.stop_game(game_id);
+    }
     // Recent games in the tray menu changed.
     crate::services::tray::rebuild(app);
 

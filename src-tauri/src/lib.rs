@@ -75,7 +75,7 @@ pub fn run() -> AppResult<()> {
             let sessions = Arc::new(SessionManager::default());
             let http = reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(15))
-                .user_agent("Stash/0.3.3")
+                .user_agent("Stash/0.4.0")
                 .build()
                 .map_err(|error| {
                     error::AppError::internal(format!("Could not create HTTP client: {error}"))
@@ -121,6 +121,7 @@ pub fn run() -> AppResult<()> {
                 http,
             });
             app.manage(sessions);
+            app.manage(Arc::new(services::input::InputManager::new()));
             app.manage(MetadataQueue::new());
             app.manage(news_queue);
 
@@ -205,6 +206,17 @@ pub fn run() -> AppResult<()> {
             commands::launch::force_quit,
             commands::launch::list_processes,
             commands::launch::get_playtime_stats,
+            commands::input::input_status,
+            commands::input::input_preflight,
+            commands::input::input_get_profile,
+            commands::input::input_set_profile,
+            commands::input::input_start_test,
+            commands::input::input_stop,
+            commands::input::input_detect_pads,
+            commands::input::input_pad_capture_start,
+            commands::input::input_pad_capture_poll,
+            commands::input::input_hidhide_cloak,
+            commands::input::input_hidhide_restore,
             commands::artwork::sgdb_search,
             commands::artwork::refresh_metadata,
             commands::artwork::fix_missing_artwork,

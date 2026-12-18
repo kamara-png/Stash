@@ -1,6 +1,6 @@
 [package]
 name = "stash"
-version = "0.3.3"
+version = "0.4.0"
 description = "A fast, controller-friendly game launcher"
 authors = ["Ckay"]
 edition = "2024"
@@ -34,7 +34,9 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 keyring = { version = "4", features = ["v1"] }
 rss = "2.1.2"
 lnk = "=0.6.4"
-windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_Storage_FileSystem", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_Storage_FileSystem", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Input_XboxController", "Win32_System_Threading", "Win32_System_LibraryLoader", "Win32_Security"] }
+viiper-client = "=0.10.1"
+gilrs = "=0.11.2"
 thiserror = "=2.0.21"
 tracing = "=0.1.44"
 tracing-appender = "=0.2.5"
