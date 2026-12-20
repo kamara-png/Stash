@@ -75,7 +75,7 @@ pub fn run() -> AppResult<()> {
             let sessions = Arc::new(SessionManager::default());
             let http = reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(15))
-                .user_agent("Stash/0.4.1")
+                .user_agent("Stash/0.4.2")
                 .build()
                 .map_err(|error| {
                     error::AppError::internal(format!("Could not create HTTP client: {error}"))

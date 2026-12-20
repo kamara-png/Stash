@@ -3,6 +3,15 @@
 Ambiguities resolved while building Stash. Update this file whenever a choice is
 made that is not dictated by the build prompt.
 
+## v0.4.2 (2026-12-20) - installer VIIPER lock fix
+
+- **"Error opening file for writing: viiper.exe" on update**: Stash spawns the
+  bundled VIIPER server detached, so the daemon can outlive Stash and lock its
+  own file during NSIS install/update. Tauri supports NSIS installer hooks
+  (`bundle.nsis.installerHooks`, `src-tauri/installer-hooks.nsh`): pre-install
+  and pre-uninstall now taskkill `stash.exe` and `viiper.exe` and wait before
+  files are replaced. No app code changes.
+
 ## v0.4.1 (2026-12-20) - drawer links, anti-cheat gate, close confirmation, Fortnite tracking
 
 - **Website/GitHub buttons**: they used `window.open` and `target="_blank"`
