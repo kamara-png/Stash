@@ -146,7 +146,22 @@ ALTER TABLE games ADD COLUMN input_enabled INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE games ADD COLUMN input_profile TEXT;
 "#;
 
-const MIGRATIONS: &[&str] = &[MIGRATION_1, MIGRATION_2, MIGRATION_3, MIGRATION_4];
+// v5 (0.4.1): anti-cheat detection cache. Detected games still allow Stash
+// Input, but only after the user confirms the ban-risk warning at launch
+// (and is reminded when enabling it in Properties).
+const MIGRATION_5: &str = r#"
+ALTER TABLE games ADD COLUMN anticheat_detected INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE games ADD COLUMN anticheat_detail TEXT;
+ALTER TABLE games ADD COLUMN anticheat_checked_at INTEGER;
+"#;
+
+const MIGRATIONS: &[&str] = &[
+    MIGRATION_1,
+    MIGRATION_2,
+    MIGRATION_3,
+    MIGRATION_4,
+    MIGRATION_5,
+];
 
 fn now_secs() -> i64 {
     SystemTime::now()

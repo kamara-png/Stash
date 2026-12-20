@@ -1,9 +1,10 @@
 import { useQuery, useQueries } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
 import { exit } from "@tauri-apps/plugin-process";
+import { openUrl } from "@tauri-apps/plugin-opener";
 
 import {
   AchievementIcon,
@@ -19,6 +20,8 @@ import {
   PlusIcon,
   PowerIcon,
 } from "../components/icons";
+import { FocusableButton } from "../components/FocusableButton";
+import { Modal } from "../components/Modal";
 import { captureFocus, focusFirstInGroup, restoreFocus } from "../controller/registry";
 import { useFocusable } from "../controller/useFocusable";
 import { pickGamesToAdd } from "../lib/addGame";
@@ -231,7 +234,10 @@ function ExternalDrawerLink({
     id: `external-${label}`,
     group: "tabs",
     onSelect: () => {
-      window.open(href, "_blank", "noreferrer");
+      // Inside the Tauri WebView, window.open/target="_blank" never reaches
+      // the system browser; the opener plugin is the working path (same as
+      // the news and SteamGridDB links elsewhere in the app).
+      void openUrl(href).catch(() => undefined);
     },
   });
   return (
@@ -240,6 +246,10 @@ function ExternalDrawerLink({
       href={href}
       target="_blank"
       rel="noreferrer"
+      onClick={(event) => {
+        event.preventDefault();
+        void openUrl(href).catch(() => undefined);
+      }}
       data-focusable="true"
       aria-current={undefined}
       className={`flex items-center gap-[var(--sp-3)] rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-3)] text-[length:var(--text-sm)] font-medium transition-colors ${
@@ -271,6 +281,15 @@ export function NavDrawer() {
     queryKey: ["appVersion"],
     queryFn: api.getAppVersion,
   });
+  const [confirmClose, setConfirmClose] = useState(false);
+  const closeStash = () => {
+    setConfirmClose(false);
+    setOpen(false);
+    // Stop Stash Input first (unhook, zero pad, restore HidHide).
+    void api.inputStop().catch(() => undefined).finally(() => {
+      void exit(0).catch(() => undefined);
+    });
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -364,12 +383,7 @@ export function NavDrawer() {
               danger
               label="Close Stash"
               icon={<PowerIcon size={18} />}
-              onActivate={() => {
-                // Stop Stash Input first (unhook, zero pad, restore HidHide).
-                void api.inputStop().catch(() => undefined).finally(() => {
-                  void exit(0).catch(() => undefined);
-                });
-              }}
+              onActivate={() => setConfirmClose(true)}
             />
             <p className="flex items-center gap-[var(--sp-2)] px-[var(--sp-1)] font-[var(--font-label)] text-[length:var(--text-xs)] text-[var(--text-faint)]">
               <ClockIcon size={13} />
@@ -377,6 +391,35 @@ export function NavDrawer() {
             </p>
           </div>
         </motion.aside>
+      )}
+
+      {confirmClose && (
+        <Modal title="Close Stash?" onClose={() => setConfirmClose(false)}>
+          <div className="flex flex-col gap-[var(--sp-4)]">
+            <p className="text-[length:var(--text-sm)]">
+              Close Stash now? Games keep running, but Stash Input (if on) stops, and playtime
+              tracking for games launched from Stash ends.
+            </p>
+            <div className="flex flex-wrap gap-[var(--sp-2)]">
+              <FocusableButton
+                id="close-stash-confirm"
+                group="modal"
+                onSelect={closeStash}
+                className="rounded-[var(--radius-sm)] bg-[var(--danger)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-white"
+              >
+                Yes, close Stash
+              </FocusableButton>
+              <FocusableButton
+                id="close-stash-cancel"
+                group="modal"
+                onSelect={() => setConfirmClose(false)}
+                className="px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] text-[var(--text-muted)]"
+              >
+                Cancel
+              </FocusableButton>
+            </div>
+          </div>
+        </Modal>
       )}
     </AnimatePresence>
   );

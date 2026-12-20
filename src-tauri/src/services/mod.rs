@@ -1,3 +1,4 @@
+pub mod anticheat;
 pub mod args;
 pub mod input;
 pub mod backup;

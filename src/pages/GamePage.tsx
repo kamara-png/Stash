@@ -49,6 +49,7 @@ export function GamePage() {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [inputWarn, setInputWarn] = useState<number[] | null>(null);
   const [pendingArgs, setPendingArgs] = useState<string | undefined>(undefined);
+  const [anticheatWarn, setAnticheatWarn] = useState<string | null>(null);
 
   const { data: game, isPending, isError, error } = useQuery({
     queryKey: ["game", id],
@@ -151,32 +152,39 @@ export function GamePage() {
   });
 
   const launch = useMutation({
-    mutationFn: (vars: { args?: string; anyway?: boolean }) =>
-      api.launchGame(id, vars.args, vars.anyway ?? null),
+    mutationFn: (vars: { args?: string; anyway?: boolean; anticheat?: boolean }) =>
+      api.launchGame(id, vars.args, vars.anyway ?? null, vars.anticheat ?? null),
     onSuccess: () => rumble(),
   });
   const launchPreset = useMutation({
-    mutationFn: (vars: string | { args: string; anyway?: boolean }) =>
+    mutationFn: (vars: string | { args: string; anyway?: boolean; anticheat?: boolean }) =>
       typeof vars === "string"
         ? api.launchGame(id, vars)
-        : api.launchGame(id, vars.args, vars.anyway ?? null),
+        : api.launchGame(id, vars.args, vars.anyway ?? null, vars.anticheat ?? null),
     onSuccess: () => rumble(),
   });
 
-  // With Stash Input on, warn first when a physical pad is connected: the
-  // game may pick it over the virtual pad. Recheck re-probes; Launch anyway
-  // passes inputLaunchAnyway so the backend proceeds.
+  // With Stash Input on, checks before launch, in order:
+  // 1. Anti-cheat detected: warn-and-confirm dialog (ban risk). Only a
+  //    confirmed launch passes inputAnticheatConfirmed to the backend.
+  // 2. Physical pad connected: the game may pick it over the virtual pad.
+  //    Recheck re-probes; Launch anyway passes inputLaunchAnyway.
   const requestLaunch = async (args?: string) => {
     if (game?.inputEnabled) {
       try {
-        const preflight = await api.inputPreflight();
+        const preflight = await api.inputPreflight(id);
+        if (preflight.anticheatDetected) {
+          setPendingArgs(args);
+          setAnticheatWarn(preflight.anticheatDetail ?? "anti-cheat detected");
+          return;
+        }
         if (preflight.physicalSlots.length > 0) {
           setPendingArgs(args);
           setInputWarn(preflight.physicalSlots);
           return;
         }
       } catch {
-        // Preflight is advisory; the backend repeats the check.
+        // Preflight is advisory; the backend repeats the checks.
       }
     }
     if (args !== undefined) launchPreset.mutate(args);
@@ -185,7 +193,7 @@ export function GamePage() {
 
   const recheckInputWarning = async () => {
     try {
-      const preflight = await api.inputPreflight();
+      const preflight = await api.inputPreflight(id);
       if (preflight.physicalSlots.length === 0) {
         setInputWarn(null);
         if (pendingArgs !== undefined) launchPreset.mutate(pendingArgs);
@@ -368,6 +376,8 @@ export function GamePage() {
               {inputStatus?.running && inputStatus.gameId === id
                 ? `on (virtual pad in XInput slot ${inputStatus.slot ?? "?"})`
                 : "on for next launch"}
+              {game.anticheatDetected &&
+                ` Warning: anti-cheat detected (${game.anticheatDetail ?? "protected game"}). You will be asked to confirm the ban risk before it starts; detection can miss some anti-cheat, so no detection never proves safety.`}
               {inputStatus?.elevatedWarning &&
                 " Warning: this game window is elevated, so captured keys may not reach it. Launch Stash as administrator or close the game elevation."}
               {inputStatus?.padError && ` Pad error: ${inputStatus.padError}`}
@@ -684,6 +694,60 @@ export function GamePage() {
                 Remove game
               </FocusableButton>
             )}
+          </div>
+        </Modal>
+      )}
+
+      {anticheatWarn !== null && (
+        <Modal title="Anti-cheat detected" onClose={() => setAnticheatWarn(null)}>
+          <div className="flex flex-col gap-[var(--sp-4)]">
+            <p className="text-[length:var(--text-sm)]">
+              Stash detected anti-cheat for {game.title} ({anticheatWarn}). Virtual or simulated
+              input can get you blocked or banned in online games. Turning Stash Input on here
+              still launches the game, but the simulated pad and suppressed keys are exactly
+              what anti-cheat looks for.
+            </p>
+            <p className="text-[length:var(--text-sm)] text-[var(--text-muted)]">
+              Detection is not proof either way: some anti-cheat is not flagged by Steam, so
+              “no detection” never guarantees safety.
+            </p>
+            <div className="flex flex-wrap gap-[var(--sp-2)]">
+              <FocusableButton
+                id="input-ac-confirm"
+                group="modal"
+                onSelect={() => {
+                  const args = pendingArgs;
+                  setAnticheatWarn(null);
+                  if (args !== undefined) launchPreset.mutate({ args, anticheat: true });
+                  else launch.mutate({ anticheat: true });
+                }}
+                className="rounded-[var(--radius-sm)] bg-[var(--danger)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-white"
+              >
+                I understand the risk, launch with Stash Input
+              </FocusableButton>
+              <FocusableButton
+                id="input-ac-noinput"
+                group="modal"
+                onSelect={() => {
+                  const args = pendingArgs;
+                  setAnticheatWarn(null);
+                  // Launch the game WITHOUT Stash Input this time.
+                  if (args !== undefined) launchPreset.mutate({ args, anyway: true });
+                  else launch.mutate({ anyway: true });
+                }}
+                className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
+              >
+                Launch without Stash Input
+              </FocusableButton>
+              <FocusableButton
+                id="input-ac-cancel"
+                group="modal"
+                onSelect={() => setAnticheatWarn(null)}
+                className="px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] text-[var(--text-muted)]"
+              >
+                Cancel
+              </FocusableButton>
+            </div>
           </div>
         </Modal>
       )}

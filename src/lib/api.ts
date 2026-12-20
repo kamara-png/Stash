@@ -41,14 +41,21 @@ export const api = {
     invoke<string>("suggest_title", { exePath }),
   openInstallFolder: (id: string) =>
     invoke<void>("open_install_folder", { id }),
-  launchGame: (id: string, argsOverride?: string, inputLaunchAnyway?: boolean | null) =>
+  launchGame: (
+    id: string,
+    argsOverride?: string,
+    inputLaunchAnyway?: boolean | null,
+    inputAnticheatConfirmed?: boolean | null,
+  ) =>
     invoke<LaunchResult>("launch_game", {
       id,
       argsOverride: argsOverride ?? null,
       inputLaunchAnyway: inputLaunchAnyway ?? null,
+      inputAnticheatConfirmed: inputAnticheatConfirmed ?? null,
     }),
   inputStatus: () => invoke<InputStatus>("input_status"),
-  inputPreflight: () => invoke<InputPreflight>("input_preflight"),
+  inputPreflight: (gameId: string) =>
+    invoke<InputPreflight>("input_preflight", { gameId }),
   inputGetProfile: (gameId: string) =>
     invoke<InputProfile>("input_get_profile", { gameId }),
   inputSetProfile: (gameId: string, profile: InputProfile) =>

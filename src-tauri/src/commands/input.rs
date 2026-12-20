@@ -22,10 +22,36 @@ pub fn input_status(manager: State<'_, Arc<InputManager>>) -> AppResult<InputSta
 }
 
 /// Before launching a Stash Input game: which XInput slots hold a physical
-/// pad (ours excluded). The UI warns and offers Recheck / Launch anyway.
+/// pad (ours excluded), plus anti-cheat detection for this game. The UI
+/// warns about both and offers Recheck / Launch anyway / Confirm.
 #[tauri::command]
-pub fn input_preflight(manager: State<'_, Arc<InputManager>>) -> AppResult<InputPreflight> {
-    Ok(manager.preflight())
+pub async fn input_preflight(
+    manager: State<'_, Arc<InputManager>>,
+    state: State<'_, AppState>,
+    game_id: String,
+) -> AppResult<InputPreflight> {
+    let mut preflight = manager.preflight();
+    let game = {
+        let db = lock_db(&state)?;
+        crate::db::games::get(&db.conn, &game_id)?
+    };
+    let now = crate::db::games::now_secs();
+    let (detected, detail) =
+        crate::services::anticheat::is_anticheat_game(&state.http, &game, now).await;
+    if (detected || game.anticheat_checked_at.is_none())
+        && let Ok(db) = state.db.lock() {
+            let _ = crate::services::anticheat::persist(
+                &db.conn,
+                &game_id,
+                detected,
+                detail.as_deref(),
+                now,
+            );
+        }
+    preflight.anticheat_detected = detected;
+    preflight.anticheat_detail = detail;
+    preflight.anticheat_unknown = !detected;
+    Ok(preflight)
 }
 
 #[tauri::command]

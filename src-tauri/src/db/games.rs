@@ -111,6 +111,17 @@ pub fn insert(conn: &mut Connection, input: &GameInput) -> AppResult<Game> {
             .and_then(|path| std::path::Path::new(path).file_name())
             .map(|name| name.to_string_lossy().into_owned())
     });
+    // Fortnite boots through FortniteLauncher.exe, which exits while the
+    // real game (FortniteClient-Win64-Shipping.exe) keeps running. Tracking
+    // the launcher would end playtime seconds after boot, so default to the
+    // shipping process. Users can still override it in Properties.
+    let track_process = track_process.map(|track| {
+        if track.eq_ignore_ascii_case("FortniteLauncher.exe") {
+            "FortniteClient-Win64-Shipping.exe".to_string()
+        } else {
+            track
+        }
+    });
     let news_source = input.news_source.clone().unwrap_or_else(|| "steam".to_string());
 
     let status = valid_status(&input.status)?;
@@ -123,9 +134,10 @@ pub fn insert(conn: &mut Connection, input: &GameInput) -> AppResult<Game> {
             news_source, favorite, hidden, added_at, last_played_at,
             total_playtime_secs, metadata_status, updated_at,
             description, developer, release_year, user_rating, status, notes,
-            tags, save_path, launch_presets, input_enabled, input_profile
+            tags, save_path, launch_presets, input_enabled, input_profile,
+            anticheat_detected, anticheat_detail, anticheat_checked_at
         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 0, 0,
-                 ?14, NULL, 0, 'pending', ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)",
+                 ?14, NULL, 0, 'pending', ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29)",
         rusqlite::params![
             id,
             input.title.trim(),
@@ -153,6 +165,9 @@ pub fn insert(conn: &mut Connection, input: &GameInput) -> AppResult<Game> {
             empty_to_none(input.launch_presets.clone()),
             i64::from(input.input_enabled.unwrap_or(false)),
             empty_to_none(input.input_profile.clone()),
+            i64::from(input.anticheat_detected.unwrap_or(false)),
+            crate::services::anticheat::local_detail_for_game(input),
+            None::<i64>,
         ],
     )?;
 
@@ -194,7 +209,7 @@ pub fn update(conn: &mut Connection, id: &str, patch: &GamePatch) -> AppResult<G
             news_source = ?12, updated_at = ?13,
             description = ?14, developer = ?15, release_year = ?16,
             user_rating = ?17, status = ?18, notes = ?19, tags = ?20,
-            save_path = ?21, launch_presets = ?22, input_enabled = ?23, input_profile = ?24
+            save_path = ?21, launch_presets = ?22, input_enabled = ?23, input_profile = ?24, anticheat_detected = ?25
          WHERE id = ?1",
         rusqlite::params![
             id,
@@ -230,6 +245,10 @@ pub fn update(conn: &mut Connection, id: &str, patch: &GamePatch) -> AppResult<G
             match &patch.launch_presets { Some(v) => empty_to_none(Some(v.clone())), None => existing.launch_presets.clone() },
             patch.input_enabled.map(i64::from).unwrap_or(i64::from(existing.input_enabled)),
             match &patch.input_profile { Some(v) => empty_to_none(Some(v.clone())), None => existing.input_profile.clone() },
+            // Anti-cheat is never user-set directly: detection owns it, and a
+            // detected game can only enable Stash Input after confirming the
+            // warning (Properties UI + launch gate enforce that).
+            i64::from(existing.anticheat_detected),
         ],
     )?;
 
@@ -307,6 +326,7 @@ mod tests {
             launch_presets: None,
             input_enabled: None,
             input_profile: None,
+            anticheat_detected: None,
         }
     }
 

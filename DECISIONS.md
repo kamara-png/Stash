@@ -3,6 +3,25 @@
 Ambiguities resolved while building Stash. Update this file whenever a choice is
 made that is not dictated by the build prompt.
 
+## v0.4.1 (2026-12-20) - drawer links, anti-cheat gate, close confirmation, Fortnite tracking
+
+- **Website/GitHub buttons**: they used `window.open` and `target="_blank"`
+  inside the WebView, which never reaches the system browser. Both now use
+  the opener plugin (same path as news/SGDB links). Both URLs verified live
+  (HTTP 200).
+- **Anti-cheat (owner chose warn-and-confirm over hard-disable)**: detection
+  is cached per game (Migration 5) from Steam category 8 ("Valve Anti-Cheat
+  enabled", verified live), a running anti-cheat service (sc.exe list), and
+  local heuristics (Fortnite/EasyAntiCheat). Detected games still launch;
+  Stash Input only runs after confirming the ban-risk dialog, or the game
+  launches without it. Tray/grid launches never simulate input silently.
+  Absence of detection is never presented as safety.
+- **Close Stash confirmation**: the drawer power action now confirms first
+  (games keep running; Stash Input stops and playtime tracking ends).
+- **Fortnite playtime**: launch with FortniteLauncher.exe, track
+  FortniteClient-Win64-Shipping.exe. Epic scans now default the track
+  process accordingly, and Properties shows the tip for Fortnite titles.
+
 ## v0.4.0 (2026-12-19) - Stash Input
 
 - **Virtual pad**: VIIPER server (GPL-3.0-or-later) ships as a separate,

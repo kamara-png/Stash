@@ -11,7 +11,7 @@ Website and documentation: [stash-launcher.vercel.app](https://stash-launcher.ve
 Grab the latest installer from the [Releases page](https://github.com/kamara-png/Stash/releases).
 Once installed, Stash can update itself: **Settings → About → Check for updates**.
 
-> Status: **v0.4.0** - Stash Input: per-game keyboard/mouse to virtual Xbox 360 pad (VIIPER sidecar, driver install always asks first), profile editor, physical pad passthrough/remapping and HidHide-aware warnings. Off by default per game. Followed by v0.3.3, where the selection ring is back to its original offset
+> Status: **v0.4.1** - Website/GitHub drawer links fixed, anti-cheat detection with warn-and-confirm for Stash Input, Close Stash confirmation, and correct Fortnite playtime tracking. Followed by v0.4.0 - Stash Input: per-game keyboard/mouse to virtual Xbox 360 pad (VIIPER sidecar, driver install always asks first), profile editor, physical pad passthrough/remapping and HidHide-aware warnings. Off by default per game. Followed by v0.3.3, where the selection ring is back to its original offset
 > outline style, following v0.3.2's white logo everywhere, v0.3.1's
 > clearer focus highlight in Settings and across your games, and v0.3.0's
 > import scanner (Steam/Epic/folder), collections, tags,
@@ -103,11 +103,15 @@ owner will replace them with the final brand artwork.
 
 Ambiguities and deliberate trade-offs are recorded in [DECISIONS.md](DECISIONS.md).
 
-## Stash Input (v0.4.0)
+## Stash Input (v0.4.0, anti-cheat gate in v0.4.1)
 
 Per game, optionally turn your keyboard and mouse into a virtual Xbox 360 pad
 (Properties → Stash Input). Off by default. Warning: online anti-cheat may
 block or ban virtual/simulated input; use it only for offline games you trust.
+From v0.4.1, detected anti-cheat (Steam category, a running anti-cheat
+service, or Fortnite's EasyAntiCheat) makes every launch ask you to confirm
+the ban risk first, or launch without Stash Input. No detection never proves
+a game is safe.
 
 Setup, once: install the signed usbip-win2 driver (admin) from
 [github.com/vadimgrn/usbip-win2](https://github.com/vadimgrn/usbip-win2) and
@@ -122,12 +126,14 @@ Manual checks for Stash Input (need the driver, a game, or hardware):
 - [ ] Stop, then start again (second start in one session works).
 - [ ] Real controller-only game with Stash Input on: virtual pad detected at startup, play feels right.
 - [ ] Physical pad connected at launch: warning dialog with Recheck / Launch anyway; virtual slot shown on the game page.
+- [ ] Anti-cheat game (for example Fortnite or a VAC title) with Stash Input on: ban-risk confirm dialog appears; "Launch without Stash Input" plays normally with no pad.
+- [ ] Fortnite playtime: add via FortniteLauncher.exe with Track process FortniteClient-Win64-Shipping.exe; playtime grows while you play.
 - [ ] Alt-Tab away: normal keyboard; back: capture resumes within ~50 ms.
 - [ ] Ctrl+Alt+F10 mid-game: input off, keys pass through again.
 - [ ] Raw Input game: suppressed keys do not also reach the game.
 - [ ] Game running as administrator: elevated warning appears (keys may not register).
 
-Automated checks already run for 0.4.0: `cargo test`, `cargo clippy -D warnings`,
+Automated checks already run for 0.4.1: `cargo test`, `cargo clippy -D warnings`,
 `npm test`, `npm run typecheck`, `npm run build`, full Tauri build.
 
 ## Manual test checklist

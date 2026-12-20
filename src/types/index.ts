@@ -33,6 +33,9 @@ export interface Game {
   launchPresets: string | null;
   inputEnabled: boolean;
   inputProfile: string | null;
+  anticheatDetected: boolean;
+  anticheatDetail: string | null;
+  anticheatCheckedAt: number | null;
   collectionIds: string[];
 }
 
@@ -107,6 +110,7 @@ export interface GameInput {
   launchPresets?: string | null;
   inputEnabled?: boolean;
   inputProfile?: string | null;
+  anticheatDetected?: boolean;
 }
 
 export interface GamePatch {
@@ -131,6 +135,7 @@ export interface GamePatch {
   launchPresets?: string;
   inputEnabled?: boolean;
   inputProfile?: string | null;
+  anticheatDetected?: boolean;
 }
 
 export interface ShortcutInfo extends GameInput {}
@@ -292,4 +297,7 @@ export interface InputStatus {
 export interface InputPreflight {
   physicalSlots: number[];
   virtualSlot: number | null;
+  anticheatDetected: boolean;
+  anticheatDetail: string | null;
+  anticheatUnknown: boolean;
 }

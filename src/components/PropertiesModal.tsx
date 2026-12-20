@@ -231,6 +231,14 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
             Detect…
           </FocusableButton>
         </div>
+        {/Fortnite/i.test(current.title) && (
+          <p className="-mt-[var(--sp-2)] text-[length:var(--text-xs)] text-[var(--text-muted)]">
+            Fortnite tip: launch with FortniteLauncher.exe (.../FortniteGame/Binaries/Win64) and
+            set Track process to FortniteClient-Win64-Shipping.exe so playtime follows the real
+            game process after Epic finishes booting. Fortnite runs EasyAntiCheat: Stash Input
+            will ask for ban-risk confirmation before it starts.
+          </p>
+        )}
 
         <div className="grid grid-cols-2 gap-[var(--sp-3)]">
           <label className="block">
@@ -448,6 +456,13 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
             </span>
             Stash Input (keyboard and mouse as Xbox pad)
           </FocusableButton>
+          {current.anticheatDetected && (
+            <p className="text-[length:var(--text-xs)] text-[var(--danger)]">
+              Anti-cheat detected for this game ({current.anticheatDetail ?? "protected game"}).
+              Stash Input still works, but every launch asks you to confirm the ban risk first.
+              No detection never proves a game is safe.
+            </p>
+          )}
           {current.inputEnabled && (
             <>
               <p className="text-[length:var(--text-xs)] text-[var(--danger)]">

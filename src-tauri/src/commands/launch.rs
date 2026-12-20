@@ -37,6 +37,7 @@ async fn launch_impl(
     id: &str,
     args_override: Option<String>,
     input_launch_anyway: bool,
+    input_anticheat_confirmed: bool,
 ) -> AppResult<LaunchResult> {
     let game = {
         let db = lock_db(state)?;
@@ -67,9 +68,56 @@ async fn launch_impl(
     // they must never block launching or playtime. The physical-pad warning
     // with Recheck / Launch anyway happens in the UI; `input_launch_anyway`
     // is the UI's answer, and tray launches pass true (no UI to ask).
+    //
+    // Anti-cheat gate (0.4.1): when anti-cheat is detected for this game,
+    // Stash Input only starts after the user confirms the ban-risk warning
+    // in the UI. Unconfirmed foreground launches are refused with the same
+    // INVALID error the UI's preflight uses (the UI shows its dialog first;
+    // this is defence in depth for tray/other launches).
     let input_manager = app.state::<Arc<crate::services::input::InputManager>>();
     let mut input_started = false;
+    let mut anticheat_blocked = false;
     if game.input_enabled {
+        let (detected, detail) = crate::services::anticheat::is_anticheat_game(
+            &state.http,
+            &game,
+            game_queries::now_secs(),
+        )
+        .await;
+        let _ = detected;
+        if (detected || game.anticheat_checked_at.is_none())
+            && let Ok(db) = lock_db(state) {
+                let _ = crate::services::anticheat::persist(
+                    &db.conn,
+                    id,
+                    detected,
+                    detail.as_deref(),
+                    game_queries::now_secs(),
+                );
+            }
+        if detected && !input_anticheat_confirmed {
+            if !input_launch_anyway {
+                // Foreground UI launch: the UI shows its confirmation dialog
+                // first; reaching here unconfirmed means it was skipped.
+                return Err(AppError::invalid(format!(
+                    "Anti-cheat detected ({}) for {}. Stash Input needs the ban-risk warning confirmed first.",
+                    detail.as_deref().unwrap_or("protected game"),
+                    game.title
+                )));
+            }
+            // Tray/grid launches have no dialog: launch the game WITHOUT
+            // Stash Input and tell the user why (never silently simulate).
+            let _ = app.emit(
+                "toast",
+                json!({
+                    "level": "info",
+                    "message": format!("Stash Input not started for {}: anti-cheat detected ({}). Confirm the warning on the game page to use it.", game.title, detail.as_deref().unwrap_or("protected game"))
+                }),
+            );
+            anticheat_blocked = true;
+        }
+    }
+    if game.input_enabled && !anticheat_blocked {
         let will_track = game.track_process.is_some()
             || (game.launch_type == "exe" && !game.run_as_admin);
         if !will_track {
@@ -251,6 +299,7 @@ pub async fn launch_game(
     id: String,
     args_override: Option<String>,
     input_launch_anyway: Option<bool>,
+    input_anticheat_confirmed: Option<bool>,
 ) -> AppResult<LaunchResult> {
     launch_impl(
         &app,
@@ -259,6 +308,7 @@ pub async fn launch_game(
         &id,
         args_override,
         input_launch_anyway.unwrap_or(false),
+        input_anticheat_confirmed.unwrap_or(false),
     )
     .await
 }
@@ -268,8 +318,8 @@ pub async fn launch_by_id(app: &AppHandle, id: &str) -> AppResult<LaunchResult> 
     let state = app.state::<AppState>();
     let sessions = app.state::<Arc<SessionManager>>();
     // Tray launches have no dialog: warn in the log (done in launch_impl)
-    // and launch anyway.
-    launch_impl(app, state.inner(), sessions.inner(), id, None, true).await
+    // and launch anyway (without Stash Input when anti-cheat is detected).
+    launch_impl(app, state.inner(), sessions.inner(), id, None, true, false).await
 }
 
 #[tauri::command]

@@ -52,6 +52,14 @@ pub struct Game {
     /// Stash Input profile JSON (binding names only), as stored text.
     #[serde(default)]
     pub input_profile: Option<String>,
+    /// Anti-cheat detected for this game (0.4.1). Stash Input still works
+    /// only after the user confirms the ban-risk warning.
+    #[serde(default)]
+    pub anticheat_detected: bool,
+    #[serde(default)]
+    pub anticheat_detail: Option<String>,
+    #[serde(default)]
+    pub anticheat_checked_at: Option<i64>,
     /// Filled by the command layer from game_collections.
     #[serde(default)]
     pub collection_ids: Vec<String>,
@@ -158,6 +166,8 @@ pub struct GameInput {
     pub input_enabled: Option<bool>,
     #[serde(default)]
     pub input_profile: Option<String>,
+    #[serde(default)]
+    pub anticheat_detected: Option<bool>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -184,6 +194,7 @@ pub struct GamePatch {
     pub launch_presets: Option<String>,
     pub input_enabled: Option<bool>,
     pub input_profile: Option<String>,
+    pub anticheat_detected: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -220,7 +231,8 @@ impl Game {
          news_source, favorite, hidden, added_at, last_played_at, \
          total_playtime_secs, metadata_status, updated_at, \
          description, developer, release_year, user_rating, status, notes, \
-         tags, save_path, launch_presets, input_enabled, input_profile";
+         tags, save_path, launch_presets, input_enabled, input_profile, \
+         anticheat_detected, anticheat_detail, anticheat_checked_at";
 
     pub fn from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Self> {
         Ok(Self {
@@ -260,6 +272,9 @@ impl Game {
             launch_presets: row.get(28)?,
             input_enabled: row.get::<_, i64>(29)? != 0,
             input_profile: row.get(30)?,
+            anticheat_detected: row.get::<_, i64>(31)? != 0,
+            anticheat_detail: row.get(32)?,
+            anticheat_checked_at: row.get(33)?,
             collection_ids: Vec::new(),
             artwork: Vec::new(),
             unread_news: false,

@@ -62,6 +62,12 @@ pub struct InputPreflight {
     pub physical_slots: Vec<u32>,
     /// Slot our virtual pad already has, when one is running.
     pub virtual_slot: Option<u32>,
+    /// Anti-cheat detected for this game (0.4.1): the UI must warn and get
+    /// confirmation before Stash Input runs.
+    pub anticheat_detected: bool,
+    pub anticheat_detail: Option<String>,
+    /// True when nothing was detected but detection is not proof of safety.
+    pub anticheat_unknown: bool,
 }
 
 struct StatusShared {
@@ -143,6 +149,10 @@ impl InputManager {
         InputPreflight {
             physical_slots,
             virtual_slot,
+            // Filled by the input_preflight command (needs the DB + HTTP).
+            anticheat_detected: false,
+            anticheat_detail: None,
+            anticheat_unknown: true,
         }
     }
 
