@@ -122,6 +122,11 @@ pub fn run() -> AppResult<()> {
             });
             app.manage(sessions);
             app.manage(Arc::new(services::input::InputManager::new()));
+            // Restart Stash Input for sessions repair_on_startup resumed
+            // (it ran before the manager existed in setup order).
+            if let Some(input) = app.try_state::<Arc<services::input::InputManager>>() {
+                services::process_watch::restart_input_for_resumed(&app.handle().clone(), &input);
+            }
             app.manage(MetadataQueue::new());
             app.manage(news_queue);
 

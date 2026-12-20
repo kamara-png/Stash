@@ -47,7 +47,16 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
                         tracing::warn!(%error, "could not request Big Picture");
                     }
                 }
-                "quit" => app.exit(0),
+                "quit" => {
+                    // Tear down Stash Input (zero pad, unhook keys, restore
+                    // HidHide) before exiting, or cloaks/keys leak OS-wide.
+                    if let Some(input) =
+                        app.try_state::<std::sync::Arc<crate::services::input::InputManager>>()
+                    {
+                        input.stop_game("");
+                    }
+                    app.exit(0);
+                }
                 _ => {}
             }
         })

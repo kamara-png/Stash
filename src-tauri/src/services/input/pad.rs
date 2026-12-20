@@ -99,6 +99,16 @@ impl VirtualPad for ViiperPad {
     }
 }
 
+impl Drop for ViiperPad {
+    /// Never leak a live virtual device when a pad is dropped on an error
+    /// path (failed start, engine spawn failure): zero it and remove it.
+    fn drop(&mut self) {
+        let zero = PadState::default();
+        let _ = self.set_state(&zero);
+        let _ = self.client.bus_device_remove(self.bus_id, Some(&self.dev_id));
+    }
+}
+
 /// Discards everything; used by unit tests and as a safe fallback when the
 /// VIIPER daemon is unavailable so the caller can report "unavailable"
 /// instead of breaking launching.
@@ -122,6 +132,7 @@ pub fn ensure_viiper_server(addr: SocketAddr, candidates: &[std::path::PathBuf])
             continue;
         }
         let spawned = std::process::Command::new(exe)
+            .arg("server")
             .arg("--api.addr")
             .arg(addr.to_string())
             .arg("--update-notify=none")

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
 import { FocusableButton } from "./FocusableButton";
+import { InputProfileEditor } from "./InputProfileEditor";
 import { Modal } from "./Modal";
 import { useFocusableInput } from "../controller/useFocusableInput";
 import { api } from "../lib/api";
@@ -110,6 +111,7 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
   });
   const [form, setForm] = useState<Game | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [editingInput, setEditingInput] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [detecting, setDetecting] = useState(false);
   const [collectionSel, setCollectionSel] = useState<string[] | null>(null);
@@ -154,6 +156,8 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
         savePath: form.savePath ?? "",
         launchPresets:
           presetsLine !== null ? presetsToJson(lineToPresets(presetsLine)) : form.launchPresets ?? "",
+        inputEnabled: form.inputEnabled,
+        inputProfile: form.inputProfile ?? "",
       });
       if (collectionSel !== null) {
         await api.setGameCollections(gameId, collectionSel);
@@ -423,6 +427,49 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
           Run as administrator
         </FocusableButton>
 
+        <div className="flex flex-col gap-[var(--sp-1)] border-t border-[var(--border)] pt-[var(--sp-3)]">
+          <FocusableButton
+            id="prop-input"
+            group="modal"
+            role="switch"
+            aria-checked={current.inputEnabled}
+            onSelect={() => set("inputEnabled", !current.inputEnabled)}
+            className="flex items-center gap-[var(--sp-2)] text-[length:var(--text-sm)]"
+          >
+            <span
+              aria-hidden="true"
+              className={`relative h-6 w-11 shrink-0 rounded-full border border-[var(--border-strong)] ${current.inputEnabled ? "bg-[var(--accent-bright)]" : "bg-[var(--surface-2)]"}`}
+            >
+              <span
+                className={`absolute top-[3px] h-[18px] w-[18px] rounded-full transition-all ${current.inputEnabled ? "bg-black" : "bg-white"} ${
+                  current.inputEnabled ? "left-[23px]" : "left-[3px]"
+                }`}
+              />
+            </span>
+            Stash Input (keyboard and mouse as Xbox pad)
+          </FocusableButton>
+          {current.inputEnabled && (
+            <>
+              <p className="text-[length:var(--text-xs)] text-[var(--danger)]">
+                Warning: online games with anti-cheat may block virtual or simulated input, and can
+                ban accounts for it. Only enable this for offline games you trust.
+              </p>
+              <p className="text-[length:var(--text-xs)] text-[var(--text-muted)]">
+                Needs the VIIPER daemon and the usbip-win2 driver (admin install, asked separately,
+                never automatic). Ctrl+Alt+F10 turns it off instantly.
+              </p>
+              <FocusableButton
+                id="prop-input-edit"
+                group="modal"
+                onSelect={() => setEditingInput(true)}
+                className="mt-[var(--sp-1)] w-fit rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
+              >
+                Edit bindings…
+              </FocusableButton>
+            </>
+          )}
+        </div>
+
         {error && <p className="text-[length:var(--text-sm)] text-[var(--danger)]">{error}</p>}
 
         <div className="flex items-center justify-between border-t border-[var(--border)] pt-[var(--sp-4)]">
@@ -475,6 +522,15 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
             setDetecting(false);
           }}
           onClose={() => setDetecting(false)}
+        />
+      )}
+
+      {editingInput && (
+        <InputProfileEditor
+          gameId={gameId}
+          gameTitle={game.title}
+          onClose={() => setEditingInput(false)}
+          onSaved={(profile) => set("inputProfile", JSON.stringify(profile))}
         />
       )}
     </Modal>

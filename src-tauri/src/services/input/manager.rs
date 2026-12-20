@@ -80,9 +80,17 @@ struct Runtime {
     test_mode: bool,
 }
 
+impl Runtime {
+    fn engine_finished(&self) -> bool {
+        self.engine.as_ref().is_some_and(|h| h.is_finished())
+    }
+}
+
 pub struct InputManager {
     runtime: Mutex<Option<Runtime>>,
     cloaked_paths: Mutex<Vec<String>>,
+    /// Serialises start/stop so two hook threads can never coexist.
+    op_lock: Mutex<()>,
 }
 
 impl InputManager {
@@ -90,6 +98,7 @@ impl InputManager {
         Self {
             runtime: Mutex::new(None),
             cloaked_paths: Mutex::new(Vec::new()),
+            op_lock: Mutex::new(()),
         }
     }
 
@@ -97,10 +106,12 @@ impl InputManager {
         let mut out: Vec<PathBuf> = Vec::new();
         if let Ok(dir) = std::env::current_exe()
             && let Some(dir) = dir.parent() {
-                out.push(dir.join("viiper.exe"));
-                out.push(dir.join("binaries").join("viiper.exe"));
-                // Dev layout: src-tauri/target/debug/stash.exe -> src-tauri/binaries/
-                out.push(dir.join("..").join("..").join("binaries").join("viiper.exe"));
+                for name in ["viiper.exe", "viiper-x86_64-pc-windows-msvc.exe"] {
+                    out.push(dir.join(name));
+                    out.push(dir.join("binaries").join(name));
+                    // Dev layout: src-tauri/target/debug/stash.exe -> src-tauri/binaries/
+                    out.push(dir.join("..").join("..").join("binaries").join(name));
+                }
             }
         if let Ok(local) = std::env::var("LOCALAPPDATA") {
             out.push(PathBuf::from(local).join("VIIPER").join("viiper.exe"));
@@ -142,7 +153,9 @@ impl InputManager {
             ..InputStatus::default()
         };
         if let Ok(guard) = self.runtime.lock()
-            && let Some(rt) = guard.as_ref() {
+            && let Some(rt) = guard.as_ref()
+            && !rt.stop.load(Ordering::Relaxed)
+            && !rt.engine_finished() {
                 status.running = true;
                 status.game_id = Some(rt.game_id.clone());
                 status.test_mode = rt.test_mode;
@@ -160,7 +173,13 @@ impl InputManager {
     pub fn is_running_for(&self, game_id: &str) -> bool {
         self.runtime
             .lock()
-            .map(|r| r.as_ref().is_some_and(|rt| rt.game_id == game_id))
+            .map(|r| {
+                r.as_ref().is_some_and(|rt| {
+                    rt.game_id == game_id
+                        && !rt.stop.load(Ordering::Relaxed)
+                        && !rt.engine_finished()
+                })
+            })
             .unwrap_or(false)
     }
 
@@ -185,10 +204,13 @@ impl InputManager {
         target_names: HashSet<String>,
         test_mode: bool,
     ) -> Result<InputStatus, String> {
-        if self.is_running_for(game_id) {
-            return Ok(self.status(&[]));
-        }
-        self.stop_game(""); // stop anything else (empty id stops all)
+        // std Mutex is not reentrant: hold the op lock across start, and
+        // have start call stop_game_inner (never the locking stop_game).
+        let _op = self.op_lock.lock().map_err(|_| "input manager lock poisoned".to_string())?;
+        // Always stop any previous runtime first: a panic chord or sidecar
+        // crash leaves a finished engine behind (ghost runtime), and start
+        // must be able to replace it instead of no-opping forever.
+        self.stop_game_inner("");
 
         let addr = Self::addr();
         ensure_viiper_server(addr, &Self::candidate_exes())?;
@@ -204,27 +226,29 @@ impl InputManager {
         });
         let stop = Arc::new(AtomicBool::new(false));
 
-        // Identify our XInput slot by pulsing A and scanning.
+        // Identify our XInput slot by pulsing A and scanning. If no slot
+        // shows up (usbip-win2 driver missing or not humming yet), abort
+        // BEFORE installing hooks: swallowing keys with no pad is the worst
+        // failure mode.
         let pulse = PadState { buttons: btn::A, ..PadState::default() };
         let slot = pad
             .set_state(&pulse)
             .and_then(|()| {
-                let found = xinput::find_slot_with_button(btn::A, Duration::from_millis(800));
+                let found = xinput::find_slot_with_button(btn::A, Duration::from_millis(2500));
                 pad.set_state(&PadState::default())?;
                 Ok(found)
             })
             .unwrap_or(None);
-        if let Ok(mut s) = shared.slot.lock() {
-            *s = slot;
-        }
-
-        let hook_handle = match spawn_hooks(state.clone()) {
-            Ok(h) => h,
-            Err(e) => {
-                pad.disconnect();
-                return Err(e);
-            }
+        let Some(slot) = slot else {
+            pad.disconnect();
+            return Err(
+                "virtual pad created but never appeared as an XInput device. Install the usbip-win2 driver (admin, from github.com/vadimgrn/usbip-win2), then try again."
+                    .to_string(),
+            );
         };
+        if let Ok(mut s) = shared.slot.lock() {
+            *s = Some(slot);
+        }
 
         let physical: Option<Arc<PhysicalShared>> = if profile.physical_mode == "off" {
             None
@@ -239,26 +263,50 @@ impl InputManager {
                 .map(|_| shared_physical)
         };
 
-        let engine_shared = shared.clone();
-        let engine_stop = stop.clone();
-        let engine_state = state.clone();
-        let engine_physical = physical.clone();
-        let cloaked_after: Vec<String> = self.cloaked_paths.lock().map(|c| c.clone()).unwrap_or_default();
-        let engine = std::thread::Builder::new()
+        // Spawn the engine FIRST; it blocks on a channel until the hook
+        // handle is ready. That ordering means every failure below has a
+        // live thread to join and nothing owned-but-detached.
+        let (hook_tx, hook_rx) = std::sync::mpsc::channel::<Option<super::hook::HookHandle>>();
+        let engine_physical_for_thread = physical.clone();
+        let engine_state_for_thread = state.clone();
+        let engine_stop_for_thread = stop.clone();
+        let engine_shared_for_thread = shared.clone();
+        let cloaked_for_thread: Vec<String> = self
+            .cloaked_paths
+            .lock()
+            .map(|c| c.clone())
+            .unwrap_or_default();
+        let profile_for_thread = profile.clone();
+        let engine_thread = std::thread::Builder::new()
             .name("stash-input-engine".to_string())
-            .spawn(move || {
-                engine_loop(
+            .spawn(move || match hook_rx.recv() {
+                Ok(Some(hook_handle)) => engine_loop(
                     pad,
                     hook_handle,
-                    engine_state,
-                    engine_physical,
-                    engine_stop,
-                    engine_shared,
-                    profile,
-                    cloaked_after,
-                )
+                    engine_state_for_thread,
+                    engine_physical_for_thread,
+                    engine_stop_for_thread,
+                    engine_shared_for_thread,
+                    profile_for_thread,
+                    cloaked_for_thread,
+                ),
+                _ => {
+                    // Hook setup failed: unplug via Drop (ViiperPad) / here.
+                }
             })
             .map_err(|e| format!("engine thread failed: {e}"))?;
+
+        let hook_handle = match spawn_hooks(state.clone()) {
+            Ok(h) => h,
+            Err(e) => {
+                let _ = hook_tx.send(None);
+                let _ = engine_thread.join();
+                return Err(e);
+            }
+        };
+        let _ = hook_tx.send(Some(hook_handle));
+
+        let engine = engine_thread;
 
         let runtime = Runtime {
             game_id: game_id.to_string(),
@@ -279,6 +327,11 @@ impl InputManager {
     /// briefly while the engine thread tears down: zero pad, device removed,
     /// hooks gone, HidHide restored.
     pub fn stop_game(&self, game_id: &str) {
+        let _op = self.op_lock.lock();
+        self.stop_game_inner(game_id);
+    }
+
+    fn stop_game_inner(&self, game_id: &str) {
         let runtime = {
             let mut guard = match self.runtime.lock() {
                 Ok(g) => g,
@@ -356,6 +409,7 @@ fn engine_loop(
     let mut last_sent: Option<PadState> = None;
     let mut last_keepalive = Instant::now();
     let mut last_focus_refresh = Instant::now() - Duration::from_secs(1);
+    let mut last_focus_quick = Instant::now() - Duration::from_secs(1);
     let mut was_focused = false;
 
     loop {
@@ -364,8 +418,12 @@ fn engine_loop(
         }
         let now = Instant::now();
 
-        // Focus poll: foreground pid in the tracked set, refreshed from the
-        // process tree / exe-name match every 500 ms.
+        // Focus poll: cheap foreground-pid check every 50 ms (so alt-tab
+        // releases keys fast); full descendant/sysinfo refresh every 500 ms.
+        if now.duration_since(last_focus_quick) >= Duration::from_millis(50) {
+            last_focus_quick = now;
+            quick_focus_check(&state);
+        }
         if now.duration_since(last_focus_refresh) >= Duration::from_millis(500) {
             last_focus_refresh = now;
             refresh_focus(&state);
@@ -464,29 +522,53 @@ fn foreground_pid() -> Option<u32> {
     None
 }
 
+/// Cheap focus check between full refreshes: foreground pid in the known
+/// set (descendants were expanded at the last full refresh).
+fn quick_focus_check(state: &CaptureState) {
+    if state.test_mode.load(Ordering::Relaxed) {
+        return;
+    }
+    let Some(fg) = foreground_pid() else {
+        state.focused.store(false, Ordering::Relaxed);
+        return;
+    };
+    let known = state.inner.lock().map(|inner| inner.target_pids.contains(&fg)).unwrap_or(false);
+    if !known {
+        state.focused.store(false, Ordering::Relaxed);
+    }
+}
+
 fn refresh_focus(state: &CaptureState) {
     let fg = foreground_pid();
     let mut system = crate::services::process::new_system();
     system.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
-    if let Ok(mut inner) = state.inner.lock() {
-        // Follow the whole process tree from any known root pid.
-        let roots: Vec<u32> = inner.target_pids.iter().copied().collect();
-        for root in roots {
-            for pid in crate::services::process::pid_with_descendants(&system, root) {
-                inner.target_pids.insert(pid);
-            }
+    // Expand the process tree OUTSIDE the lock: hook callbacks block on
+    // this lock while capturing, so holding it during a full sysinfo scan
+    // would stall key suppression.
+    let roots: Vec<u32> = state
+        .inner
+        .lock()
+        .map(|inner| inner.target_pids.iter().copied().collect())
+        .unwrap_or_default();
+    let mut expanded: HashSet<u32> = HashSet::new();
+    for root in &roots {
+        for pid in crate::services::process::pid_with_descendants(&system, *root) {
+            expanded.insert(pid);
         }
+    }
+    if let Ok(mut inner) = state.inner.lock() {
+        // Replace (not extend) the pid set so dead pids cannot be reused by
+        // an unrelated process into a false focus match later.
+        inner.target_pids = expanded.clone();
         let focused = match fg {
-            Some(pid) => {
-                if inner.target_pids.contains(&pid) {
-                    true
-                } else if let Some(proc_) = system.process(sysinfo::Pid::from(pid as usize)) {
-                    let name = proc_.name().to_string_lossy().to_lowercase();
-                    inner.target_names.contains(&name)
-                } else {
-                    false
-                }
-            }
+            Some(pid) if expanded.contains(&pid) => true,
+            Some(pid) => system
+                .process(sysinfo::Pid::from(pid as usize))
+                .is_some_and(|proc_| {
+                    inner
+                        .target_names
+                        .contains(&proc_.name().to_string_lossy().to_lowercase())
+                }),
             None => false,
         };
         state.focused.store(focused || state.test_mode.load(Ordering::Relaxed), Ordering::Relaxed);

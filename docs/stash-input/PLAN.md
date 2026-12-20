@@ -77,15 +77,23 @@ approval and are never automated.
 ## Phases
 
 - [x] Phase 0: agents created (`.opencode/agents/`, OpenCode v2.6.0 format),
-      repo explored, this plan. Research: in progress.
-- [ ] Phase 1: pure mapping + hook + virtual pad, test mode for browser tester.
-- [ ] Phase 2: launch integration, first-run driver check, cleanup everywhere.
-- [ ] Phase 3: per-game JSON profiles + editor UI (click button, press key).
-- [ ] Phase 3b: physical pad to virtual Xbox via SDL3, guided mapping, HidHide.
-- [ ] Phase 4: physical controller to keyboard/mouse (SendInput) if time and
-      research allow; otherwise documented as deferred with the seam in place.
-- [ ] Release: bump 0.4.0 everywhere, cargo test + clippy, npm test/typecheck/
-      build, full Tauri build, reviewer pass, commit, tag v0.4.0, push.
+      repo explored, this plan. Research done (VIIPER usable, see Pricing
+      section; gilrs chosen over SDL3 for buildability on this machine).
+- [x] Phase 1: pure mapping + hook + virtual pad, test mode for browser
+      tester. Unit tested; VIIPER daemon ping/add verified live over TCP.
+- [x] Phase 2: launch integration (pad before spawn, cleanup in finalize
+      End mode, spawn-failure cleanup, quit paths, crash-resume restart),
+      first-run driver explanation in Controls and on start errors.
+- [x] Phase 3: per-game JSON profiles (Migration 4) + editor UI (click
+      button, press key / choose mouse button), sliders, reset.
+- [x] Phase 3b: physical pad to virtual Xbox via gilrs, guided mapping with
+      pad capture, keyboard+pad merge, keys mode, HidHide CLI wrapper
+      (detect only, install never automated).
+- [x] Phase 4: physical controller to keyboard/mouse via SendInput (keys
+      mode above, with stuck-key release on reader stop).
+- [x] Release prep: 0.4.0 everywhere; cargo test (59) + clippy, npm test
+      (24) + typecheck + build, full Tauri NSIS build; input-reviewer pass
+      with all blockers/majors fixed. Commit, tag v0.4.0, push pending.
 
 ## Manual checks only the owner can do (needs driver/game/hardware)
 

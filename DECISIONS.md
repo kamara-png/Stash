@@ -3,6 +3,52 @@
 Ambiguities resolved while building Stash. Update this file whenever a choice is
 made that is not dictated by the build prompt.
 
+## v0.4.0 (2026-12-19) - Stash Input
+
+- **Virtual pad**: VIIPER server (GPL-3.0-or-later) ships as a separate,
+  unmodified sidecar binary (`viiper-windows-amd64.exe` v0.10.1, downloaded
+  pinned in CI, gitignored locally) driven over its public TCP API by the MIT
+  `viiper-client` 0.10.1 crate. No libVIIPER/GPL code links into Stash.
+  Licences plus a GPL source offer ship as bundle resources
+  (`src-tauri/licenses/THIRD-PARTY.md`). usbip-win2 (BSD-2, signed x64) is
+  never bundled or installed by Stash: it needs an admin install, always
+  asked first and done by the user.
+- **Capture**: `WH_KEYBOARD_LL` + `WH_MOUSE_LL` hooks and Raw Input mouse
+  (deliberately no keyboard Raw Input registration in this process, which
+  would stop LL delivery to ourselves) on one thread with a message loop.
+  Bound keys are swallowed only while a window of the tracked process tree
+  is foreground (50 ms cheap check, 500 ms full refresh), except browser
+  test mode. Per Microsoft docs a nonzero LL return also hides the key from
+  Raw Input games in the normal separate-process case; elevated foreground
+  windows are detected and warned about (UIPI).
+- **Slot identity**: VIIPER has no slot API, so the pad pulses A and
+  `XInputGetState` is scanned (2.5 s). No slot means start aborts before
+  hooks install, so keys are never swallowed with no pad.
+- **Lifecycle**: pad created before game spawn (some games probe at
+  startup), cleanup in `process_watch::finalize` End mode only (never on
+  SleepSplit; the dead-on-wake branch stops input explicitly), spawn-failure
+  cleanup in `launch_impl`, quit paths (tray, drawer) stop input first,
+  crash-resumed sessions restart input after the manager is managed.
+  One runtime at a time, serialised by an op lock; start always replaces a
+  finished engine (panic chord Ctrl+Alt+F10 or sidecar death).
+- **Profiles**: Migration 4 columns `input_enabled` (default 0) and
+  `input_profile` JSON (binding names only, never typed text). Pure mapping
+  in Rust with unit tests: opposite directions cancel, diagonals clamp to
+  the unit circle, mouse stick has sensitivity/deadzone-compensation/curve/
+  exponential return-to-centre.
+- **Physical pads**: `gilrs` 0.11.2 (the brief allowed SDL3 or gilrs, and
+  SDL3's crate needs CMake/native SDL3 which this machine lacks; positional
+  South/East/West/North mapping is isolated so SDL3 can swap in later).
+  Guided per-controller remapping (capture from pad in the editor), saved
+  per game; keyboard and pad merge into one pad state; keys mode uses
+  SendInput. HidHide (MIT) is detected, never installed; cloaking needs
+  exact device-instance paths (USB companion path included) and is always
+  restored on exit.
+- **Not verified here**: anything needing the usbip-win2 driver, a real
+  game, or hardware (hardwaretester pad, Raw Input double-delivery,
+  elevated-game warning, alt-tab timing, stop/start twice). Manual
+  checklist is in the README.
+
 ## M1 — Foundation
 
 - **Scaffold**: created with `create-tauri-app@4.7.5`, `react-ts` template, Tauri 2,

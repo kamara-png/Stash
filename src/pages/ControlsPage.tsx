@@ -1,6 +1,8 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { FocusableButton } from "../components/FocusableButton";
+import { api } from "../lib/api";
 
 type LayoutKey = "xbox" | "playstation" | "generic" | "keyboard";
 
@@ -119,6 +121,98 @@ function KeyboardDiagram() {
   );
 }
 
+/** Stash Input status, driver state and hardwaretester test mode. */
+function StashInputSection() {
+  const queryClient = useQueryClient();
+  const { data: status } = useQuery({
+    queryKey: ["input-status"],
+    queryFn: api.inputStatus,
+    refetchInterval: 2000,
+  });
+  const invalidate = () => void queryClient.invalidateQueries({ queryKey: ["input-status"] });
+  const startTest = useMutation({ mutationFn: api.inputStartTest, onSuccess: invalidate });
+  const stop = useMutation({ mutationFn: api.inputStop, onSuccess: invalidate });
+  const busy = startTest.isPending || stop.isPending;
+  const error = startTest.error ?? stop.error;
+
+  return (
+    <section className="flex flex-col gap-[var(--sp-3)] rounded-[var(--radius-card)] bg-[var(--surface-1)]/40 p-[var(--sp-4)]">
+      <h2 className="text-[length:var(--text-lg)] font-semibold">Stash Input</h2>
+      <p className="max-w-prose text-[length:var(--text-sm)] text-[var(--text-muted)]">
+        Per game (Properties → Stash Input), your keyboard and mouse become a virtual Xbox 360
+        pad, so controller-only games work without a pad. Default: W A S D move, mouse aims the
+        right stick, Space is A, Left Ctrl is B, E is X, R is Y. Ctrl+Alt+F10 turns it off
+        instantly and cannot be remapped. It is off by default for every game.
+      </p>
+      <p className="text-[length:var(--text-sm)] text-[var(--danger)]">
+        Warning: online games with anti-cheat may block virtual or simulated input and can ban
+        accounts for it.
+      </p>
+      <ul className="flex max-w-prose flex-col gap-[var(--sp-1)] text-[length:var(--text-sm)]">
+        <li>
+          VIIPER daemon:{" "}
+          {status?.viiperRunning
+            ? "running"
+            : status?.viiperFound
+              ? "found next to Stash, will start on demand"
+              : "not found. Install VIIPER from github.com/Alia5/VIIPER (see THIRD-PARTY)"}
+        </li>
+        <li>
+          usbip-win2 driver: needs an administrator install from github.com/vadimgrn/usbip-win2.
+          Stash detects it and explains; it never installs drivers itself.
+        </li>
+        <li>
+          HidHide:{" "}
+          {status?.hidhideInstalled
+            ? "installed (physical pads can be hidden from games on request)"
+            : "not installed. Hiding a physical pad needs the HidHide driver (admin install, asked first; Stash never installs it)."}
+        </li>
+        <li>
+          Now:{" "}
+          {status?.running
+            ? status.testMode
+              ? `test mode (virtual pad in XInput slot ${status.slot ?? "?"})`
+              : `running for a game (slot ${status.slot ?? "?"})`
+            : "off"}
+          {status?.elevatedWarning &&
+            " Warning: the focused window is elevated, so captured keys may not reach it."}
+          {status?.padError && ` Pad stream lost: ${status.padError}`}
+          {status?.physicalError && ` Physical pad error: ${status.physicalError}`}
+        </li>
+      </ul>
+      <div className="flex flex-wrap items-center gap-[var(--sp-2)]">
+        <FocusableButton
+          id="input-test-start"
+          group="controls"
+          disabled={busy || status?.running}
+          onSelect={() => startTest.mutate()}
+          className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-50"
+        >
+          Start browser test
+        </FocusableButton>
+        <FocusableButton
+          id="input-test-stop"
+          group="controls"
+          disabled={busy || !status?.running}
+          onSelect={() => stop.mutate()}
+          className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)] disabled:opacity-50"
+        >
+          Stop
+        </FocusableButton>
+        <span className="text-[length:var(--text-xs)] text-[var(--text-muted)]">
+          Test mode ignores the game-focus rule: open hardwaretester.com/gamepad in your browser
+          and press keys.
+        </span>
+      </div>
+      {error && (
+        <p className="text-[length:var(--text-sm)] text-[var(--danger)]">
+          {error instanceof Error ? error.message : String(error)}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function ControlsPage() {
   const [layout, setLayout] = useState<LayoutKey>("xbox");
   const config = layout === "keyboard" ? null : configs[layout];
@@ -182,6 +276,8 @@ export function ControlsPage() {
           config && <Legend config={config} />
         )}
       </div>
+
+      <StashInputSection />
 
       <p className="font-[var(--font-label)] text-[length:var(--text-xs)] text-[var(--text-faint)]">
         Tip: in controller mode, the hint bar at the bottom of the window shows

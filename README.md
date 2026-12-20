@@ -103,6 +103,33 @@ owner will replace them with the final brand artwork.
 
 Ambiguities and deliberate trade-offs are recorded in [DECISIONS.md](DECISIONS.md).
 
+## Stash Input (v0.4.0)
+
+Per game, optionally turn your keyboard and mouse into a virtual Xbox 360 pad
+(Properties → Stash Input). Off by default. Warning: online anti-cheat may
+block or ban virtual/simulated input; use it only for offline games you trust.
+
+Setup, once: install the signed usbip-win2 driver (admin) from
+[github.com/vadimgrn/usbip-win2](https://github.com/vadimgrn/usbip-win2) and
+start the VIIPER daemon (bundled next to Stash, started on demand; or install
+from [github.com/Alia5/VIIPER](https://github.com/Alia5/VIIPER)). Ctrl+Alt+F10
+always turns Stash Input off instantly. The GPL licence, source offer and all
+third-party credits ship in `licenses/` (see THIRD-PARTY.md there).
+
+Manual checks for Stash Input (need the driver, a game, or hardware):
+
+- [ ] Controls → Stash Input → Start browser test, open hardwaretester.com/gamepad: pad appears, WASD and mouse move the sticks, Space/E/R/Q/F and mouse buttons register.
+- [ ] Stop, then start again (second start in one session works).
+- [ ] Real controller-only game with Stash Input on: virtual pad detected at startup, play feels right.
+- [ ] Physical pad connected at launch: warning dialog with Recheck / Launch anyway; virtual slot shown on the game page.
+- [ ] Alt-Tab away: normal keyboard; back: capture resumes within ~50 ms.
+- [ ] Ctrl+Alt+F10 mid-game: input off, keys pass through again.
+- [ ] Raw Input game: suppressed keys do not also reach the game.
+- [ ] Game running as administrator: elevated warning appears (keys may not register).
+
+Automated checks already run for 0.4.0: `cargo test`, `cargo clippy -D warnings`,
+`npm test`, `npm run typecheck`, `npm run build`, full Tauri build.
+
 ## Manual test checklist
 
 Automated tests cover the logic (`npm test`, `cargo test`); these flows need a

@@ -227,7 +227,10 @@ unsafe extern "system" fn keyboard_proc(n_code: i32, w_param: WPARAM, l_param: L
         if let Some(code) = code_for_vk(vk) {
             let source = format!("key:{code}");
             if state.capturing() {
-                if let Ok(mut inner) = state.inner.try_lock()
+                // Blocking lock while capturing: a try_lock fallthrough would
+                // pass the keydown to the game, drop it from `held`, then
+                // swallow the keyup and stick the key in the game.
+                if let Ok(mut inner) = state.inner.lock()
                     && inner.profile.target_for(&source).is_some() {
                         if is_down {
                             inner.held.insert(source.clone());
@@ -262,7 +265,7 @@ unsafe extern "system" fn mouse_proc(n_code: i32, w_param: WPARAM, l_param: LPAR
         || w_param.0 == WM_RBUTTONDOWN as usize
         || w_param.0 == WM_MBUTTONDOWN as usize;
     let _ = l_param;
-    if let Ok(mut inner) = state.inner.try_lock()
+    if let Ok(mut inner) = state.inner.lock()
         && inner.profile.target_for(source).is_some() {
             if is_down {
                 inner.held.insert(source.to_string());
@@ -327,15 +330,30 @@ pub struct HookHandle {
 pub fn spawn_hooks(state: Arc<CaptureState>) -> Result<HookHandle, String> {
     set_capture(state.clone());
     let (ready_tx, ready_rx) = std::sync::mpsc::channel::<Result<u32, String>>();
-    let join = std::thread::Builder::new()
+    let join = match std::thread::Builder::new()
         .name("stash-input-hook".to_string())
         .spawn(move || unsafe {
             run_hook_thread(ready_tx);
-        })
-        .map_err(|e| format!("hook thread spawn failed: {e}"))?;
-    let thread_id = ready_rx
-        .recv()
-        .map_err(|_| "hook thread died during setup".to_string())??;
+        }) {
+        Ok(j) => j,
+        Err(e) => {
+            clear_capture();
+            return Err(format!("hook thread spawn failed: {e}"));
+        }
+    };
+    let thread_id = match ready_rx.recv() {
+        Ok(Ok(id)) => id,
+        Ok(Err(e)) => {
+            clear_capture();
+            let _ = join.join();
+            return Err(e);
+        }
+        Err(_) => {
+            clear_capture();
+            let _ = join.join();
+            return Err("hook thread died during setup".to_string());
+        }
+    };
     Ok(HookHandle { thread_id, join })
 }
 
@@ -377,7 +395,12 @@ unsafe fn run_hook_thread(ready_tx: std::sync::mpsc::Sender<Result<u32, String>>
     };
     let atom = RegisterClassW(&wc);
     if atom == 0 {
-        return fail(ready_tx, "RegisterClassW failed".to_string());
+        // ERROR_CLASS_ALREADY_EXISTS (1410) on a second start in one process
+        // is fine: the class is still usable. Any other failure is fatal.
+        let err = std::io::Error::last_os_error();
+        if err.raw_os_error() != Some(1410) {
+            return fail(ready_tx, format!("RegisterClassW failed: {err}"));
+        }
     }
     let hwnd = match CreateWindowExW(
         Default::default(),
@@ -421,6 +444,17 @@ unsafe fn run_hook_thread(ready_tx: std::sync::mpsc::Sender<Result<u32, String>>
             return fail(ready_tx, format!("mouse hook failed: {e}"));
         }
     };
+
+    // Prime the message queue before signalling ready, so a WM_QUIT posted
+    // by stop_hooks can never race ahead of queue creation.
+    let mut priming = windows::Win32::UI::WindowsAndMessaging::MSG::default();
+    let _ = windows::Win32::UI::WindowsAndMessaging::PeekMessageW(
+        &mut priming,
+        None,
+        0,
+        0,
+        windows::Win32::UI::WindowsAndMessaging::PM_NOREMOVE,
+    );
 
     let _ = ready_tx.send(Ok(GetCurrentThreadId()));
 

@@ -63,7 +63,9 @@ export function LibraryPage() {
   const showHidden = Boolean(settings?.showHidden);
 
   const launch = useMutation({
-    mutationFn: (id: string) => api.launchGame(id),
+    // Grid launches have no preflight dialog: the backend warns in the log
+    // when a physical pad is connected and launches anyway (like the tray).
+    mutationFn: (id: string) => api.launchGame(id, undefined, true),
     onError: (cause) => console.error(cause),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["games"] }),
   });

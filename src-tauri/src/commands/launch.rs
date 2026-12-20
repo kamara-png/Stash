@@ -77,6 +77,13 @@ async fn launch_impl(
                 game = %game.title,
                 "Stash Input needs a tracked process to know when to stop; not started"
             );
+            let _ = app.emit(
+                "toast",
+                json!({
+                    "level": "info",
+                    "message": format!("Stash Input is on for {} but this game has no Track process, so it cannot know when to stop. Set Track process in Properties.", game.title)
+                }),
+            );
         } else {
             let preflight = input_manager.preflight();
             if !input_launch_anyway && !preflight.physical_slots.is_empty() {

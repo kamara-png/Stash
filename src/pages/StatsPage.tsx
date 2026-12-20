@@ -90,7 +90,7 @@ export function StatsPage() {
   const playRandom = async () => {
     if (!randomGame) return;
     try {
-      await api.launchGame(randomGame.id);
+      await api.launchGame(randomGame.id, undefined, true);
     } catch (cause) {
       pushToast("error", cause instanceof Error ? cause.message : String(cause));
     }

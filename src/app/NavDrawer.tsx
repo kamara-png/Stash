@@ -364,7 +364,12 @@ export function NavDrawer() {
               danger
               label="Close Stash"
               icon={<PowerIcon size={18} />}
-              onActivate={() => void exit(0).catch(() => undefined)}
+              onActivate={() => {
+                // Stop Stash Input first (unhook, zero pad, restore HidHide).
+                void api.inputStop().catch(() => undefined).finally(() => {
+                  void exit(0).catch(() => undefined);
+                });
+              }}
             />
             <p className="flex items-center gap-[var(--sp-2)] px-[var(--sp-1)] font-[var(--font-label)] text-[length:var(--text-xs)] text-[var(--text-faint)]">
               <ClockIcon size={13} />

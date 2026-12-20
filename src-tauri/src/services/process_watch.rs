@@ -373,11 +373,19 @@ async fn run_session(
             );
             if !running {
                 manager.remove(&spec.game_id);
+                // Game died during sleep: this branch never finalizes as
+                // End, so stop Stash Input here or hooks/pad leak.
+                if let Some(input) = app.try_state::<Arc<crate::services::input::InputManager>>() {
+                    input.stop_game(&spec.game_id);
+                }
                 return;
             }
             let Some(new_id) = start_new_session(&db, &spec.game_id, now, &spec.launched_by)
             else {
                 manager.remove(&spec.game_id);
+                if let Some(input) = app.try_state::<Arc<crate::services::input::InputManager>>() {
+                    input.stop_game(&spec.game_id);
+                }
                 return;
             };
             spec.session_id = new_id;
@@ -513,6 +521,39 @@ pub fn repair_on_startup(app: &AppHandle, db: &SharedDb, manager: &SharedManager
                     );
                 }
             }
+        }
+    }
+}
+
+/// Restart Stash Input for games whose sessions repair_on_startup resumed.
+/// Called from lib.rs setup AFTER the InputManager is managed (repair runs
+/// earlier in setup and the manager does not exist yet there). A resumed
+/// game had its virtual pad orphaned by the crashed Stash: start() replaces
+/// it. Failures only warn; playtime is unaffected.
+pub fn restart_input_for_resumed(app: &AppHandle, input: &Arc<crate::services::input::InputManager>) {
+    let Some(state) = app.try_state::<crate::AppState>() else {
+        return;
+    };
+    let games = match state.db.lock() {
+        Ok(db) => crate::db::games::list(&db.conn).unwrap_or_default(),
+        Err(_) => return,
+    };
+    let running = app.state::<Arc<SessionManager>>().running();
+    for game in games {
+        if !game.input_enabled || !running.contains(&game.id) {
+            continue;
+        }
+        let mut names: std::collections::HashSet<String> = std::collections::HashSet::new();
+        if let Some(track) = game.track_process.as_deref() {
+            names.insert(track.to_lowercase());
+        }
+        if let Some(file) = game.exe_path.as_deref().and_then(|exe| std::path::Path::new(exe).file_name()) {
+            names.insert(file.to_string_lossy().to_lowercase());
+        }
+        let profile =
+            crate::services::input::profile::parse_or_default(game.input_profile.as_deref());
+        if let Err(e) = input.start(&game.id, profile, names, false) {
+            tracing::warn!(game = %game.title, %e, "Stash Input restart after crash recovery failed");
         }
     }
 }

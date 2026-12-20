@@ -47,6 +47,8 @@ export function GamePage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [tab, setTab] = useState<"news" | "media">("news");
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [inputWarn, setInputWarn] = useState<number[] | null>(null);
+  const [pendingArgs, setPendingArgs] = useState<string | undefined>(undefined);
 
   const { data: game, isPending, isError, error } = useQuery({
     queryKey: ["game", id],
@@ -139,14 +141,62 @@ export function GamePage() {
   };
 
   const rumble = useRumble();
+
+  // Stash Input: poll status only when this game has it enabled.
+  const { data: inputStatus } = useQuery({
+    queryKey: ["input-status"],
+    queryFn: api.inputStatus,
+    enabled: Boolean(game?.inputEnabled),
+    refetchInterval: 2000,
+  });
+
   const launch = useMutation({
-    mutationFn: () => api.launchGame(id),
+    mutationFn: (vars: { args?: string; anyway?: boolean }) =>
+      api.launchGame(id, vars.args, vars.anyway ?? null),
     onSuccess: () => rumble(),
   });
   const launchPreset = useMutation({
-    mutationFn: (args: string) => api.launchGame(id, args),
+    mutationFn: (vars: string | { args: string; anyway?: boolean }) =>
+      typeof vars === "string"
+        ? api.launchGame(id, vars)
+        : api.launchGame(id, vars.args, vars.anyway ?? null),
     onSuccess: () => rumble(),
   });
+
+  // With Stash Input on, warn first when a physical pad is connected: the
+  // game may pick it over the virtual pad. Recheck re-probes; Launch anyway
+  // passes inputLaunchAnyway so the backend proceeds.
+  const requestLaunch = async (args?: string) => {
+    if (game?.inputEnabled) {
+      try {
+        const preflight = await api.inputPreflight();
+        if (preflight.physicalSlots.length > 0) {
+          setPendingArgs(args);
+          setInputWarn(preflight.physicalSlots);
+          return;
+        }
+      } catch {
+        // Preflight is advisory; the backend repeats the check.
+      }
+    }
+    if (args !== undefined) launchPreset.mutate(args);
+    else launch.mutate({});
+  };
+
+  const recheckInputWarning = async () => {
+    try {
+      const preflight = await api.inputPreflight();
+      if (preflight.physicalSlots.length === 0) {
+        setInputWarn(null);
+        if (pendingArgs !== undefined) launchPreset.mutate(pendingArgs);
+        else launch.mutate({});
+      } else {
+        setInputWarn(preflight.physicalSlots);
+      }
+    } catch {
+      setInputWarn(null);
+    }
+  };
   const forceQuit = useMutation({ mutationFn: () => api.forceQuit(id) });
   const favorite = useMutation({
     mutationFn: (value: boolean) => api.setFavorite(id, value),
@@ -257,7 +307,7 @@ export function GamePage() {
                 <FocusableButton
                   id="game-play"
                   group="actions"
-                  onSelect={() => launch.mutate()}
+                  onSelect={() => void requestLaunch()}
                   className="mt-[var(--sp-2)] inline-flex items-center gap-[var(--sp-2)] rounded-[var(--radius-sm)] bg-[var(--green)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-bold text-[#08130a] hover:brightness-110"
                 >
                   <PlayTriangleIcon size={20} />
@@ -310,6 +360,18 @@ export function GamePage() {
                 </p>
               )}
             </div>
+          )}
+
+          {game.inputEnabled && (
+            <p className="mt-[var(--sp-4)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
+              Stash Input:{" "}
+              {inputStatus?.running && inputStatus.gameId === id
+                ? `on (virtual pad in XInput slot ${inputStatus.slot ?? "?"})`
+                : "on for next launch"}
+              {inputStatus?.elevatedWarning &&
+                " Warning: this game window is elevated, so captured keys may not reach it. Launch Stash as administrator or close the game elevation."}
+              {inputStatus?.padError && ` Pad error: ${inputStatus.padError}`}
+            </p>
           )}
 
           <div className="mt-[var(--sp-4)] flex flex-wrap items-center gap-[var(--sp-2)]">
@@ -560,7 +622,7 @@ export function GamePage() {
                 group="modal"
                 onSelect={() => {
                   setMenuOpen(false);
-                  launchPreset.mutate(preset.args);
+                  void requestLaunch(preset.args);
                 }}
                 className={menuItem}
               >
@@ -622,6 +684,50 @@ export function GamePage() {
                 Remove game
               </FocusableButton>
             )}
+          </div>
+        </Modal>
+      )}
+
+      {inputWarn !== null && (
+        <Modal title="Physical controller connected" onClose={() => setInputWarn(null)}>
+          <div className="flex flex-col gap-[var(--sp-4)]">
+            <p className="text-[length:var(--text-sm)]">
+              A physical controller is connected (XInput slot{inputWarn.length > 1 ? "s" : ""}{" "}
+              {inputWarn.join(", ")}). The game may use it instead of Stash&apos;s virtual pad and
+              ignore your keyboard and mouse. Disconnect the real controller if you can, then
+              Recheck. Stash&apos;s own virtual pad is not counted here.
+            </p>
+            <div className="flex flex-wrap gap-[var(--sp-2)]">
+              <FocusableButton
+                id="input-warn-recheck"
+                group="modal"
+                onSelect={() => void recheckInputWarning()}
+                className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
+              >
+                Recheck
+              </FocusableButton>
+              <FocusableButton
+                id="input-warn-anyway"
+                group="modal"
+                onSelect={() => {
+                  const args = pendingArgs;
+                  setInputWarn(null);
+                  if (args !== undefined) launchPreset.mutate({ args, anyway: true });
+                  else launch.mutate({ anyway: true });
+                }}
+                className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-[var(--accent-ink)]"
+              >
+                Launch anyway
+              </FocusableButton>
+              <FocusableButton
+                id="input-warn-cancel"
+                group="modal"
+                onSelect={() => setInputWarn(null)}
+                className="px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] text-[var(--text-muted)]"
+              >
+                Cancel
+              </FocusableButton>
+            </div>
           </div>
         </Modal>
       )}

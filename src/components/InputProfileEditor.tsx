@@ -610,10 +610,3 @@ export function InputProfileEditor({
   );
 }
 
-// input-profile results are invalidated through the same key as the editor
-// query so a reopened editor never shows an older draft.
-async function queryKeyClientSafe(queryClient: {
-  invalidateQueries: (options: { queryKey: string[] }) => Promise<unknown>;
-}): Promise<void> {
-  await queryClient.invalidateQueries({ queryKey: ["input-profile"] });
-}
