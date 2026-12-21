@@ -3,6 +3,17 @@
 Ambiguities resolved while building Stash. Update this file whenever a choice is
 made that is not dictated by the build prompt.
 
+## v0.4.4 (2026-12-21) - fit window to screen on startup
+
+- **Window restored fullscreen/oversized after display changes**: a stale
+  window-state (`fullscreen: true`, 1920×1080) at 150% scaling restored a
+  clamped full-screen window with content cut off at the edges, and the
+  config default (1280×800 logical) exceeds a 720p logical display outright.
+  Setup now checks the restored window against the current monitor: if it is
+  fullscreen or extends outside the monitor, exit fullscreen and fit it to
+  92% of the screen, centered. Windows that already fit (including
+  maximized) are untouched.
+
 ## v0.4.3 (2026-12-21) - Fortnite (Xbox) playtime recording fix
 
 - **Xbox Fortnite never recorded**: the Xbox entry launches via
