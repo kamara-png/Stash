@@ -155,12 +155,32 @@ ALTER TABLE games ADD COLUMN anticheat_detail TEXT;
 ALTER TABLE games ADD COLUMN anticheat_checked_at INTEGER;
 "#;
 
+// v6: Fortnite entries added before the track remap existed (Epic launcher
+// name) or via Xbox (gamelaunchhelper.exe stub under C:\XboxGames\Fortnite)
+// track a helper that exits seconds after boot, so playtime never records —
+// not even for a Fortnite already open (the outside tracker watches for the
+// helper name, which is gone). Point them at the real shipping process.
+// gamelaunchhelper.exe is a generic Xbox stub, so only Fortnite-looking rows
+// (title or exe path) are remapped.
+const MIGRATION_6: &str = r#"
+UPDATE games SET track_process = 'FortniteClient-Win64-Shipping.exe'
+WHERE lower(coalesce(track_process, '')) = 'fortnitelauncher.exe'
+   OR (
+       lower(coalesce(track_process, '')) = 'gamelaunchhelper.exe'
+       AND (
+           lower(title) LIKE '%fortnite%'
+           OR lower(coalesce(exe_path, '')) LIKE '%fortnite%'
+       )
+   );
+"#;
+
 const MIGRATIONS: &[&str] = &[
     MIGRATION_1,
     MIGRATION_2,
     MIGRATION_3,
     MIGRATION_4,
     MIGRATION_5,
+    MIGRATION_6,
 ];
 
 fn now_secs() -> i64 {
@@ -230,5 +250,63 @@ mod tests {
         // games, artwork, play_sessions, news_items, news_fetch_log, settings,
         // collections, game_collections plus schema_migrations.
         assert_eq!(tables, 9);
+    }
+
+    #[test]
+    fn migration_6_retargets_fortnite_helpers_only() {
+        let mut conn = Connection::open_in_memory().expect("in-memory database must open");
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS schema_migrations (
+                version INTEGER PRIMARY KEY,
+                applied_at INTEGER NOT NULL
+            );",
+        )
+        .expect("schema_migrations");
+        for (index, sql) in MIGRATIONS[..5].iter().enumerate() {
+            conn.execute_batch(sql).expect("migration must run");
+            conn.execute(
+                "INSERT INTO schema_migrations (version, applied_at) VALUES (?1, 0)",
+                [index as i64 + 1],
+            )
+            .expect("version recorded");
+        }
+        let insert = |id: &str, title: &str, exe: &str, track: &str| {
+            conn.execute(
+                "INSERT INTO games (id, title, launch_type, exe_path, track_process, added_at, updated_at)
+                 VALUES (?1, ?2, 'exe', ?3, ?4, 0, 0)",
+                rusqlite::params![id, title, exe, track],
+            )
+            .expect("game must insert");
+        };
+        insert(
+            "fn",
+            "Fortnite",
+            r"C:\XboxGames\Fortnite\Content\gamelaunchhelper.exe",
+            "gamelaunchhelper.exe",
+        );
+        insert(
+            "epic",
+            "Fortnite",
+            r"C:\Games\Fortnite\FortniteLauncher.exe",
+            "FortniteLauncher.exe",
+        );
+        insert(
+            "other",
+            "Some Xbox Game",
+            r"C:\XboxGames\Other\Content\gamelaunchhelper.exe",
+            "gamelaunchhelper.exe",
+        );
+
+        run(&mut conn).expect("migration 6 must run");
+
+        let track_of = |id: &str| -> String {
+            conn.query_row("SELECT track_process FROM games WHERE id = ?1", [id], |row| {
+                row.get(0)
+            })
+            .expect("game must exist")
+        };
+        assert_eq!(track_of("fn"), "FortniteClient-Win64-Shipping.exe");
+        assert_eq!(track_of("epic"), "FortniteClient-Win64-Shipping.exe");
+        assert_eq!(track_of("other"), "gamelaunchhelper.exe");
     }
 }

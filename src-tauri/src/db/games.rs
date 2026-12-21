@@ -20,6 +20,28 @@ pub fn valid_status(status: &str) -> AppResult<String> {
 fn empty_to_none(value: Option<String>) -> Option<String> {
     value.filter(|s| !s.trim().is_empty())
 }
+
+/// Fortnite boots through a short-lived helper that exits while the real game
+/// (FortniteClient-Win64-Shipping.exe) keeps running: FortniteLauncher.exe on
+/// Epic, or gamelaunchhelper.exe on Xbox (C:\XboxGames\Fortnite\...). Tracking
+/// the helper ends (or never starts) playtime seconds after boot — including
+/// for a Fortnite that is already open, which the outside tracker looks for by
+/// this name. gamelaunchhelper.exe is a generic Xbox stub, so it is only
+/// remapped when the game is recognisably Fortnite (title or path).
+fn effective_track_process(title: &str, exe_path: Option<&str>, track: String) -> String {
+    let base = track
+        .rsplit(['\\', '/'])
+        .next()
+        .unwrap_or(&track)
+        .to_lowercase();
+    let is_fortnite = title.to_lowercase().contains("fortnite")
+        || exe_path.is_some_and(|path| path.to_lowercase().contains("fortnite"));
+    if base == "fortnitelauncher.exe" || (base == "gamelaunchhelper.exe" && is_fortnite) {
+        "FortniteClient-Win64-Shipping.exe".to_string()
+    } else {
+        track
+    }
+}
 use crate::services::title::clean_title;
 
 pub fn now_secs() -> i64 {
@@ -111,16 +133,8 @@ pub fn insert(conn: &mut Connection, input: &GameInput) -> AppResult<Game> {
             .and_then(|path| std::path::Path::new(path).file_name())
             .map(|name| name.to_string_lossy().into_owned())
     });
-    // Fortnite boots through FortniteLauncher.exe, which exits while the
-    // real game (FortniteClient-Win64-Shipping.exe) keeps running. Tracking
-    // the launcher would end playtime seconds after boot, so default to the
-    // shipping process. Users can still override it in Properties.
     let track_process = track_process.map(|track| {
-        if track.eq_ignore_ascii_case("FortniteLauncher.exe") {
-            "FortniteClient-Win64-Shipping.exe".to_string()
-        } else {
-            track
-        }
+        effective_track_process(&input.title, exe_path.as_deref(), track)
     });
     let news_source = input.news_source.clone().unwrap_or_else(|| "steam".to_string());
 
@@ -201,6 +215,14 @@ pub fn update(conn: &mut Connection, id: &str, patch: &GamePatch) -> AppResult<G
         Some(tags) => clean_tags(tags).join(","),
         None => existing.tags.join(","),
     };
+    // Same Fortnite helper remap as insert: a game added before the remap
+    // existed (or via Xbox gamelaunchhelper.exe) must not keep tracking the
+    // short-lived boot helper just because Properties saved it back.
+    let track_process = patch
+        .track_process
+        .clone()
+        .or(existing.track_process)
+        .map(|track| effective_track_process(title, exe_path.as_deref(), track));
     conn.execute(
         "UPDATE games SET
             title = ?2, sort_title = ?3, exe_path = ?4, launch_url = ?5,
@@ -219,10 +241,7 @@ pub fn update(conn: &mut Connection, id: &str, patch: &GamePatch) -> AppResult<G
             launch_url,
             patch.working_dir.clone().or(existing.working_dir),
             patch.launch_args.clone().or(existing.launch_args),
-            patch
-                .track_process
-                .clone()
-                .or(existing.track_process),
+            track_process,
             patch
                 .run_as_admin
                 .map(i64::from)
@@ -341,6 +360,26 @@ mod tests {
 
         let error = insert(&mut conn, &sample_input()).expect_err("duplicate must fail");
         assert_eq!(error.code(), "CONFLICT");
+    }
+
+    #[test]
+    fn xbox_fortnite_tracks_the_shipping_process_not_the_helper() {
+        let mut conn = test_db();
+        let mut input = sample_input();
+        input.title = "Fortnite".into();
+        input.exe_path = Some(r"C:\XboxGames\Fortnite\Content\gamelaunchhelper.exe".into());
+        let game = insert(&mut conn, &input).expect("game must be added");
+        assert_eq!(
+            game.track_process.as_deref(),
+            Some("FortniteClient-Win64-Shipping.exe")
+        );
+
+        // gamelaunchhelper.exe is a generic Xbox stub: other games keep it.
+        let mut other = sample_input();
+        other.title = "Some Xbox Game".into();
+        other.exe_path = Some(r"C:\XboxGames\Other\Content\gamelaunchhelper.exe".into());
+        let game = insert(&mut conn, &other).expect("game must be added");
+        assert_eq!(game.track_process.as_deref(), Some("gamelaunchhelper.exe"));
     }
 
     #[test]

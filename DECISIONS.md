@@ -3,6 +3,19 @@
 Ambiguities resolved while building Stash. Update this file whenever a choice is
 made that is not dictated by the build prompt.
 
+## v0.4.3 (2026-12-21) - Fortnite (Xbox) playtime recording fix
+
+- **Xbox Fortnite never recorded**: the Xbox entry launches via
+  `gamelaunchhelper.exe`, a short-lived stub that exits while
+  `FortniteClient-Win64-Shipping.exe` keeps running. The v0.4.1 remap only
+  covered Epic's `FortniteLauncher.exe` and only new inserts, so launches
+  recorded ~20 s and an already-open Fortnite was never picked up by the
+  outside tracker (it watches for the helper name). `effective_track_process`
+  (insert + update) now remaps the Xbox helper too — gated on the game being
+  recognisably Fortnite, since the stub is generic — and migration 6
+  retargets existing rows. Verified live: with Fortnite already open, Stash
+  opened an `outside` session within 15 s of starting and heartbeats advanced.
+
 ## v0.4.2 (2026-12-20) - installer VIIPER lock fix
 
 - **"Error opening file for writing: viiper.exe" on update**: Stash spawns the

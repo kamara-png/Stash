@@ -233,9 +233,9 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
         </div>
         {/Fortnite/i.test(current.title) && (
           <p className="-mt-[var(--sp-2)] text-[length:var(--text-xs)] text-[var(--text-muted)]">
-            Fortnite tip: launch with FortniteLauncher.exe (.../FortniteGame/Binaries/Win64) and
-            set Track process to FortniteClient-Win64-Shipping.exe so playtime follows the real
-            game process after Epic finishes booting. Fortnite runs EasyAntiCheat: Stash Input
+            Fortnite tip: launch with FortniteLauncher.exe (Epic) or gamelaunchhelper.exe (Xbox),
+            and set Track process to FortniteClient-Win64-Shipping.exe so playtime follows the real
+            game process after the boot helper exits. Fortnite runs EasyAntiCheat: Stash Input
             will ask for ban-risk confirmation before it starts.
           </p>
         )}
