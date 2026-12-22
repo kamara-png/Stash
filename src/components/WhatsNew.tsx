@@ -5,10 +5,45 @@ import { FocusableButton } from "./FocusableButton";
 import { Modal } from "./Modal";
 import { api } from "../lib/api";
 
-const CHANGES = [
-  "The selection ring is back to its original style, a white outline sitting just off the button or game tile, so you can see what is selected without the ring covering it. Especially handy on white buttons.",
-  "The Stash logo is now white everywhere, title bar, empty library, favicon and the app icon itself.",
-];
+/**
+ * Release notes keyed by version. Add the new version's entry whenever the
+ * version is bumped — this is what stops every update showing the same stale
+ * text. Versions between the last one the user saw and the current one are
+ * all listed, newest first.
+ */
+const CHANGES_BY_VERSION: Record<string, string[]> = {
+  "0.3.3": [
+    "The selection ring is back to its original style, a white outline sitting just off the button or game tile, so you can see what is selected without the ring covering it. Especially handy on white buttons.",
+    "The Stash logo is now white everywhere, title bar, empty library, favicon and the app icon itself.",
+  ],
+  "0.4.5": [
+    "Check for updates moved into the menu, right above Close Stash. When an update is ready, the button gets a dot and the bell in the title bar shows it as a notification too.",
+    "The update popup now gives you two ways to install: Install and restart, or Install and close. Close Stash offers Update and close as well whenever an update is ready.",
+    "Close Stash gained a Sleep to tray option — the window hides away and Stash keeps running in the tray, Stash Input included.",
+    "Popup windows can now be resized by dragging their bottom-right corner.",
+  ],
+};
+
+function compareVersions(a: string, b: string): number {
+  const pa = a.replace(/^v/, "").split(".").map((n) => Number.parseInt(n, 10) || 0);
+  const pb = b.replace(/^v/, "").split(".").map((n) => Number.parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+/** Changes for every version after `lastSeen` up to `current` (newest first). */
+function changesSince(lastSeen: string | null | undefined, current: string): string[] {
+  const changes = Object.entries(CHANGES_BY_VERSION)
+    .filter(([v]) => compareVersions(v, current) <= 0 && (!lastSeen || compareVersions(v, lastSeen) > 0))
+    .sort(([a], [b]) => compareVersions(b, a))
+    .flatMap(([, entries]) => entries);
+  return changes.length > 0
+    ? changes
+    : ["Bug fixes and improvements — see the GitHub releases page for the full details."];
+}
 
 /** Shown once per version to existing users (never on a fresh empty library). */
 export function WhatsNew() {
@@ -39,7 +74,10 @@ export function WhatsNew() {
   return (
     <Modal title={`What's new in Stash ${version}`} onClose={dismiss}>
       <ul className="mb-[var(--sp-5)] flex list-disc flex-col gap-[var(--sp-2)] pl-[var(--sp-5)] text-[length:var(--text-sm)] leading-relaxed text-[var(--text-muted)]">
-        {CHANGES.map((change) => (
+        {changesSince(
+          typeof settings?.lastSeenVersion === "string" ? settings.lastSeenVersion : null,
+          version,
+        ).map((change) => (
           <li key={change}>{change}</li>
         ))}
       </ul>

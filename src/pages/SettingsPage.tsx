@@ -1,10 +1,7 @@
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { relaunch } from "@tauri-apps/plugin-process";
-import { check } from "@tauri-apps/plugin-updater";
-import type { Update } from "@tauri-apps/plugin-updater";
 import type { ReactNode } from "react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 
@@ -12,6 +9,7 @@ import { FocusableButton } from "../components/FocusableButton";
 import { useFocusableInput } from "../controller/useFocusableInput";
 import { api } from "../lib/api";
 import { useUiStore } from "../store/uiStore";
+import { useUpdateStore } from "../lib/updater";
 import type { Settings } from "../types";
 
 function SgdbKeySection() {
@@ -713,62 +711,14 @@ function DataSection() {
   );
 }
 
-type UpdateState =
-  | "idle"
-  | "checking"
-  | "uptodate"
-  | "available"
-  | "installing"
-  | "error";
-
 function UpdateButton() {
-  const [state, setState] = useState<UpdateState>("idle");
-  const [version, setVersion] = useState<string | null>(null);
-  const [progress, setProgress] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-  const pending = useRef<Update | null>(null);
-
-  const checkNow = async () => {
-    setState("checking");
-    setError(null);
-    try {
-      const update = await check();
-      pending.current = update;
-      if (update) {
-        setVersion(update.version);
-        setState("available");
-      } else {
-        setState("uptodate");
-      }
-    } catch (cause) {
-      setState("error");
-      setError(cause instanceof Error ? cause.message : String(cause));
-    }
-  };
-
-  const install = async () => {
-    const update = pending.current;
-    if (!update) return;
-    setState("installing");
-    setProgress(0);
-    try {
-      let total = 0;
-      let downloaded = 0;
-      await update.downloadAndInstall((event) => {
-        if (event.event === "Started" && event.data.contentLength) {
-          total = event.data.contentLength;
-        } else if (event.event === "Progress") {
-          downloaded += event.data.chunkLength;
-          if (total > 0) setProgress(Math.min(1, downloaded / total));
-        }
-      });
-      // The update is installed; restart into the new version.
-      await relaunch();
-    } catch (cause) {
-      setState("error");
-      setError(cause instanceof Error ? cause.message : String(cause));
-    }
-  };
+  const state = useUpdateStore((s) => s.status);
+  const version = useUpdateStore((s) => s.version);
+  const progress = useUpdateStore((s) => s.progress);
+  const error = useUpdateStore((s) => s.error);
+  const checkForUpdates = useUpdateStore((s) => s.checkForUpdates);
+  const installUpdate = useUpdateStore((s) => s.installUpdate);
+  const available = state === "available" || state === "installing";
 
   const label =
     state === "checking"
@@ -784,20 +734,32 @@ function UpdateButton() {
           id="about-check-updates"
           group="settings"
           disabled={state === "checking" || state === "installing"}
-          onSelect={() => void checkNow()}
+          onSelect={() => void checkForUpdates()}
           className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)] disabled:opacity-50"
         >
           {label}
         </FocusableButton>
-        {state === "available" && (
-          <FocusableButton
-            id="about-install-update"
-            group="settings"
-            onSelect={() => void install()}
-            className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-[var(--accent-ink)]"
-          >
-            Install {version} and restart
-          </FocusableButton>
+        {available && (
+          <>
+            <FocusableButton
+              id="about-install-update"
+              group="settings"
+              disabled={state === "installing"}
+              onSelect={() => void installUpdate("restart")}
+              className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-50"
+            >
+              Install {version} and restart
+            </FocusableButton>
+            <FocusableButton
+              id="about-install-update-close"
+              group="settings"
+              disabled={state === "installing"}
+              onSelect={() => void installUpdate("close")}
+              className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)] disabled:opacity-50"
+            >
+              Install {version} and close
+            </FocusableButton>
+          </>
         )}
         {state === "uptodate" && (
           <span className="text-[length:var(--text-sm)] text-[var(--success)]">
@@ -830,7 +792,7 @@ function AboutSection() {
 
   return (
     <Section title="About">
-      <p className="text-[length:var(--text-base)]">Stash {version ?? "0.4.4"}</p>
+      <p className="text-[length:var(--text-base)]">Stash {version ?? "0.4.5"}</p>
       <p className="mt-[var(--sp-1)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
         A fast, controller-friendly game launcher for Windows with inspiration taken from mainly Steam and Heroic. Made by Calvin Kamara.
       </p>

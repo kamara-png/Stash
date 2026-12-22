@@ -43,6 +43,25 @@ export function PowerIcon({ size = 20, className }: IconProps) {
   );
 }
 
+/** Download arrow, used for "Check for updates". */
+export function UpdateIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg width={size} height={size} {...outline} className={className}>
+      <path d="M12 4v11M7.5 11.5 12 16l4.5-4.5" />
+      <path d="M4.5 19.5h15" />
+    </svg>
+  );
+}
+
+/** Crescent moon, used for the Sleep (hide to tray) action. */
+export function MoonIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg width={size} height={size} {...outline} className={className}>
+      <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5Z" />
+    </svg>
+  );
+}
+
 /** Bell, used for notifications (unread news). */
 export function BellIcon({ size = 20, className }: IconProps) {
   return (

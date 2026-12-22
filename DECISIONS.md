@@ -3,6 +3,28 @@
 Ambiguities resolved while building Stash. Update this file whenever a choice is
 made that is not dictated by the build prompt.
 
+## v0.4.5 (2026-12-22) - update UX, sleep to tray, resizable popups, per-version What's New
+
+- **One shared updater store** (`src/lib/updater.ts`): the Settings check, the
+  drawer button, the bell notification and both popups all read/write the same
+  state, so an update found by the silent startup check shows its dot on
+  "Check for updates" and its entry in the notification panel with no user
+  action. Marking notifications read records the seen version in localStorage.
+- **Install modes**: "restart" (existing) and "close" (installs, stops Stash
+  Input, exits without reopening) are offered in both the update popup and
+  Settings; Close Stash shows "Update and close" only when an update is known.
+  On Windows the installer may already exit the app, so the terminal
+  relaunch/exit after a successful install is best-effort.
+- **Sleep to tray**: hides the window only — no Input stop, no playtime change,
+  same as the existing close-to-tray/tray toggle behaviour.
+- **Resizable popups**: `Modal` now uses CSS `resize: both` (mouse drag on the
+  bottom-right corner) with sensible min/max sizes. The app window itself was
+  already `resizable: true` in tauri.conf.json.
+- **What's New per version**: notes are keyed by version in WhatsNew.tsx and
+  every version after the user's last-seen one (up to current) is listed,
+  instead of one hardcoded list being shown for every update. Bump the version
+  AND add its CHANGES_BY_VERSION entry together.
+
 ## v0.4.4 (2026-12-21) - fit window to screen on startup
 
 - **Window restored fullscreen/oversized after display changes**: a stale

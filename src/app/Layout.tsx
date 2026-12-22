@@ -23,6 +23,7 @@ import { enterPage } from "../controller/registry";
 import { pathToDraft } from "../lib/addGame";
 import { api } from "../lib/api";
 import { useAppEvents, useRunningSessions } from "../lib/events";
+import { useUpdateStore } from "../lib/updater";
 import { useUiStore } from "../store/uiStore";
 
 const backdropGradient = (url: string) =>
@@ -83,6 +84,13 @@ export function Layout() {
   const setActiveModal = useUiStore((state) => state.setActiveModal);
 
   useAppEvents();
+
+  // Quietly check once on startup so an available update shows its dot on
+  // "Check for updates" and its entry in the notification panel without the
+  // user having to look. Failures (offline, dev) stay silent.
+  useEffect(() => {
+    void useUpdateStore.getState().checkForUpdates({ silent: true });
+  }, []);
 
   // Remember the focused element per page so Back returns to the same card.
   useEffect(() => {

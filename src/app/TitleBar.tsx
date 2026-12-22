@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { FocusableButton } from "../components/FocusableButton";
 import { BellIcon, MagnifierIcon, WifiIcon } from "../components/icons";
 import { api } from "../lib/api";
+import { useUpdateStore } from "../lib/updater";
 import { useUiStore } from "../store/uiStore";
 
 const appWindow = getCurrentWindow();
@@ -88,7 +89,14 @@ function StatusCluster() {
     queryKey: ["news", null, false, true],
     queryFn: () => api.getNews(null, false, true),
   });
-  const unread = unreadNews?.items.length ?? 0;
+  const unreadNewsCount = unreadNews?.items.length ?? 0;
+  // An unseen update is a notification too: it bumps the bell badge and
+  // appears as its own entry below.
+  const updateVersion = useUpdateStore((state) => state.version);
+  const updateUnread = useUpdateStore((state) => state.hasUnreadUpdate());
+  const markUpdateRead = useUpdateStore((state) => state.markUpdateRead);
+  const setUpdatePromptOpen = useUpdateStore((state) => state.setPromptOpen);
+  const unread = unreadNewsCount + (updateUnread ? 1 : 0);
 
   const markAllRead = useMutation({
     mutationFn: async () => {
@@ -97,6 +105,7 @@ function StatusCluster() {
       if (ids.length > 0) await api.markNewsRead(ids);
     },
     onSuccess: () => {
+      markUpdateRead();
       void queryClient.invalidateQueries({ queryKey: ["news"] });
       void queryClient.invalidateQueries({ queryKey: ["games"] });
       pushToast("info", "All notifications marked as read.");
@@ -254,6 +263,33 @@ function StatusCluster() {
                 {unread > 0 ? `${unread} unread` : "All caught up"}
               </p>
             </div>
+            {updateUnread && (
+              <FocusableButton
+                id="bell-update"
+                group="bell-menu"
+                onSelect={() => {
+                  setBellOpen(false);
+                  setUpdatePromptOpen(true);
+                }}
+                className={menuButton}
+              >
+                <span className="flex items-center gap-[var(--sp-2)]">
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 shrink-0 rounded-full bg-[var(--accent-bright)]"
+                  />
+                  <span>
+                    <span className="block font-semibold">Update available</span>
+                    <span className="block text-[length:var(--text-xs)] text-[var(--text-muted)]">
+                      Stash {updateVersion} is ready to install.
+                    </span>
+                  </span>
+                </span>
+                <span className="shrink-0 text-[length:var(--text-xs)] text-[var(--text-muted)]">
+                  Review
+                </span>
+              </FocusableButton>
+            )}
             <FocusableButton
               id="bell-mark-read"
               group="bell-menu"

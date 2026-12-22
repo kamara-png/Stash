@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { exit } from "@tauri-apps/plugin-process";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
@@ -16,9 +17,11 @@ import {
   HomeIcon,
   LibraryIcon,
   LinkIcon,
+  MoonIcon,
   NewsIcon,
   PlusIcon,
   PowerIcon,
+  UpdateIcon,
 } from "../components/icons";
 import { FocusableButton } from "../components/FocusableButton";
 import { Modal } from "../components/Modal";
@@ -26,6 +29,7 @@ import { captureFocus, focusFirstInGroup, restoreFocus } from "../controller/reg
 import { useFocusable } from "../controller/useFocusable";
 import { pickGamesToAdd } from "../lib/addGame";
 import { api } from "../lib/api";
+import { useUpdateStore } from "../lib/updater";
 import { useUiStore } from "../store/uiStore";
 import type { Game } from "../types";
 
@@ -176,6 +180,7 @@ function DrawerButton({
   icon,
   active = false,
   danger = false,
+  dot = false,
   onActivate,
 }: {
   id: string;
@@ -183,6 +188,8 @@ function DrawerButton({
   icon: React.ReactNode;
   active?: boolean;
   danger?: boolean;
+  /** Small notification dot drawn on the label (e.g. an update is ready). */
+  dot?: boolean;
   onActivate: () => void;
 }) {
   const { ref, focused } = useFocusable({
@@ -216,7 +223,18 @@ function DrawerButton({
       >
         {icon}
       </span>
-      {label}
+      <span className="flex items-center gap-[var(--sp-2)]">
+        {label}
+        {dot && (
+          <>
+            <span
+              aria-hidden="true"
+              className="h-2 w-2 shrink-0 rounded-full bg-[var(--accent-bright)]"
+            />
+            <span className="sr-only">(update available)</span>
+          </>
+        )}
+      </span>
     </button>
   );
 }
@@ -282,6 +300,52 @@ export function NavDrawer() {
     queryFn: api.getAppVersion,
   });
   const [confirmClose, setConfirmClose] = useState(false);
+  const updateStatus = useUpdateStore((state) => state.status);
+  const updateVersion = useUpdateStore((state) => state.version);
+  const updateBody = useUpdateStore((state) => state.body);
+  const updateProgress = useUpdateStore((state) => state.progress);
+  const updateError = useUpdateStore((state) => state.error);
+  const updatePromptOpen = useUpdateStore((state) => state.promptOpen);
+  const setUpdatePromptOpen = useUpdateStore((state) => state.setPromptOpen);
+  const pushToast = useUiStore((state) => state.pushToast);
+  const updateAvailable = updateStatus === "available";
+  const installing = updateStatus === "installing";
+  // While installing, status leaves "available"; keep the popups (and their
+  // progress) up until the app restarts/exits.
+  const hasUpdate = updateAvailable || installing;
+
+  const checkForUpdates = () => {
+    if (updateStatus === "checking" || installing) return;
+    if (updateAvailable) {
+      setUpdatePromptOpen(true);
+      return;
+    }
+    void useUpdateStore
+      .getState()
+      .checkForUpdates()
+      .then((status) => {
+        if (status === "available") {
+          setUpdatePromptOpen(true);
+        } else if (status === "uptodate") {
+          pushToast("success", "You're up to date.");
+        } else if (status === "error") {
+          pushToast(
+            "error",
+            `Couldn't check for updates: ${useUpdateStore.getState().error ?? "unknown error"}`,
+          );
+        }
+      });
+  };
+
+  /** Hide to the tray: Stash (and Stash Input) keeps running in the background. */
+  const sleepStash = () => {
+    setConfirmClose(false);
+    setOpen(false);
+    void getCurrentWindow()
+      .hide()
+      .catch(() => undefined);
+  };
+
   const closeStash = () => {
     setConfirmClose(false);
     setOpen(false);
@@ -379,6 +443,19 @@ export function NavDrawer() {
           <div className="mt-auto flex flex-col gap-[var(--sp-3)] pt-[var(--sp-4)]">
             <WeekWidget />
             <DrawerButton
+              id="tab-check-updates"
+              label={
+                updateStatus === "checking"
+                  ? "Checking for updates…"
+                  : installing
+                    ? `Installing update… ${Math.round(updateProgress * 100)}%`
+                    : "Check for updates"
+              }
+              icon={<UpdateIcon size={18} />}
+              dot={hasUpdate}
+              onActivate={checkForUpdates}
+            />
+            <DrawerButton
               id="tab-close-stash"
               danger
               label="Close Stash"
@@ -400,7 +477,49 @@ export function NavDrawer() {
               Close Stash now? Games keep running, but Stash Input (if on) stops, and playtime
               tracking for games launched from Stash ends.
             </p>
+            {hasUpdate && (
+              <p className="text-[length:var(--text-sm)] text-[var(--text-muted)]">
+                Stash {updateVersion} is ready to install — update first, then close without
+                reopening.
+              </p>
+            )}
+            {installing && (
+              <div
+                className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]"
+                role="progressbar"
+                aria-valuenow={Math.round(updateProgress * 100)}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Installing update"
+              >
+                <div
+                  className="h-full rounded-full bg-[var(--accent)] transition-[width]"
+                  style={{ width: `${Math.round(updateProgress * 100)}%` }}
+                />
+              </div>
+            )}
+            {updateError && updateStatus === "available" && (
+              <p className="text-[length:var(--text-sm)] text-[var(--danger)]">
+                Couldn&apos;t install the update: {updateError}
+              </p>
+            )}
             <div className="flex flex-wrap gap-[var(--sp-2)]">
+              {hasUpdate && (
+                <FocusableButton
+                  id="close-stash-update-close"
+                  group="modal"
+                  disabled={installing}
+                  onSelect={() => {
+                    setConfirmClose(false);
+                    void useUpdateStore.getState().installUpdate("close");
+                  }}
+                  className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-50"
+                >
+                  {installing
+                    ? `Installing… ${Math.round(updateProgress * 100)}%`
+                    : `Update to ${updateVersion} and close`}
+                </FocusableButton>
+              )}
               <FocusableButton
                 id="close-stash-confirm"
                 group="modal"
@@ -410,12 +529,89 @@ export function NavDrawer() {
                 Yes, close Stash
               </FocusableButton>
               <FocusableButton
+                id="close-stash-sleep"
+                group="modal"
+                onSelect={sleepStash}
+                className="flex items-center gap-[var(--sp-2)] rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold hover:bg-[var(--surface-hover)]"
+              >
+                <MoonIcon size={16} />
+                Sleep to tray
+              </FocusableButton>
+              <FocusableButton
                 id="close-stash-cancel"
                 group="modal"
                 onSelect={() => setConfirmClose(false)}
                 className="px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] text-[var(--text-muted)]"
               >
                 Cancel
+              </FocusableButton>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {updatePromptOpen && hasUpdate && (
+        <Modal title="Update available?" onClose={() => setUpdatePromptOpen(false)}>
+          <div className="flex flex-col gap-[var(--sp-4)]">
+            <p className="text-[length:var(--text-sm)]">
+              Stash {updateVersion} is ready to install.
+              {installing
+                ? ` Installing… ${Math.round(updateProgress * 100)}%`
+                : " Restart when it finishes, or install it now and close without reopening."}
+            </p>
+            {updateBody && (
+              <div className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] p-[var(--sp-3)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
+                {updateBody}
+              </div>
+            )}
+            {installing && (
+              <div
+                className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-2)]"
+                role="progressbar"
+                aria-valuenow={Math.round(updateProgress * 100)}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Installing update"
+              >
+                <div
+                  className="h-full rounded-full bg-[var(--accent)] transition-[width]"
+                  style={{ width: `${Math.round(updateProgress * 100)}%` }}
+                />
+              </div>
+            )}
+            {updateError && (
+              <p className="text-[length:var(--text-sm)] text-[var(--danger)]">
+                Couldn&apos;t install the update: {updateError}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-[var(--sp-2)]">
+              <FocusableButton
+                id="update-install-restart"
+                group="modal"
+                disabled={installing}
+                onSelect={() => void useUpdateStore.getState().installUpdate("restart")}
+                className="rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold text-[var(--accent-ink)] disabled:opacity-50"
+              >
+                {installing
+                  ? `Installing… ${Math.round(updateProgress * 100)}%`
+                  : `Install ${updateVersion} and restart`}
+              </FocusableButton>
+              <FocusableButton
+                id="update-install-close"
+                group="modal"
+                disabled={installing}
+                onSelect={() => void useUpdateStore.getState().installUpdate("close")}
+                className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold hover:bg-[var(--surface-hover)] disabled:opacity-50"
+              >
+                Install {updateVersion} and close
+              </FocusableButton>
+              <FocusableButton
+                id="update-later"
+                group="modal"
+                onSelect={() => setUpdatePromptOpen(false)}
+                className="px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] text-[var(--text-muted)]"
+              >
+                Later
               </FocusableButton>
             </div>
           </div>
