@@ -335,6 +335,18 @@ pub async fn force_quit(
 }
 
 #[tauri::command]
+pub async fn close_game(
+    sessions: State<'_, Arc<SessionManager>>,
+    id: String,
+) -> AppResult<()> {
+    if sessions.close_game(&id) {
+        Ok(())
+    } else {
+        Err(AppError::not_found("This game is not running"))
+    }
+}
+
+#[tauri::command]
 pub async fn list_processes() -> AppResult<Vec<ProcessInfo>> {
     Ok(crate::services::process::list_processes())
 }

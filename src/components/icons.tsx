@@ -43,6 +43,15 @@ export function PowerIcon({ size = 20, className }: IconProps) {
   );
 }
 
+/** X mark, used for the Close game action on the game page. */
+export function CloseIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg width={size} height={size} {...outline} className={className}>
+      <path d="M5 5l14 14M19 5L5 19" />
+    </svg>
+  );
+}
+
 /** Download arrow, used for "Check for updates". */
 export function UpdateIcon({ size = 20, className }: IconProps) {
   return (

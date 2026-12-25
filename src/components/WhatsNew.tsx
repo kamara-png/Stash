@@ -12,6 +12,9 @@ import { api } from "../lib/api";
  * all listed, newest first.
  */
 const CHANGES_BY_VERSION: Record<string, string[]> = {
+  "0.4.7": [
+    "While a game is running, its page now shows a Close Game button next to the playing timer. It asks the game to close normally, so a save prompt can appear and your progress is kept; games with no window to ask are stopped as before. Force quit is still in the game options for a hung game.",
+  ],
   "0.4.6": [
     "Artwork now works out of the box. Stash bundles a SteamGridDB key, so covers, banners and logos download automatically with no setup. If you add your own free key in Settings, Stash uses that instead.",
   ],

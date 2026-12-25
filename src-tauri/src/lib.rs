@@ -274,6 +274,7 @@ pub fn run() -> AppResult<()> {
             commands::games::open_install_folder,
             commands::launch::launch_game,
             commands::launch::force_quit,
+            commands::launch::close_game,
             commands::launch::list_processes,
             commands::launch::get_playtime_stats,
             commands::input::input_status,

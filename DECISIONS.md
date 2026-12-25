@@ -227,6 +227,11 @@ made that is not dictated by the build prompt.
   no Track process are closed.
 - **Force quit** kills the tracked process name, the spawned PID and its
   descendants, then asks the watcher to finalise immediately.
+- **Close game** (the button beside the playing timer) posts `WM_CLOSE` to
+  the game's visible windows so it can save and exit normally; the watcher
+  finalises when the process actually exits, so a save prompt stays up.
+  With no window to ask it falls back to the force-quit kill. Force quit
+  stays in the game options for hung games.
 - **Process polling** uses sysinfo with processes-only refresh; the watcher
   runs only while a session is active (or the 15-second outside-launch scan
   when that setting is on).

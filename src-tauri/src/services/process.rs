@@ -1,13 +1,14 @@
 //! Process helpers shared by the watcher, `Detect process` and `Force quit`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::process::Command;
 
 use serde::Serialize;
 use sysinfo::{Pid, Process, ProcessRefreshKind, ProcessesToUpdate, RefreshKind, System};
-use windows::Win32::Foundation::{HWND, LPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId,
+    EnumWindows, GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible,
+    PostMessageW, WM_CLOSE,
 };
 use windows::core::BOOL;
 #[derive(Debug, Clone, Serialize)]
@@ -148,12 +149,11 @@ pub fn kill_pid(system: &System, pid: u32) {
     }
 }
 
-/// Kill every process whose name matches, plus the root PID's tree.
-pub fn kill_matching(root_pid: Option<u32>, track_process: Option<&str>) {
-    let system = new_system();
+/// PIDs to act on: every process whose name matches, plus the root's tree.
+fn target_pids(system: &System, root_pid: Option<u32>, track_process: Option<&str>) -> Vec<u32> {
     let mut targets: Vec<u32> = Vec::new();
     if let Some(root) = root_pid {
-        targets.extend(pid_with_descendants(&system, root));
+        targets.extend(pid_with_descendants(system, root));
     }
     if let Some(name) = track_process {
         for process in system.processes().values() {
@@ -164,7 +164,73 @@ pub fn kill_matching(root_pid: Option<u32>, track_process: Option<&str>) {
     }
     targets.sort_unstable();
     targets.dedup();
-    for pid in targets {
+    targets
+}
+
+/// Kill every process whose name matches, plus the root PID's tree.
+pub fn kill_matching(root_pid: Option<u32>, track_process: Option<&str>) {
+    let mut system = new_system();
+    system.refresh_processes(ProcessesToUpdate::All, true);
+    for pid in target_pids(&system, root_pid, track_process) {
         kill_pid(&system, pid);
     }
+}
+
+/// Ask the game's visible windows to close (`WM_CLOSE`), so it can save and
+/// exit normally instead of being killed. Returns how many windows received
+/// the message; zero means there was no window to ask (caller force-quits).
+pub fn close_matching(root_pid: Option<u32>, track_process: Option<&str>) -> usize {
+    let mut system = new_system();
+    system.refresh_processes(ProcessesToUpdate::All, true);
+    let targets: HashSet<u32> = target_pids(&system, root_pid, track_process)
+        .into_iter()
+        .collect();
+    if targets.is_empty() {
+        return 0;
+    }
+
+    struct CollectState {
+        targets: HashSet<u32>,
+        windows: Vec<isize>,
+    }
+
+    unsafe extern "system" fn callback(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        // SAFETY: called synchronously by EnumWindows with a valid window
+        // handle and the pointer passed in close_matching.
+        let mut pid = 0u32;
+        // SAFETY: see the callback contract above; `pid` outlives the call.
+        unsafe {
+            GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        }
+        let state = unsafe { &mut *(lparam.0 as *mut CollectState) };
+        if state.targets.contains(&pid) && unsafe { IsWindowVisible(hwnd) }.as_bool() {
+            state.windows.push(hwnd.0 as isize);
+        }
+        // Keep enumerating.
+        BOOL(1)
+    }
+
+    let mut state = CollectState {
+        targets,
+        windows: Vec::new(),
+    };
+    // SAFETY: the callback only reads the state pointer passed here, which
+    // outlives the synchronous enumeration.
+    let _ = unsafe {
+        EnumWindows(
+            Some(callback),
+            LPARAM((&mut state as *mut CollectState) as isize),
+        )
+    };
+
+    let mut posted = 0;
+    for window in &state.windows {
+        let hwnd = HWND(*window as *mut _);
+        // SAFETY: the handle came from EnumWindows just above; posting
+        // WM_CLOSE is async, so a window gone by now just fails harmlessly.
+        if unsafe { PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0)) }.is_ok() {
+            posted += 1;
+        }
+    }
+    posted
 }

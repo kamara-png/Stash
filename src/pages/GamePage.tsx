@@ -6,6 +6,7 @@ import { FocusableButton } from "../components/FocusableButton";
 import { Modal } from "../components/Modal";
 import { NewsCard } from "../components/NewsCard";
 import {
+  CloseIcon,
   ControllerIcon,
   PlayTriangleIcon,
   StarIcon,
@@ -206,6 +207,10 @@ export function GamePage() {
     }
   };
   const forceQuit = useMutation({ mutationFn: () => api.forceQuit(id) });
+  const closeGame = useMutation({
+    mutationFn: () => api.closeGame(id),
+    onSuccess: () => rumble(),
+  });
   const favorite = useMutation({
     mutationFn: (value: boolean) => api.setFavorite(id, value),
     onSuccess: invalidate,
@@ -308,9 +313,21 @@ export function GamePage() {
                 {game.title}
               </h2>
               {isPlaying ? (
-                <span className="mt-[var(--sp-2)] inline-flex items-center gap-[var(--sp-2)] rounded-[8px] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold tabular-nums text-[var(--accent-ink)]">
-                  Playing {formatClock(elapsed)}
-                </span>
+                <div className="mt-[var(--sp-2)] flex flex-wrap items-center gap-[var(--sp-2)]">
+                  <span className="inline-flex items-center gap-[var(--sp-2)] rounded-[8px] bg-[var(--accent)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-semibold tabular-nums text-[var(--accent-ink)]">
+                    Playing {formatClock(elapsed)}
+                  </span>
+                  <FocusableButton
+                    id="game-close"
+                    group="actions"
+                    disabled={closeGame.isPending}
+                    onSelect={() => closeGame.mutate()}
+                    className="inline-flex items-center gap-[var(--sp-2)] rounded-[var(--radius-sm)] bg-[var(--danger)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-bold text-white hover:brightness-110 disabled:opacity-40"
+                  >
+                    <CloseIcon size={16} />
+                    {closeGame.isPending ? "CLOSING…" : "CLOSE GAME"}
+                  </FocusableButton>
+                </div>
               ) : (
                 <FocusableButton
                   id="game-play"
@@ -411,10 +428,11 @@ export function GamePage() {
 
       </div>
 
-      {(launch.isError || launchPreset.isError || forceQuit.isError) && (
+      {(launch.isError || launchPreset.isError || forceQuit.isError || closeGame.isError) && (
         <p className="text-[length:var(--text-sm)] text-[var(--danger)]">
           {(() => {
-            const cause = launch.error ?? launchPreset.error ?? forceQuit.error;
+            const cause =
+              launch.error ?? launchPreset.error ?? forceQuit.error ?? closeGame.error;
             return cause instanceof Error ? cause.message : String(cause);
           })()}
         </p>

@@ -169,26 +169,46 @@ impl SessionManager {
         }
     }
 
+    fn session_details(
+        &self,
+        game_id: &str,
+    ) -> Option<(Arc<AtomicBool>, Option<u32>, Option<String>)> {
+        self.active.lock().ok().and_then(|map| {
+            map.get(game_id).map(|session| {
+                (
+                    session.stop.clone(),
+                    session.root_pid,
+                    session.track_process.clone(),
+                )
+            })
+        })
+    }
+
     /// Ask the watcher to end and kill the tracked processes. Returns false
     /// when no session is active for this game.
     pub fn force_quit(&self, game_id: &str) -> bool {
-        let details = self
-            .active
-            .lock()
-            .ok()
-            .and_then(|map| {
-                map.get(game_id).map(|session| {
-                    (
-                        session.stop.clone(),
-                        session.root_pid,
-                        session.track_process.clone(),
-                    )
-                })
-            });
-        match details {
+        match self.session_details(game_id) {
             Some((stop, root_pid, track)) => {
                 stop.store(true, Ordering::SeqCst);
                 process::kill_matching(root_pid, track.as_deref());
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Close the game gracefully: post `WM_CLOSE` to its windows so it can
+    /// save unsaved progress before exiting. The watcher ends the session
+    /// when the process actually exits (a save prompt therefore stays up
+    /// instead of being killed). With no window to ask, fall back to the
+    /// force-quit kill. Returns false when no session is active.
+    pub fn close_game(&self, game_id: &str) -> bool {
+        match self.session_details(game_id) {
+            Some((stop, root_pid, track)) => {
+                if process::close_matching(root_pid, track.as_deref()) == 0 {
+                    stop.store(true, Ordering::SeqCst);
+                    process::kill_matching(root_pid, track.as_deref());
+                }
                 true
             }
             None => false,

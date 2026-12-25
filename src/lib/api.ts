@@ -88,6 +88,8 @@ export const api = {
   exportBundle: (folder: string) => invoke<number>("export_bundle", { folder }),
   importBundle: (folder: string) => invoke<number>("import_bundle", { folder }),
   forceQuit: (id: string) => invoke<void>("force_quit", { id }),
+  /** Ask the running game to close gracefully (save prompt gets its chance). */
+  closeGame: (id: string) => invoke<void>("close_game", { id }),
   listProcesses: () => invoke<ProcessInfo[]>("list_processes"),
   getPlaytimeStats: (id: string) =>
     invoke<PlaytimeStats>("get_playtime_stats", { id }),
