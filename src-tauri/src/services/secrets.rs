@@ -4,6 +4,10 @@
 //! Only if that fails is it written to the settings table, as the spec allows.
 //! The key is never logged and never leaves the process except as an
 //! Authorization header to steamgriddb.com.
+//!
+//! If the user has no key of their own, `load` falls back to the developer
+//! key bundled at compile time (see `bundled_key`), so artwork works out of
+//! the box. A user key always wins over the bundled one.
 
 use keyring::Entry;
 use rusqlite::Connection;
@@ -40,7 +44,22 @@ fn fallback_read(conn: &Connection) -> Option<String> {
     .filter(|key| !key.is_empty())
 }
 
-/// Read the key: credential manager first, settings fallback second.
+/// The developer key bundled at compile time, if the build provided one.
+/// `build.rs` forwards `STASH_SGDB_API_KEY` (the `STEAMGRIDDB_API_KEY`
+/// GitHub secret in CI) as `STASH_SGDB_BUNDLED_KEY`; builds made without the
+/// variable simply have no bundled key and stay bring-your-own-key.
+fn bundled_key() -> Option<String> {
+    clean_bundled(option_env!("STASH_SGDB_BUNDLED_KEY"))
+}
+
+fn clean_bundled(raw: Option<&str>) -> Option<String> {
+    raw.map(str::trim)
+        .filter(|key| !key.is_empty())
+        .map(str::to_string)
+}
+
+/// Read the key: credential manager first, settings fallback second, and the
+/// bundled compile-time key last.
 pub fn load(conn: &Connection) -> Option<String> {
     if let Ok(entry) = entry()
         && let Ok(key) = entry.get_password()
@@ -48,7 +67,7 @@ pub fn load(conn: &Connection) -> Option<String> {
     {
         return Some(key);
     }
-    fallback_read(conn)
+    fallback_read(conn).or_else(bundled_key)
 }
 
 pub fn status(conn: &Connection) -> KeyStatus {
@@ -64,6 +83,10 @@ pub fn status(conn: &Connection) -> KeyStatus {
         Some(_) => KeyStatus {
             has_key: true,
             source: Some("settings".into()),
+        },
+        None if bundled_key().is_some() => KeyStatus {
+            has_key: true,
+            source: Some("bundled".into()),
         },
         None => KeyStatus {
             has_key: false,
@@ -159,4 +182,18 @@ pub fn clear(conn: &Connection) -> AppResult<()> {
     }
     conn.execute("DELETE FROM settings WHERE key = ?1", [FALLBACK_KEY])?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::clean_bundled;
+
+    #[test]
+    fn bundled_key_is_trimmed_and_empty_means_none() {
+        assert_eq!(clean_bundled(Some("abc")), Some("abc".to_string()));
+        assert_eq!(clean_bundled(Some("  abc  ")), Some("abc".to_string()));
+        assert_eq!(clean_bundled(Some("")), None);
+        assert_eq!(clean_bundled(Some("   ")), None);
+        assert_eq!(clean_bundled(None), None);
+    }
 }

@@ -69,7 +69,9 @@ function SgdbKeySection() {
         />
         <span className="text-[var(--text-muted)]">
           {status?.hasKey
-            ? `Key stored in ${status.source === "keyring" ? "Windows Credential Manager" : "local settings"}`
+            ? status.source === "bundled"
+              ? "Bundled key active. Artwork works out of the box, and adding your own key overrides it."
+              : `Key stored in ${status.source === "keyring" ? "Windows Credential Manager" : "local settings"}`
             : "No key yet. Artwork will use placeholders."}
         </span>
       </div>
@@ -400,7 +402,8 @@ export function SettingsPage() {
       <DataSection />
       <Section title="SteamGridDB">
         <p className="mb-[var(--sp-3)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
-          Stash uses your own free SteamGridDB key to fetch artwork. The key is
+          Artwork fetches with a bundled SteamGridDB key, so no setup is
+          needed. Add your own free key and Stash will use that instead; it is
           stored securely on this PC and is never included in exports.
         </p>
         <SgdbKeySection />
@@ -792,7 +795,7 @@ function AboutSection() {
 
   return (
     <Section title="About">
-      <p className="text-[length:var(--text-base)]">Stash {version ?? "0.4.5"}</p>
+      <p className="text-[length:var(--text-base)]">Stash {version ?? "0.4.6"}</p>
       <p className="mt-[var(--sp-1)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
         A fast, controller-friendly game launcher for Windows with inspiration taken from mainly Steam and Heroic. Made by Calvin Kamara.
       </p>

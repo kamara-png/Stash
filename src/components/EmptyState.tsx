@@ -23,8 +23,9 @@ export function EmptyState() {
           own, or add one executable, shortcut or launcher link.
         </li>
         <li>
-          <strong className="text-[var(--text)]">2.</strong> Add a free SteamGridDB key
-          in Settings so covers and banners download automatically.
+          <strong className="text-[var(--text)]">2.</strong> Covers and banners
+          download automatically with the bundled SteamGridDB key. Adding your
+          own free key in Settings is optional.
         </li>
         <li>
           <strong className="text-[var(--text)]">3.</strong> Press Play, Stash tracks

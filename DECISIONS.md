@@ -3,6 +3,23 @@
 Ambiguities resolved while building Stash. Update this file whenever a choice is
 made that is not dictated by the build prompt.
 
+## v0.4.6 (2026-12-25) - bundled SteamGridDB key, artwork out of the box
+
+- **Bundled fallback key**: `secrets::load()` falls back to a key compiled in
+  at build time. `build.rs` forwards `STASH_SGDB_API_KEY` (the
+  `STEAMGRIDDB_API_KEY` GitHub secret in CI) as `STASH_SGDB_BUNDLED_KEY` via
+  `cargo:rustc-env`, so changing the secret invalidates the cached build
+  instead of silently shipping a stale keyless binary. A user's own key
+  (Credential Manager, then settings fallback) always wins; the bundled key
+  only fills the gap so artwork works with zero setup. `secrets::status()`
+  reports it as source "bundled", which the Settings indicator and the
+  library/add-game key prompts already understand via `hasKey`. Tradeoff
+  accepted: the key can be extracted from the binary, all users share one
+  quota, and rotating it means shipping a new build. The key itself is never
+  committed to the repo; builds without the variable stay bring-your-own-key.
+  (The `@tormak/tauri-steamgriddb` wrapper was not used: it still requires
+  the caller to supply a key, and targets Tauri v1.)
+
 ## v0.4.5 (2026-12-22) - update UX, sleep to tray, resizable popups, per-version What's New
 
 - **One shared updater store** (`src/lib/updater.ts`): the Settings check, the

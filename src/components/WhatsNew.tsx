@@ -12,6 +12,9 @@ import { api } from "../lib/api";
  * all listed, newest first.
  */
 const CHANGES_BY_VERSION: Record<string, string[]> = {
+  "0.4.6": [
+    "Artwork now works out of the box. Stash bundles a SteamGridDB key, so covers, banners and logos download automatically with no setup. If you add your own free key in Settings, Stash uses that instead.",
+  ],
   "0.3.3": [
     "The selection ring is back to its original style, a white outline sitting just off the button or game tile, so you can see what is selected without the ring covering it. Especially handy on white buttons.",
     "The Stash logo is now white everywhere, title bar, empty library, favicon and the app icon itself.",

@@ -84,7 +84,7 @@ export type ArtworkSource =
 
 export interface KeyStatus {
   hasKey: boolean;
-  source: "keyring" | "settings" | null;
+  source: "keyring" | "settings" | "bundled" | null;
 }
 
 export interface GameInput {
