@@ -1,0 +1,173 @@
+# Build "Stash Input" for Stash
+
+You are the lead engineer on **Stash**, my Tauri game launcher for PC (Windows). Stash only launches games I add manually and tracks playtime. Add a feature called **Stash Input**, a small version of Steam Input.
+
+## What it must do, in priority order
+
+1. **Keyboard + mouse → virtual Xbox 360 controller.** This is the main goal. When a game requires a controller, I play it with my keyboard and the game believes a controller is plugged in.
+2. **Per-game profiles** that switch on when the game launches from Stash and off when it exits.
+3. **Later:** physical controller → keyboard/mouse.
+4. **Later:** physical PlayStation/Switch controller → virtual Xbox controller.
+
+Out of scope: gyro, radial menus, action layers, community configs, and anything that evades anti-cheat.
+
+## Technical starting point (verify before relying on it)
+
+- Virtual controller: **VIIPER** (https://github.com/Alia5/VIIPER), run as a separate sidecar process, driven by the `viiper-client` Rust crate.
+- On Windows VIIPER needs the **usbip-win2** driver (https://github.com/vadimgrn/usbip-win2).
+- Do not use ViGEmBus; it is retired.
+- The VIIPER server is GPL-3.0 and the client libraries are MIT. Do not link libVIIPER into Stash. Tell me what I must ship or credit if I distribute it.
+- Keyboard capture: a `WH_KEYBOARD_LL` hook through the `windows` crate, on its own thread with a message loop. Mouse movement: Raw Input.
+- Physical controllers (later phases): SDL3 or `gilrs`.
+
+If research shows any of these is wrong or a poor fit, stop and tell me, with your evidence and an alternative.
+
+## Default profile
+
+| Keyboard / mouse | Controller |
+|---|---|
+| W A S D | Left stick |
+| Mouse movement (or I J K L) | Right stick |
+| Arrow keys | D-pad |
+| Space / Left Ctrl / E / R | A / B / X / Y |
+| Q / F | LB / RB |
+| Right click / Left click | LT / RT |
+| Left Shift / Middle click | L3 / R3 |
+| Esc / Tab | Start / Back |
+| Ctrl+Alt+F10 | Turn Stash Input off/on (panic key, never remappable) |
+
+Mouse-to-stick needs adjustable sensitivity, deadzone compensation, a response curve, and a return to centre when the mouse stops. Opposite directions (A + D) must resolve predictably, and diagonals must stay within the stick's circle.
+
+## Rules the code must follow
+
+- Create the virtual controller **before** starting the game, because some games only detect controllers at startup.
+- Capture and suppress mapped keys **only while the game window is focused**. Alt-Tab must give me a normal keyboard.
+- Follow the whole process tree (a Windows Job Object, for example), since many games start through a second launcher.
+- On exit, error, panic or sidecar crash: release every button, remove the hook, unplug the virtual device. My keyboard must never stay blocked.
+- Test whether suppressing a key in the hook also hides it from games that use Raw Input. Do not assume. Report games or modes where the game sees both inputs.
+- A non-elevated hook will not work over a game running as administrator. Detect this and warn me.
+- Never log, store or transmit keystrokes.
+- Stash Input is **off by default** per game, with a visible warning that online anti-cheat may block or ban virtual or simulated input.
+- Ask me before installing any driver, running anything elevated, or changing system settings.
+- Do not break existing launching or playtime tracking.
+
+## Agents
+
+First check your OpenCode version and read the matching agent docs at https://opencode.ai/docs, because the config format differs between versions. Then create these project subagents in `.opencode/agents/`:
+
+| Agent | Job | Access |
+|---|---|---|
+| `input-researcher` | Verify crates, APIs, versions, licences from primary sources | Read and web only |
+| `input-engine` | Rust: hook, mapping logic, VIIPER client, process tracking | Edit and shell |
+| `stash-ui` | Tauri frontend: toggle, profile editor, status, warnings | Edit and shell |
+| `input-reviewer` | Review for stuck keys, race conditions, unsafe code, privacy | Read only |
+
+You (the main agent) coordinate. Subagents start with fresh context, so give each one the relevant requirements, file paths and definition of done. Keep `docs/stash-input/PLAN.md` as the shared source of truth and update it after each phase. Never let two agents edit the same files at once. Run `input-reviewer` at the end of every phase and fix what it finds. If the new agents don't appear, tell me to restart OpenCode.
+
+## Phases
+
+Stop after each phase, show me how to test it, and wait for my OK.
+
+- **Phase 0, plan:** explore the repo, research, create the agents, write `PLAN.md`. No feature code.
+- **Phase 1, proof:** a standalone Rust test program. Pressing keys moves a virtual Xbox controller. Done when https://hardwaretester.com/gamepad shows the input (include a test mode that works without the game-focus rule).
+- **Phase 2, integration:** Stash starts the sidecar, applies the default profile when a game launches, and cleans up when it closes. Include a first-run check that explains any missing driver.
+- **Phase 3, profiles:** per-game JSON profiles and an editor where I click a controller button and press a key to bind it.
+- **Phase 4:** physical controller → keyboard/mouse.
+- **Phase 5:** physical controller → virtual Xbox, including a way to stop games seeing both controllers (look into HidHide).
+
+## Quality bar
+
+- Keep mapping logic pure and separate from Windows calls, with unit tests.
+- Run `cargo test`, `cargo clippy` and a full Tauri build before calling a phase done.
+- Say plainly what you tested and what you could not test. Anything that needs a real game or driver, give me a short manual checklist.
+
+**Start with Phase 0 now.**
+
+# Build "Stash Input" for Stash
+
+You are the lead engineer on **Stash**, my Tauri game launcher for PC (Windows). Stash only launches games I add manually and tracks playtime. Add a feature called **Stash Input**, a small version of Steam Input.
+
+## What it must do, in priority order
+
+1. **Keyboard + mouse → virtual Xbox 360 controller.** This is the main goal. When a game requires a controller, I play it with my keyboard and the game believes a controller is plugged in.
+2. **Per-game profiles** that switch on when the game launches from Stash and off when it exits.
+3. **Later:** physical controller → keyboard/mouse.
+4. **Later:** physical PlayStation/Switch controller → virtual Xbox controller.
+
+Out of scope: gyro, radial menus, action layers, community configs, and anything that evades anti-cheat.
+
+## Technical starting point (verify before relying on it)
+
+- Virtual controller: **VIIPER** (https://github.com/Alia5/VIIPER), run as a separate sidecar process, driven by the `viiper-client` Rust crate.
+- On Windows VIIPER needs the **usbip-win2** driver (https://github.com/vadimgrn/usbip-win2).
+- Do not use ViGEmBus; it is retired.
+- The VIIPER server is GPL-3.0 and the client libraries are MIT. Do not link libVIIPER into Stash. Tell me what I must ship or credit if I distribute it.
+- Keyboard capture: a `WH_KEYBOARD_LL` hook through the `windows` crate, on its own thread with a message loop. Mouse movement: Raw Input.
+- Physical controllers (later phases): SDL3 or `gilrs`.
+
+If research shows any of these is wrong or a poor fit, stop and tell me, with your evidence and an alternative.
+
+## Default profile
+
+| Keyboard / mouse | Controller |
+|---|---|
+| W A S D | Left stick |
+| Mouse movement (or I J K L) | Right stick |
+| Arrow keys | D-pad |
+| Space / Left Ctrl / E / R | A / B / X / Y |
+| Q / F | LB / RB |
+| Right click / Left click | LT / RT |
+| Left Shift / Middle click | L3 / R3 |
+| Esc / Tab | Start / Back |
+| Ctrl+Alt+F10 | Turn Stash Input off/on (panic key, never remappable) |
+
+Mouse-to-stick needs adjustable sensitivity, deadzone compensation, a response curve, and a return to centre when the mouse stops. Opposite directions (A + D) must resolve predictably, and diagonals must stay within the stick's circle.
+
+## Rules the code must follow
+
+- Create the virtual controller **before** starting the game, because some games only detect controllers at startup.
+- Capture and suppress mapped keys **only while the game window is focused**. Alt-Tab must give me a normal keyboard.
+- Follow the whole process tree (a Windows Job Object, for example), since many games start through a second launcher.
+- On exit, error, panic or sidecar crash: release every button, remove the hook, unplug the virtual device. My keyboard must never stay blocked.
+- Test whether suppressing a key in the hook also hides it from games that use Raw Input. Do not assume. Report games or modes where the game sees both inputs.
+- A non-elevated hook will not work over a game running as administrator. Detect this and warn me.
+- Never log, store or transmit keystrokes.
+- Stash Input is **off by default** per game, with a visible warning that online anti-cheat may block or ban virtual or simulated input.
+- Ask me before installing any driver, running anything elevated, or changing system settings.
+- Do not break existing launching or playtime tracking.
+
+## Agents
+
+First check your OpenCode version and read the matching agent docs at https://opencode.ai/docs, because the config format differs between versions. Then create these project subagents in `.opencode/agents/`:
+
+| Agent | Job | Access |
+|---|---|---|
+| `input-researcher` | Verify crates, APIs, versions, licences from primary sources | Read and web only |
+| `input-engine` | Rust: hook, mapping logic, VIIPER client, process tracking | Edit and shell |
+| `stash-ui` | Tauri frontend: toggle, profile editor, status, warnings | Edit and shell |
+| `input-reviewer` | Review for stuck keys, race conditions, unsafe code, privacy | Read only |
+
+You (the main agent) coordinate. Subagents start with fresh context, so give each one the relevant requirements, file paths and definition of done. Keep `docs/stash-input/PLAN.md` as the shared source of truth and update it after each phase. Never let two agents edit the same files at once. Run `input-reviewer` at the end of every phase and fix what it finds. If the new agents don't appear, tell me to restart OpenCode.
+
+## Phases
+
+Stop after each phase, show me how to test it, and wait for my OK.
+
+- **Phase 0, plan:** explore the repo, research, create the agents, write `PLAN.md`. No feature code.
+- **Phase 1, proof:** a standalone Rust test program. Pressing keys moves a virtual Xbox controller. Done when https://hardwaretester.com/gamepad shows the input (include a test mode that works without the game-focus rule).
+- **Phase 2, integration:** Stash starts the sidecar, applies the default profile when a game launches, and cleans up when it closes. Include a first-run check that explains any missing driver.
+- **Phase 3, profiles:** per-game JSON profiles and an editor where I click a controller button and press a key to bind it.
+- **Phase 4:** physical controller → keyboard/mouse.
+- **Phase 5:** physical controller → virtual Xbox, including a way to stop games seeing both controllers (look into HidHide).
+
+## Quality bar
+
+- Keep mapping logic pure and separate from Windows calls, with unit tests.
+- Run `cargo test`, `cargo clippy` and a full Tauri build before calling a phase done.
+- Say plainly what you tested and what you could not test. Anything that needs a real game or driver, give me a short manual checklist.
+
+**Start with Phase 0 now.**
+
+If a physical Xbox controller is connected when a game with Stash Input launches, warn me before starting the game. Say the game may ignore the virtual controller, ask me to disconnect the real one, and offer "Recheck" and "Launch anyway". Show which XInput slot the virtual controller got. Don't count Stash's own virtual controller as a physical one.
+
+Extend the physical controller phases. Read generic controllers with SDL3 and output to the virtual Xbox controller. Add a guided mapping screen for buttons, sticks and triggers, saved per controller and adjustable per game. Let keyboard and controller feed the same virtual controller at once. Hide the physical pad from the game with HidHide, ask before installing it, restore visibility on exit or crash, and warn me if hiding fails. Do this right after Phase 3, before controller → keyboard/mouse.
