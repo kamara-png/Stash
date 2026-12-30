@@ -62,6 +62,7 @@ export const api = {
     invoke<InputProfile>("input_set_profile", { gameId, profile }),
   inputStartTest: () => invoke<InputStatus>("input_start_test"),
   inputStop: () => invoke<void>("input_stop"),
+  inputInstallUsbip: () => invoke<void>("input_install_usbip"),
   inputDetectPads: () => invoke<string[]>("input_detect_pads"),
   inputPadCaptureStart: (device: string) =>
     invoke<void>("input_pad_capture_start", { device }),

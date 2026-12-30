@@ -3,9 +3,12 @@ export interface Game {
   id: string;
   title: string;
   sortTitle: string | null;
-  launchType: "exe" | "url";
+  launchType: "exe" | "url" | "rom";
   exePath: string | null;
   launchUrl: string | null;
+  romPath: string | null;
+  system: string | null;
+  emulatorPath: string | null;
   workingDir: string | null;
   launchArgs: string | null;
   trackProcess: string | null;
@@ -89,9 +92,12 @@ export interface KeyStatus {
 
 export interface GameInput {
   title: string;
-  launchType: "exe" | "url";
+  launchType: "exe" | "url" | "rom";
   exePath: string | null;
   launchUrl: string | null;
+  romPath?: string | null;
+  system?: string | null;
+  emulatorPath?: string | null;
   workingDir: string | null;
   launchArgs: string | null;
   trackProcess: string | null;
@@ -117,6 +123,9 @@ export interface GamePatch {
   title?: string;
   exePath?: string;
   launchUrl?: string;
+  romPath?: string | null;
+  system?: string | null;
+  emulatorPath?: string | null;
   workingDir?: string;
   launchArgs?: string;
   trackProcess?: string;
@@ -291,6 +300,8 @@ export interface InputStatus {
   physicalDevices: string[];
   viiperRunning: boolean;
   viiperFound: boolean;
+  usbipFound: boolean;
+  usbipDriverInstalled: boolean;
   hidhideInstalled: boolean;
 }
 

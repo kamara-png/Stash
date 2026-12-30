@@ -85,6 +85,7 @@ mod tests {
             release_year: None, user_rating: 0, status: "owned".into(),
             notes: None, tags: vec![], save_path: None, launch_presets: None,
             input_enabled: None, input_profile: None, anticheat_detected: None,
+            rom_path: None, system: None, emulator_path: None,
         }).expect("game");
         set_for_game(&mut conn, &game.id, std::slice::from_ref(&a.id)).expect("attach");
         let mut games = vec![game];

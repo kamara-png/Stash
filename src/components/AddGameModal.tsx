@@ -7,6 +7,12 @@ import { FocusableButton } from "./FocusableButton";
 import { Modal } from "./Modal";
 import { useFocusableInput } from "../controller/useFocusableInput";
 import { api } from "../lib/api";
+import {
+  ROM_PICKER_EXTENSIONS,
+  isRomPath,
+  prettyRomTitle,
+  systemForPath,
+} from "../lib/emulation";
 import { useDebounced } from "../lib/useDebounced";
 import type { GameInput, SgdbGame } from "../types";
 
@@ -129,6 +135,9 @@ export function AddGameModal({
     form.trackProcess ?? "",
     (value) => set("trackProcess", value),
   );
+  const systemField = useFocusableInput("add-system", "modal", form.system ?? "", (value) =>
+    set("system", value),
+  );
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const { data: keyStatus } = useQuery({
@@ -159,11 +168,32 @@ export function AddGameModal({
     }
   }, [matches, form.sgdbGameId]);
 
+  // Switch the form to ROM mode for a picked ROM/disc image. The title is
+  // only replaced when it is empty or still shows the previous ROM's
+  // auto-generated title, so a title the user typed is kept.
+  const romFormUpdate = (current: GameInput, picked: string): GameInput => {
+    const previousTitle = current.romPath ? prettyRomTitle(current.romPath) : null;
+    const title =
+      !current.title.trim() || (previousTitle && current.title === previousTitle)
+        ? prettyRomTitle(picked)
+        : current.title;
+    return {
+      ...current,
+      title,
+      launchType: "rom",
+      romPath: picked,
+      system: systemForPath(picked) ?? current.system ?? null,
+    };
+  };
+
   const browse = async () => {
     setError(null);
     const picked = await open({
       multiple: false,
-      filters: [{ name: "Games and shortcuts", extensions: ["exe", "lnk", "url"] }],
+      filters: [
+        { name: "Games and shortcuts", extensions: ["exe", "lnk", "url"] },
+        { name: "ROMs and disc images", extensions: ROM_PICKER_EXTENSIONS },
+      ],
     });
     if (typeof picked !== "string") return;
 
@@ -177,6 +207,10 @@ export function AddGameModal({
         return;
       }
     }
+    if (isRomPath(picked)) {
+      setForm((current) => romFormUpdate(current, picked));
+      return;
+    }
     const suggested = await api.suggestTitle(picked).catch(() => "");
     setForm((current) => ({
       ...current,
@@ -188,11 +222,44 @@ export function AddGameModal({
     }));
   };
 
+  const browseRom = async () => {
+    setError(null);
+    const picked = await open({
+      multiple: false,
+      filters: [
+        { name: "ROMs", extensions: ROM_PICKER_EXTENSIONS },
+        { name: "All files", extensions: ["*"] },
+      ],
+    });
+    if (typeof picked !== "string") return;
+    setForm((current) => romFormUpdate(current, picked));
+  };
+
+  const browseEmulator = async () => {
+    setError(null);
+    const picked = await open({
+      multiple: false,
+      filters: [{ name: "Emulator executable", extensions: ["exe"] }],
+    });
+    if (typeof picked !== "string") return;
+    set("emulatorPath", picked);
+  };
+
   const save = async () => {
+    if (form.launchType === "rom" && (!form.romPath || !form.emulatorPath)) {
+      setError("Choose both a ROM file and an emulator executable.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await onSave({ ...form, title: form.title.trim() || "Untitled game" });
+      const input: GameInput =
+        form.launchType === "rom"
+          ? { ...form, exePath: null }
+          : form.launchType === "exe"
+            ? { ...form, romPath: null, emulatorPath: null }
+            : form;
+      await onSave({ ...input, title: form.title.trim() || "Untitled game" });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -286,6 +353,19 @@ export function AddGameModal({
           >
             Launcher URL
           </FocusableButton>
+          <FocusableButton
+            id="add-type-rom"
+            group="modal"
+            aria-pressed={form.launchType === "rom"}
+            onSelect={() => set("launchType", "rom")}
+            className={`rounded-[var(--radius-sm)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] ${
+              form.launchType === "rom"
+                ? "bg-[var(--accent)] text-[var(--accent-ink)]"
+                : "bg-[var(--surface-2)] text-[var(--text-muted)]"
+            }`}
+          >
+            ROM / Emulator
+          </FocusableButton>
         </div>
 
         {form.launchType === "exe" ? (
@@ -310,6 +390,59 @@ export function AddGameModal({
               </FocusableButton>
             </div>
           </label>
+        ) : form.launchType === "rom" ? (
+          <div className="flex flex-col gap-[var(--sp-4)]">
+            <label className="block">
+              <span className="mb-[var(--sp-1)] block text-[length:var(--text-sm)] text-[var(--text-muted)]">
+                ROM file
+              </span>
+              <div className="flex gap-[var(--sp-2)]">
+                <input
+                  readOnly
+                  value={form.romPath ?? ""}
+                  placeholder="Choose a ROM or disc image file"
+                  className="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)]"
+                />
+                <FocusableButton
+                  id="add-browse-rom"
+                  group="modal"
+                  onSelect={() => void browseRom()}
+                  className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
+                >
+                  Browse…
+                </FocusableButton>
+              </div>
+            </label>
+            <label className="block">
+              <span className="mb-[var(--sp-1)] block text-[length:var(--text-sm)] text-[var(--text-muted)]">
+                Emulator
+              </span>
+              <div className="flex gap-[var(--sp-2)]">
+                <input
+                  readOnly
+                  value={form.emulatorPath ?? ""}
+                  placeholder="Choose the emulator executable"
+                  className="min-w-0 flex-1 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-2)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)]"
+                />
+                <FocusableButton
+                  id="add-browse-emulator"
+                  group="modal"
+                  onSelect={() => void browseEmulator()}
+                  className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
+                >
+                  Browse…
+                </FocusableButton>
+              </div>
+            </label>
+            <Field
+              label="System"
+              value={form.system ?? ""}
+              onChange={(value) => set("system", value)}
+              placeholder="snes"
+              inputRef={systemField.ref}
+              focused={systemField.focused}
+            />
+          </div>
         ) : (
           <Field
             label="Launcher URL"
@@ -325,7 +458,11 @@ export function AddGameModal({
           label="Arguments"
           value={form.launchArgs ?? ""}
           onChange={(value) => set("launchArgs", value)}
-          placeholder="-windowed -noupdate"
+          placeholder={
+            form.launchType === "rom"
+              ? '-L "C:\\cores\\snes9x_libretro.dll" {rom}  (RetroArch) - {rom} is replaced with the ROM path; if omitted the ROM path is appended'
+              : "-windowed -noupdate"
+          }
           inputRef={argsField.ref}
           focused={argsField.focused}
         />

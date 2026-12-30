@@ -7,6 +7,7 @@ import { EmptyState } from "../components/EmptyState";
 import { FocusableButton } from "../components/FocusableButton";
 import { api } from "../lib/api";
 import { useRunningSessions } from "../lib/events";
+import { friendlyInputError } from "../lib/inputErrors";
 import { useUiStore } from "../store/uiStore";
 
 type SortKey = "recent" | "az" | "played" | "added";
@@ -147,11 +148,29 @@ export function LibraryPage() {
         onPlay={(game) => launch.mutate(game.id)}
       />
 
-      {launch.isError && (
-        <p className="mt-[var(--sp-4)] text-[length:var(--text-sm)] text-[var(--danger)]">
-          {launch.error instanceof Error ? launch.error.message : String(launch.error)}
-        </p>
-      )}
+      {launch.isError &&
+        (() => {
+          const message =
+            launch.error instanceof Error ? launch.error.message : String(launch.error);
+          const friendly = friendlyInputError(message);
+          return friendly ? (
+            <div
+              role="alert"
+              className="mt-[var(--sp-4)] rounded-[var(--radius-sm)] border border-[var(--warning)]/50 bg-[var(--surface-2)] p-[var(--sp-3)]"
+            >
+              <p className="text-[length:var(--text-sm)] font-semibold text-[var(--warning)]">
+                Stash Input couldn't start — {friendly.title}
+              </p>
+              <p className="mt-[var(--sp-1)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
+                {friendly.detail} The full setup status is on the Controllers page.
+              </p>
+            </div>
+          ) : (
+            <p className="mt-[var(--sp-4)] text-[length:var(--text-sm)] text-[var(--danger)]">
+              {message}
+            </p>
+          );
+        })()}
     </div>
   );
 }

@@ -217,8 +217,9 @@ pub async fn import_library(
                 "SELECT 1 FROM games WHERE id = ?1
                  OR (exe_path IS NOT NULL AND lower(exe_path) = lower(?2))
                  OR (launch_url IS NOT NULL AND lower(launch_url) = lower(?3))
+                 OR (rom_path IS NOT NULL AND lower(rom_path) = lower(?4))
                  LIMIT 1",
-                rusqlite::params![game.id, game.exe_path, game.launch_url],
+                rusqlite::params![game.id, game.exe_path, game.launch_url, game.rom_path],
                 |row| row.get(0),
             )
             .optional()?;
@@ -236,9 +237,9 @@ pub async fn import_library(
                 sgdb_game_id, news_source, favorite, hidden, added_at, last_played_at,
                 total_playtime_secs, metadata_status, updated_at,
                 description, developer, release_year, user_rating, status, notes,
-                tags, save_path, launch_presets)
+                tags, save_path, launch_presets, rom_path, system, emulator_path)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
-                     ?16, ?17, ?18, 'pending', ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28)",
+                     ?16, ?17, ?18, 'pending', ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31)",
             rusqlite::params![
                 game.id,
                 game.title,
@@ -268,6 +269,9 @@ pub async fn import_library(
                 game.tags.join(","),
                 game.save_path,
                 game.launch_presets,
+                game.rom_path,
+                game.system,
+                game.emulator_path,
             ],
         )?;
         imported += 1;

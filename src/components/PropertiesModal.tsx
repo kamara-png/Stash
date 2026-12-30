@@ -7,6 +7,7 @@ import { InputProfileEditor } from "./InputProfileEditor";
 import { Modal } from "./Modal";
 import { useFocusableInput } from "../controller/useFocusableInput";
 import { api } from "../lib/api";
+import { ROM_PICKER_EXTENSIONS, systemForPath } from "../lib/emulation";
 import { lineToPresets, parsePresets, presetsToJson, presetsToLine } from "../lib/presets";
 import type { Game, GameStatus, ProcessInfo } from "../types";
 
@@ -139,6 +140,11 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
         title: form.title,
         exePath: form.exePath ?? undefined,
         launchUrl: form.launchUrl ?? undefined,
+        romPath:
+          form.launchType === "rom" ? (form.romPath ?? "") : undefined,
+        system: form.launchType === "rom" ? (form.system ?? "") : undefined,
+        emulatorPath:
+          form.launchType === "rom" ? (form.emulatorPath ?? "") : undefined,
         workingDir: form.workingDir ?? undefined,
         launchArgs: form.launchArgs ?? undefined,
         trackProcess: form.trackProcess ?? undefined,
@@ -213,6 +219,56 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
         <Field label="Title" value={current.title} onChange={(value) => set("title", value)} />
         {current.launchType === "exe" ? (
           <Field label="Executable" value={current.exePath ?? ""} onChange={(value) => set("exePath", value)} />
+        ) : current.launchType === "rom" ? (
+          <>
+            <div className="flex items-end gap-[var(--sp-2)]">
+              <div className="flex-1">
+                <Field label="ROM path" value={current.romPath ?? ""} onChange={(value) => set("romPath", value)} />
+              </div>
+              <FocusableButton
+                id="prop-rom-browse"
+                group="modal"
+                onSelect={() => {
+                  void open({
+                    multiple: false,
+                    filters: [
+                      { name: "ROMs", extensions: ROM_PICKER_EXTENSIONS },
+                      { name: "All files", extensions: ["*"] },
+                    ],
+                  }).then((picked) => {
+                    if (typeof picked !== "string") return;
+                    set("romPath", picked);
+                    const detected = systemForPath(picked);
+                    if (detected) set("system", detected);
+                  });
+                }}
+                className="mb-[1px] rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
+              >
+                Browse…
+              </FocusableButton>
+            </div>
+            <div className="flex items-end gap-[var(--sp-2)]">
+              <div className="flex-1">
+                <Field label="Emulator path" value={current.emulatorPath ?? ""} onChange={(value) => set("emulatorPath", value)} />
+              </div>
+              <FocusableButton
+                id="prop-emulator-browse"
+                group="modal"
+                onSelect={() => {
+                  void open({
+                    multiple: false,
+                    filters: [{ name: "Emulator executable", extensions: ["exe"] }],
+                  }).then((picked) => {
+                    if (typeof picked === "string") set("emulatorPath", picked);
+                  });
+                }}
+                className="mb-[1px] rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)]"
+              >
+                Browse…
+              </FocusableButton>
+            </div>
+            <Field label="System" value={current.system ?? ""} onChange={(value) => set("system", value)} />
+          </>
         ) : (
           <Field label="Launcher URL" value={current.launchUrl ?? ""} onChange={(value) => set("launchUrl", value)} />
         )}
@@ -457,7 +513,7 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
             Stash Input (keyboard and mouse as Xbox pad)
           </FocusableButton>
           {current.anticheatDetected && (
-            <p className="text-[length:var(--text-xs)] text-[var(--danger)]">
+            <p className="text-[length:var(--text-xs)] text-[var(--warning)]">
               Anti-cheat detected for this game ({current.anticheatDetail ?? "protected game"}).
               Stash Input still works, but every launch asks you to confirm the ban risk first.
               No detection never proves a game is safe.
@@ -465,8 +521,8 @@ export function PropertiesModal({ gameId, onClose }: { gameId: string; onClose: 
           )}
           {current.inputEnabled && (
             <>
-              <p className="text-[length:var(--text-xs)] text-[var(--danger)]">
-                Warning: online games with anti-cheat may block virtual or simulated input, and can
+              <p className="text-[length:var(--text-xs)] text-[var(--warning)]">
+                Heads up: online games with anti-cheat may block virtual or simulated input, and can
                 ban accounts for it. Only enable this for offline games you trust.
               </p>
               <p className="text-[length:var(--text-xs)] text-[var(--text-muted)]">

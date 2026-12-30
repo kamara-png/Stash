@@ -141,8 +141,14 @@ const FEATURES: { title: string; text: string; to: string; icon: React.ReactNode
     icon: <path d="M12 4v10m0 0 4-4m-4 4-4-4M5 20h14" />,
   },
   {
+    title: "Emulation and ROMs",
+    text: "New in 0.5.0: add a ROM file, pick the emulator you already use (RetroArch, Dolphin, PCSX2, PPSSPP and more), and play. Stash launches the emulator with your ROM and tracks playtime like any other game.",
+    to: "/docs/emulation",
+    icon: <><rect x="4" y="6" width="16" height="13" rx="1" /><path d="M8 6v3M12 6v3M16 6v3M8 15h8" /></>,
+  },
+  {
     title: "Artwork that looks after itself",
-    text: "Covers, horizontal covers, banners, logos and icons from SteamGridDB with your own free key. Swap any tile for a local image, or promote a screenshot to hero art.",
+    text: "Covers, horizontal covers, banners, logos and icons from SteamGridDB. A bundled key works out of the box, your own free key is optional. Swap any tile for a local image, or promote a screenshot to hero art.",
     to: "/docs/artwork",
     icon: <><rect x="4" y="5" width="16" height="14" rx="1" /><circle cx="9" cy="10" r="1.6" /><path d="m4 17 5-4 4 3 3-2 4 3" /></>,
   },
@@ -171,6 +177,12 @@ const FEATURES: { title: string; text: string; to: string; icon: React.ReactNode
     icon: <><path d="M7 8h10a5 5 0 0 1 5 5c0 2-1.2 3.5-3 3.5-1 0-1.8-.5-2.4-1.2H7.4c-.6.7-1.4 1.2-2.4 1.2-1.8 0-3-1.5-3-3.5A5 5 0 0 1 7 8Z" /><path d="M7.5 11v3M6 12.5h3M16 11h.01M18 13.5h.01" /></>,
   },
   {
+    title: "Stash Input (optional)",
+    text: "Per-game keyboard and mouse to virtual Xbox 360 pad profiles for games with no pad support, built for offline and single-player play. Off by default, with a clear anti-cheat warning before use online. Ctrl+Alt+F10 is the panic stop.",
+    to: "/docs/stash-input",
+    icon: <><rect x="3" y="7" width="18" height="10" rx="1" /><path d="M6.5 10.5h.01M10 10.5h.01M13.5 10.5h.01M17 10.5h.01M7 14h10" /></>,
+  },
+  {
     title: "Backups and stats",
     text: "Daily library backups, automatic save snapshots before launch, full backup bundles with artwork, a library health check, and a “Pick from my backlog” decider on the Stats page.",
     to: "/docs/settings-tray-and-data",
@@ -179,11 +191,12 @@ const FEATURES: { title: string; text: string; to: string; icon: React.ReactNode
 ];
 const FAQS: { q: string; a: string }[] = [
   { q: "Is Stash a store? Does it download games?", a: "No. Stash does not sell, download or install games. You add games that are already on your PC (or import them with the scanner), and Stash handles artwork, launching, playtime and news." },
-  { q: "Which platforms does it support?", a: "Windows 10 or 11 (x64), with the WebView2 runtime (present on most Windows 11 installs). Emulation and ROM support are not included." },
-  { q: "Do I need an account, or any keys?", a: "No Stash account, no cloud sync and no telemetry, ever. Artwork fetching uses your own free SteamGridDB key (stored in Windows Credential Manager), and real Steam achievements are optional behind your own Steam Web API key and SteamID64." },
+  { q: "Which platforms does it support?", a: "Windows 10 or 11 (x64), with the WebView2 runtime (present on most Windows 11 installs). Since 0.5.0 Stash also supports emulation: add a ROM file for a system like NES, SNES, Game Boy, N64, GameCube, PS1, PS2 or PSP, pick your own emulator executable, and Stash launches the emulator with that ROM. Stash bundles and downloads no ROMs, cores or emulators." },
+  { q: "Do I need an account, or any keys?", a: "No Stash account, no cloud sync and no telemetry, ever. Artwork fetching works out of the box with a bundled SteamGridDB key (since 0.4.6). Using your own free SteamGridDB key is optional and is stored in Windows Credential Manager. Real Steam achievements remain optional behind your own Steam Web API key and SteamID64." },
+  { q: "What is Stash Input, and is it safe online?", a: "Stash Input is an optional, off by default tool that maps a game's keyboard and mouse to a virtual Xbox 360 pad, per game. It is designed for offline and single-player games. Stash warns you before use in games with anti-cheat and asks you to confirm, and no tool can guarantee a game or anti-cheat will accept it. Do not rely on it for online play. Ctrl+Alt+F10 stops it immediately." },
   { q: "Does it work offline?", a: "Yes. Launching, playtime, downloaded artwork and cached news keep working offline. News simply shows a “Last updated” note until the next successful refresh." },
   { q: "What controllers and button layouts work?", a: "Xbox, PlayStation and generic pads, plus keyboard and mouse. Button glyphs auto-detect your pad, or you can force Xbox, PlayStation or Generic in Settings. Quick Access opens with F1 or the header avatar; the Xbox Guide button is not bound." },
-  { q: "How do updates work, and where is my data?", a: `Stash updates itself from Settings → About → Check for updates, or grab the NSIS installer from GitHub Releases. Everything stays local under %APPDATA%\\com.ckay.stash: the SQLite library, artwork, daily backups (last 5) and logs (last 7 days).` },
+  { q: "How do updates work, and where is my data?", a: `Stash checks for updates itself: watch for the dot and bell, or use Settings, About, Check for updates. You can install and restart, or close and apply later, and a "What's New" note explains each version. You can also grab the NSIS installer from GitHub Releases. Everything stays local under %APPDATA%\\com.ckay.stash: the SQLite library, artwork, daily backups (last 5) and logs (last 7 days).` },
 ];
 
 function FaqItem({ q, a, open, onToggle }: { q: string; a: string; open: boolean; onToggle: () => void }) {
@@ -236,7 +249,7 @@ export function Home() {
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-[var(--text-muted)]">
               Stash is a fast, beautiful, controller-friendly game launcher for Windows. Bring the games
-              you already own: Stash adds the artwork, playtime tracking and news.
+              you already own, including ROMs you launch through your own emulator: Stash adds the artwork, playtime tracking and news.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <a
@@ -318,8 +331,8 @@ export function Home() {
           </Reveal>
           <div className="mt-10 grid gap-8 md:grid-cols-3">
             {[
-              { n: "1", title: "Import games you already own", text: "Run the Steam or Epic scan, scan a folder, or add one executable, shortcut or launcher link. Nothing is added until you confirm, and duplicates are skipped.", to: "/docs/adding-games" },
-              { n: "2", title: "Add a free SteamGridDB key", text: "One free key in Settings, stored in Windows Credential Manager, and covers, banners and logos download automatically. Everything then works offline.", to: "/docs/artwork" },
+              { n: "1", title: "Import games you already own", text: "Run the Steam or Epic scan, scan a folder, or add one executable, shortcut or launcher link. For emulation, add a ROM file and pick your emulator instead. Nothing is added until you confirm, and duplicates are skipped.", to: "/docs/adding-games" },
+              { n: "2", title: "Artwork works straight away", text: "A bundled SteamGridDB key now works out of the box, so covers, banners and logos download automatically. You can add your own free key in Settings if you prefer. Everything then works offline.", to: "/docs/artwork" },
               { n: "3", title: "Press Play", text: "Stash tracks playtime from the first launch, backs up your saves before each session, and keeps your news fresh in the background.", to: "/docs/game-page" },
             ].map((step, i) => (
               <Reveal key={step.n} delay={i * 0.1}>
@@ -365,8 +378,8 @@ export function Home() {
             <img src="/logo.svg" alt="" className="mx-auto h-14 w-14" />
             <h2 className="text-display mt-6 text-3xl text-[var(--text)] sm:text-4xl">Download Stash {APP_VERSION}</h2>
             <p className="mx-auto mt-4 max-w-xl text-lg text-[var(--text-muted)]">
-              Windows 10 or 11 (x64). A free SteamGridDB key is needed for automatic artwork, and Stash
-              updates itself from Settings → About.
+              Windows 10 or 11 (x64). Automatic artwork works out of the box, Stash updates itself
+              from Settings, About, and ROMs launch through your own emulator.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <a href={RELEASES_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-[3px] bg-[var(--green)] px-6 py-3 text-base font-bold text-white shadow-[0_0_32px_rgba(93,161,48,0.4)] transition hover:bg-[var(--green-bright)]">

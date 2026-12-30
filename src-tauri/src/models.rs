@@ -60,6 +60,15 @@ pub struct Game {
     pub anticheat_detail: Option<String>,
     #[serde(default)]
     pub anticheat_checked_at: Option<i64>,
+    /// Emulation (launch_type "rom"): path to the ROM file.
+    #[serde(default)]
+    pub rom_path: Option<String>,
+    /// Emulation system name (e.g. "SNES"), free-form.
+    #[serde(default)]
+    pub system: Option<String>,
+    /// Emulation (launch_type "rom"): path to the emulator executable.
+    #[serde(default)]
+    pub emulator_path: Option<String>,
     /// Filled by the command layer from game_collections.
     #[serde(default)]
     pub collection_ids: Vec<String>,
@@ -168,6 +177,12 @@ pub struct GameInput {
     pub input_profile: Option<String>,
     #[serde(default)]
     pub anticheat_detected: Option<bool>,
+    #[serde(default)]
+    pub rom_path: Option<String>,
+    #[serde(default)]
+    pub system: Option<String>,
+    #[serde(default)]
+    pub emulator_path: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -195,6 +210,12 @@ pub struct GamePatch {
     pub input_enabled: Option<bool>,
     pub input_profile: Option<String>,
     pub anticheat_detected: Option<bool>,
+    #[serde(default)]
+    pub rom_path: Option<String>,
+    #[serde(default)]
+    pub system: Option<String>,
+    #[serde(default)]
+    pub emulator_path: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -232,7 +253,8 @@ impl Game {
          total_playtime_secs, metadata_status, updated_at, \
          description, developer, release_year, user_rating, status, notes, \
          tags, save_path, launch_presets, input_enabled, input_profile, \
-         anticheat_detected, anticheat_detail, anticheat_checked_at";
+         anticheat_detected, anticheat_detail, anticheat_checked_at, \
+         rom_path, system, emulator_path";
 
     pub fn from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Self> {
         Ok(Self {
@@ -275,6 +297,9 @@ impl Game {
             anticheat_detected: row.get::<_, i64>(31)? != 0,
             anticheat_detail: row.get(32)?,
             anticheat_checked_at: row.get(33)?,
+            rom_path: row.get(34)?,
+            system: row.get(35)?,
+            emulator_path: row.get(36)?,
             collection_ids: Vec::new(),
             artwork: Vec::new(),
             unread_news: false,

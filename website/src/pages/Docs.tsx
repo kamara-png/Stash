@@ -165,8 +165,8 @@ export function DocsHome() {
         <p className="font-label text-xs font-bold tracking-[0.16em] text-[var(--text-faint)] uppercase">Manual</p>
         <h1 className="text-display mt-2 text-4xl text-[var(--text)] sm:text-5xl">Stash documentation</h1>
         <p className="mt-3 max-w-2xl text-lg text-[var(--text-muted)]">
-          Everything you need to install Stash, add your games, set up artwork, play with a controller,
-          and keep your library backed up. Use the search in the header to find anything.
+          Everything you need to install Stash, add your games or ROMs, set up artwork, play with a
+          controller, try Stash Input, and keep your library backed up. Use the search in the header to find anything.
         </p>
       </motion.div>
 

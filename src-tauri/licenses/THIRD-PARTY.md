@@ -20,14 +20,17 @@
 - Licence: MIT. Copyright: the VIIPER contributors.
 - Used only as a client of the public TCP protocol above.
 
-## usbip-win2 driver (NOT shipped, NOT installed by Stash)
+## usbip-win2 installer (USBip-0.9.8.1-x64.exe, shipped as a resource)
 
-- Project: https://github.com/vadimgrn/usbip-win2 (BSD-2-Clause)
+- Project: https://github.com/vadimgrn/usbip-win2 (BSD-2-Clause, see
+  USBIP-WIN2-LICENSE.txt in this folder). Copyright: Vadim G. Hrinyov /
+  usbip-win2 contributors.
 - VIIPER on Windows needs this signed kernel driver to present the virtual
-  USB Xbox 360 pad. Installing it needs administrator rights and may need a
-  reboot. Stash never installs it and never bundles its installer; it only
-  detects VIIPER/driver absence and explains what to install, after the
-  user explicitly agrees.
+  USB Xbox 360 pad. Stash ships the unmodified upstream signed installer
+  (v0.9.8.1, SHA-256 pinned and verified in CI) inside its own installer.
+  It runs only when the user clicks "Install usbip-win2 (administrator)" in
+  Controls, which raises the standard Windows administrator prompt the
+  user can cancel; Stash never runs it silently and never elevates itself.
 
 ## gilrs Rust crate (linked into Stash)
 

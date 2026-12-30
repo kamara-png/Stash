@@ -15,7 +15,10 @@ use serde::Serialize;
 
 use super::hook::{spawn_hooks, stop_hooks, CaptureState, HookHandle};
 use super::mapping::{build_state, btn, PadState};
-use super::pad::{ensure_viiper_server, VirtualPad, ViiperPad, VIIPER_ADDR};
+use super::pad::{
+    ensure_viiper_server, find_usbip, friendly_input_error, usbip_driver_installed, VirtualPad,
+    ViiperPad, VIIPER_ADDR,
+};
 use super::physical::{run_reader, PhysicalShared};
 use super::profile::InputProfile;
 use super::xinput;
@@ -34,6 +37,10 @@ pub struct InputStatus {
     pub physical_devices: Vec<String>,
     pub viiper_running: bool,
     pub viiper_found: bool,
+    /// `usbip.exe` found (PATH or a usual usbip-win2 install directory).
+    pub usbip_found: bool,
+    /// `mausbip.sys` present. Both pieces are needed for a virtual pad.
+    pub usbip_driver_installed: bool,
     pub hidhide_installed: bool,
 }
 
@@ -50,6 +57,8 @@ impl Default for InputStatus {
             physical_devices: Vec::new(),
             viiper_running: false,
             viiper_found: false,
+            usbip_found: false,
+            usbip_driver_installed: false,
             hidhide_installed: super::hidhide::is_installed(),
         }
     }
@@ -160,6 +169,8 @@ impl InputManager {
         let mut status = InputStatus {
             viiper_running: ViiperPad::ping(Self::addr()).is_ok(),
             viiper_found: Self::viiper_found() || candidates_extra.iter().any(|p| p.is_file()),
+            usbip_found: find_usbip().is_some(),
+            usbip_driver_installed: usbip_driver_installed(),
             ..InputStatus::default()
         };
         if let Ok(guard) = self.runtime.lock()
@@ -223,10 +234,14 @@ impl InputManager {
         self.stop_game_inner("");
 
         let addr = Self::addr();
-        ensure_viiper_server(addr, &Self::candidate_exes())?;
-        let mut pad: Box<dyn VirtualPad> = Box::new(
-            ViiperPad::connect(addr).map_err(|e| format!("{e} (is the VIIPER daemon running and the usbip-win2 driver installed?)"))?,
-        );
+        ensure_viiper_server(addr, &Self::candidate_exes()).map_err(|e| {
+            tracing::warn!(error = %e, "Stash Input: VIIPER start failed");
+            friendly_input_error(&e)
+        })?;
+        let mut pad: Box<dyn VirtualPad> = Box::new(ViiperPad::connect(addr).map_err(|e| {
+            tracing::warn!(error = %e, "Stash Input: virtual pad create failed");
+            friendly_input_error(&e)
+        })?);
 
         let state = Arc::new(CaptureState::new(profile.clone(), target_names, test_mode));
         let shared = Arc::new(StatusShared {
@@ -490,8 +505,14 @@ fn engine_loop(
                 Err(e) => {
                     // Sidecar crash: zero attempt in teardown, then bail out
                     // so hooks come down instead of eating keys forever.
+                    tracing::warn!(error = %e, "Stash Input: virtual pad stream lost");
                     if let Ok(mut slot) = shared.pad_error.lock() {
-                        *slot = Some(format!("virtual pad stream lost: {e}"));
+                        *slot = Some(
+                            "the virtual pad stopped responding, so Stash Input has stopped \
+                             and your keyboard and mouse are yours again. Start it again \
+                             from Controls or the game page."
+                                .to_string(),
+                        );
                     }
                     break;
                 }

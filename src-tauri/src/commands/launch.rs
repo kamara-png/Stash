@@ -30,6 +30,27 @@ fn lock_db(state: &AppState) -> AppResult<std::sync::MutexGuard<'_, crate::db::D
         .map_err(|_| AppError::internal("database lock is poisoned"))
 }
 
+/// Pure: build emulator arguments for a ROM launch. A "{rom}" token is
+/// replaced with the ROM path (so users can place it, e.g. after flags);
+/// without one the ROM path is appended as the final argument.
+fn rom_launch_args(args: &[String], rom_path: &str) -> Vec<String> {
+    if args.iter().any(|arg| arg == "{rom}") {
+        args.iter()
+            .map(|arg| {
+                if arg == "{rom}" {
+                    rom_path.to_string()
+                } else {
+                    arg.clone()
+                }
+            })
+            .collect()
+    } else {
+        let mut out = args.to_vec();
+        out.push(rom_path.to_string());
+        out
+    }
+}
+
 async fn launch_impl(
     app: &AppHandle,
     state: &AppState,
@@ -119,7 +140,7 @@ async fn launch_impl(
     }
     if game.input_enabled && !anticheat_blocked {
         let will_track = game.track_process.is_some()
-            || (game.launch_type == "exe" && !game.run_as_admin);
+            || ((game.launch_type == "exe" || game.launch_type == "rom") && !game.run_as_admin);
         if !will_track {
             tracing::warn!(
                 game = %game.title,
@@ -151,6 +172,11 @@ async fn launch_impl(
             }
             if let Some(exe) = game.exe_path.as_deref()
                 && let Some(file) = Path::new(exe).file_name() {
+                    names.insert(file.to_string_lossy().to_lowercase());
+                }
+            if game.launch_type == "rom"
+                && let Some(emulator) = game.emulator_path.as_deref()
+                && let Some(file) = Path::new(emulator).file_name() {
                     names.insert(file.to_string_lossy().to_lowercase());
                 }
             let profile = crate::services::input::profile::parse_or_default(
@@ -207,6 +233,43 @@ async fn launch_impl(
                         .unwrap_or(game.launch_args.as_deref().unwrap_or_default()),
                 );
                 launch_exe(exe, working_dir, &args, game.run_as_admin)?
+            }
+            "rom" => {
+                let emulator_str = game
+                    .emulator_path
+                    .as_deref()
+                    .filter(|s| !s.trim().is_empty())
+                    .ok_or_else(|| {
+                        AppError::invalid(
+                            "This game has no emulator path. Update the emulator in Properties.",
+                        )
+                    })?;
+                let emulator = Path::new(emulator_str);
+                if !emulator.is_file() {
+                    return Err(AppError::not_found(
+                        "The emulator no longer exists. Update the emulator in Properties.",
+                    ));
+                }
+                let rom_str = game
+                    .rom_path
+                    .as_deref()
+                    .filter(|s| !s.trim().is_empty())
+                    .ok_or_else(|| {
+                        AppError::invalid("This game has no ROM path. Update the ROM in Properties.")
+                    })?;
+                if !Path::new(rom_str).is_file() {
+                    return Err(AppError::not_found(
+                        "The ROM file no longer exists. Update the ROM in Properties.",
+                    ));
+                }
+                let working_dir = game.working_dir.as_deref().map(Path::new);
+                let base_args = split_args(
+                    args_override
+                        .as_deref()
+                        .unwrap_or(game.launch_args.as_deref().unwrap_or_default()),
+                );
+                let args = rom_launch_args(&base_args, rom_str);
+                launch_exe(emulator, working_dir, &args, game.run_as_admin)?
             }
             other => {
                 return Err(AppError::invalid(format!("Unsupported launch type: {other}")));
@@ -358,4 +421,29 @@ pub async fn get_playtime_stats(
 ) -> AppResult<crate::db::playtime::PlaytimeStats> {
     let db = lock_db(&state)?;
     session_queries::stats(&db.conn, &id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rom_placeholder_is_replaced_where_it_appears() {
+        assert_eq!(
+            rom_launch_args(&["-L".into(), "{rom}".into(), "-f".into()], r"C:\Roms\ct.sfc"),
+            vec!["-L", r"C:\Roms\ct.sfc", "-f"]
+        );
+    }
+
+    #[test]
+    fn rom_path_is_appended_without_placeholder() {
+        assert_eq!(
+            rom_launch_args(&["-f".into()], r"C:\Roms\ct.sfc"),
+            vec!["-f", r"C:\Roms\ct.sfc"]
+        );
+        assert_eq!(
+            rom_launch_args(&[], r"C:\Roms\ct.sfc"),
+            vec![r"C:\Roms\ct.sfc"]
+        );
+    }
 }

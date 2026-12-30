@@ -98,6 +98,35 @@ pub fn input_stop(manager: State<'_, Arc<InputManager>>) -> AppResult<()> {
     Ok(())
 }
 
+/// Run the bundled usbip-win2 installer (shipped inside the Stash installer)
+/// elevated. Only ever called from the Controls install button: the user
+/// sees the administrator prompt and can cancel it; nothing is silent.
+#[tauri::command]
+pub fn input_install_usbip(app: tauri::AppHandle) -> AppResult<()> {
+    use tauri::Manager;
+    let mut dirs: Vec<std::path::PathBuf> = Vec::new();
+    if let Ok(resource_dir) = app.path().resource_dir() {
+        dirs.push(resource_dir);
+    }
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(dir) = exe.parent() {
+            dirs.push(dir.to_path_buf());
+            dirs.push(dir.join("..").join("..").join("resources"));
+            dirs.push(dir.join("..").join("resources"));
+        }
+    let Some(installer) = crate::services::input::pad::bundled_usbip_installer(&dirs) else {
+        return Err(AppError::internal(
+            "The bundled usbip-win2 installer wasn't found next to Stash. \
+             Reinstall Stash to restore it, or install usbip-win2 from \
+             github.com/vadimgrn/usbip-win2 (as administrator).",
+        ));
+    };
+    crate::services::input::pad::launch_usbip_installer(&installer).map_err(|e| {
+        tracing::warn!(error = %e, installer = %installer.display(), "usbip-win2 install launch failed");
+        AppError::internal(e)
+    })
+}
+
 #[tauri::command]
 pub fn input_detect_pads(manager: State<'_, Arc<InputManager>>) -> AppResult<Vec<String>> {
     if let Some(shared) = manager.physical_shared() {

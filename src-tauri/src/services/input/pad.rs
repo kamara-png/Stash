@@ -4,6 +4,7 @@
 //! linked into Stash.
 
 use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::time::Duration;
 
 use viiper_client::devices::xbox360::Xbox360Input;
@@ -120,6 +121,145 @@ impl VirtualPad for NullPad {
     }
 }
 
+/// Directories an usbip-win2 install puts `usbip.exe` in. The installer does
+/// not reliably add itself to PATH, and the VIIPER daemon execs `usbip` by
+/// bare name, so Stash looks in the usual places itself.
+pub fn usbip_dirs() -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    for var in ["ProgramFiles", "ProgramFiles(x86)"] {
+        if let Ok(dir) = std::env::var(var) {
+            out.push(PathBuf::from(dir).join("usbip-win2"));
+        }
+    }
+    if let Ok(local) = std::env::var("LOCALAPPDATA") {
+        out.push(PathBuf::from(local).join("usbip-win2"));
+    }
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(dir) = exe.parent() {
+            out.push(dir.to_path_buf());
+            out.push(dir.join("..").join("..").join("binaries"));
+        }
+    out
+}
+
+/// Locate `usbip.exe`: PATH first, then the usual install directories.
+pub fn find_usbip() -> Option<PathBuf> {
+    if let Ok(path) = std::env::var("PATH") {
+        for dir in std::env::split_paths(&path) {
+            let candidate = dir.join("usbip.exe");
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+    usbip_dirs()
+        .iter()
+        .map(|d| d.join("usbip.exe"))
+        .find(|p| p.is_file())
+}
+
+/// File name of the bundled upstream usbip-win2 installer (pinned in CI,
+/// SHA-256 verified there; see THIRD-PARTY.md). Stash ships it inside its own
+/// installer and only ever runs it when the user clicks Install in Controls,
+/// which raises the usual administrator prompt. Nothing is installed
+/// silently.
+pub const USBIP_INSTALLER: &str = "USBip-0.9.8.1-x64.exe";
+
+/// Find the bundled usbip-win2 installer under any of `dirs` (resource dir
+/// when installed, exe dir, and the dev layout's resources folder).
+pub fn bundled_usbip_installer(dirs: &[PathBuf]) -> Option<PathBuf> {
+    dirs.iter()
+        .flat_map(|d| [d.join("usbip").join(USBIP_INSTALLER), d.join(USBIP_INSTALLER)])
+        .find(|p| p.is_file())
+}
+
+fn quote_ps_single(path: &str) -> String {
+    format!("'{}'", path.replace('\'', "''"))
+}
+
+/// Run the bundled usbip-win2 installer elevated and wait for it to finish.
+/// Returns a user-ready message on failure (cancelled UAC, spawn failure);
+/// the raw cause is logged by the caller.
+pub fn launch_usbip_installer(path: &std::path::Path) -> Result<(), String> {
+    let script = format!(
+        "try {{ Start-Process -FilePath {} -Verb RunAs -Wait -ErrorAction Stop }} catch {{ exit 1 }}",
+        quote_ps_single(&path.to_string_lossy())
+    );
+    let status = std::process::Command::new("powershell")
+        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &script])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .map_err(|e| format!("could not start the usbip-win2 installer: {e}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(
+            "The administrator prompt was cancelled or denied, so usbip-win2 wasn't installed. \
+             Nothing changed — try again when you're ready."
+                .to_string(),
+        )
+    }
+}
+
+/// True when the usbip-win2 kernel driver (`mausbip.sys`) is on disk. The
+/// driver alone is not enough: VIIPER also shells out to `usbip.exe`.
+pub fn usbip_driver_installed() -> bool {
+    let root = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".to_string());
+    PathBuf::from(root)
+        .join("System32")
+        .join("drivers")
+        .join("mausbip.sys")
+        .is_file()
+}
+
+/// Prepend `dirs` to a PATH value, skipping ones already present.
+pub fn augment_path_var(existing: &str, dirs: &[PathBuf]) -> String {
+    let present: Vec<String> = std::env::split_paths(existing)
+        .map(|p| p.to_string_lossy().to_lowercase())
+        .collect();
+    let mut out: Vec<String> = dirs
+        .iter()
+        .filter(|d| !present.iter().any(|p| p == &d.to_string_lossy().to_lowercase()))
+        .map(|d| d.to_string_lossy().to_string())
+        .collect();
+    if !existing.is_empty() {
+        out.push(existing.to_string());
+    }
+    out.join(";")
+}
+
+/// Turn a raw VIIPER/daemon failure into the one sentence a user needs: what
+/// is missing and the next step. Raw text belongs in the log, not the UI.
+pub fn friendly_input_error(raw: &str) -> String {
+    let lower = raw.to_lowercase();
+    if lower.contains("usbip") && (lower.contains("not found") || lower.contains("could not find")) {
+        return "Stash Input needs one more piece: the usbip-win2 tool, which creates the virtual pad. \
+                Install usbip-win2 from github.com/vadimgrn/usbip-win2 (as administrator), then try again."
+            .to_string();
+    }
+    if lower.contains("auto-attach") || lower.contains("409") {
+        return "The virtual pad couldn't be created. Make sure the usbip-win2 driver is installed \
+                (github.com/vadimgrn/usbip-win2, as administrator), then try again."
+            .to_string();
+    }
+    if lower.contains("never appeared as an xinput") {
+        return "The virtual pad was created, but Windows never showed it as an Xbox controller. \
+                Install or repair the usbip-win2 driver (github.com/vadimgrn/usbip-win2, as administrator), then try again."
+            .to_string();
+    }
+    if lower.contains("did not answer") {
+        return "VIIPER started but didn't respond. Close Stash and try again; \
+                if it keeps happening, reinstall Stash."
+            .to_string();
+    }
+    if lower.contains("no executable was found") || lower.contains("is not running and no executable") {
+        return raw.to_string();
+    }
+    raw.replace("409 Conflict: ", "").trim().to_string()
+}
+
 /// Try to reach a running VIIPER daemon; otherwise look for the bundled or
 /// user-installed executable and start it. Returns Ok once `ping` succeeds.
 /// Never installs anything and never elevates.
@@ -127,19 +267,27 @@ pub fn ensure_viiper_server(addr: SocketAddr, candidates: &[std::path::PathBuf])
     if ViiperPad::ping(addr).is_ok() {
         return Ok(());
     }
+    // The daemon execs `usbip` by bare name when attaching a virtual device.
+    // Hand it a PATH that includes wherever usbip-win2 actually installed
+    // itself, even when the installer never added it to the system PATH.
     for exe in candidates {
         if !exe.is_file() {
             continue;
         }
-        let spawned = std::process::Command::new(exe)
-            .arg("server")
+        let mut cmd = std::process::Command::new(exe);
+        cmd.arg("server")
             .arg("--api.addr")
             .arg(addr.to_string())
             .arg("--update-notify=none")
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .spawn();
+            .stderr(std::process::Stdio::null());
+        if let Some(usbip) = find_usbip()
+            && let Some(dir) = usbip.parent() {
+                let existing = std::env::var("PATH").unwrap_or_default();
+                cmd.env("PATH", augment_path_var(&existing, &[dir.to_path_buf()]));
+            }
+        let spawned = cmd.spawn();
         if spawned.is_err() {
             continue;
         }
@@ -183,5 +331,44 @@ mod tests {
         assert_eq!(x.ry, -16384);
         let wild = PadState { left_x: 9.0, ..PadState::default() };
         assert_eq!(to_xbox360(&wild).lx, 32767);
+    }
+
+    #[test]
+    fn usbip_missing_error_becomes_install_guidance() {
+        let raw = "VIIPER device add failed: 409 Conflict: Failed to auto-attach device: \
+                   exec: \"usbip\": executable file not found in %PATH% \
+                   (is the VIIPER daemon running and the usbip-win2 driver installed?)";
+        let friendly = friendly_input_error(raw);
+        assert!(friendly.contains("usbip-win2 tool"), "{friendly}");
+        assert!(friendly.contains("github.com/vadimgrn/usbip-win2"), "{friendly}");
+        assert!(!friendly.contains("409"), "{friendly}");
+        assert!(!friendly.contains("%PATH%"), "{friendly}");
+    }
+
+    #[test]
+    fn bundled_installer_resolves_resource_subdir() {
+        let base = std::env::temp_dir().join("stash-usbip-test");
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("usbip")).unwrap();
+        std::fs::write(base.join("usbip").join(USBIP_INSTALLER), b"x").unwrap();
+        assert_eq!(
+            bundled_usbip_installer(std::slice::from_ref(&base)).unwrap(),
+            base.join("usbip").join(USBIP_INSTALLER)
+        );
+        // Directly in the dir also works (exe-next-to-app layout).
+        std::fs::write(base.join(USBIP_INSTALLER), b"x").unwrap();
+        assert!(bundled_usbip_installer(std::slice::from_ref(&base)).is_some());
+        let _ = std::fs::remove_dir_all(&base);
+        assert!(bundled_usbip_installer(&[base]).is_none());
+        assert_eq!(quote_ps_single(r"C:\Stash\it's.exe"), r"'C:\Stash\it''s.exe'");
+    }
+
+    #[test]
+    fn augment_path_var_prepends_missing_dirs_only() {
+        let existing = r"C:\Windows;C:\Program Files\usbip-win2";
+        let out = augment_path_var(existing, &[PathBuf::from(r"C:\Tools\usbip"), PathBuf::from(r"c:\program files\usbip-win2")]);
+        assert!(out.starts_with(r"C:\Tools\usbip;"), "{out}");
+        assert_eq!(out.match_indices("usbip-win2").count(), 1, "{out}");
+        assert_eq!(augment_path_var("", &[PathBuf::from(r"C:\Tools")]), r"C:\Tools");
     }
 }

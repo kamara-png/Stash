@@ -12,6 +12,10 @@ import { api } from "../lib/api";
  * all listed, newest first.
  */
 const CHANGES_BY_VERSION: Record<string, string[]> = {
+  "0.4.8": [
+    "Stash Input setup problems are now explained in plain words instead of technical error text. The Controllers page shows what is actually missing on your PC — the VIIPER daemon, the usbip-win2 tool, the driver, or HidHide — and what to install, so a missing piece no longer looks like Stash Input is broken, and permanent warnings are no longer shown in alarm red. The usbip-win2 installer now ships inside Stash: if it's missing, Controls offers a one-click install (Windows administrator prompt, yours to approve or cancel).",
+    "The window is properly scalable now: grab any edge or corner to resize it, and it can shrink down to 640×420. Home also says when a search matches nothing instead of showing a lone tile.",
+  ],
   "0.4.7": [
     "While a game is running, its page now shows a Close Game button next to the playing timer. It asks the game to close normally, so a save prompt can appear and your progress is kept; games with no window to ask are stopped as before. Force quit is still in the game options for a hung game.",
   ],

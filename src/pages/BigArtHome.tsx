@@ -47,7 +47,13 @@ export function BigArtHome({
   // The wide banner tile belongs to the most recently played game.
   const wideGameId = recentGames[0]?.lastPlayedAt !== null ? recentGames[0]?.id : null;
 
-  const selectedGame = selected ?? recentGames[0] ?? null;
+  // A remembered selection must still be in the (possibly filtered) list;
+  // otherwise the header/backdrop would keep showing a game the current
+  // search has hidden.
+  const selectedGame =
+    (selected && recentGames.some((g) => g.id === selected.id) ? selected : null) ??
+    recentGames[0] ??
+    null;
   const selectedUrl = selectedGame ? GameArtworkUrl(selectedGame) : null;
 
   // Keep the Big Art background on the selected game whenever no card is
@@ -111,6 +117,19 @@ export function BigArtHome({
                   .join(" · ")}
               </span>
             )}
+          </p>
+        </div>
+      )}
+
+      {/* No-match state: the library itself is non-empty (EmptyState covers
+          that case in the parent), so an empty shelf means the current
+          search/filter hid everything. Say so instead of a lone tile. */}
+      {recentGames.length === 0 && (
+        <div className="mb-[var(--sp-4)] rounded-[var(--radius-card)] bg-[var(--surface-1)]/70 px-[var(--sp-5)] py-[var(--sp-4)] backdrop-blur-sm">
+          <p className="font-semibold">No games match right now</p>
+          <p className="mt-[var(--sp-1)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
+            Your search or filter is hiding every game. Clear the search with
+            the search button above, or open the Library to browse everything.
           </p>
         </div>
       )}

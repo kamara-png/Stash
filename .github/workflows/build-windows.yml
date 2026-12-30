@@ -39,6 +39,19 @@ jobs:
           curl.exe -L -o src-tauri/binaries/viiper-x86_64-pc-windows-msvc.exe https://github.com/Alia5/VIIPER/releases/download/v0.10.1/viiper-windows-amd64.exe
           if ($LASTEXITCODE -ne 0) { throw "VIIPER download failed" }
 
+      # Stash Input driver installer: the unmodified upstream usbip-win2
+      # setup (BSD-2-Clause, see THIRD-PARTY.md), bundled as a resource so
+      # Controls can offer a one-click administrator install. Pinned version
+      # and SHA-256 (upstream release digest); bump deliberately.
+      - name: Download usbip-win2 installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force src-tauri/resources/usbip | Out-Null
+          curl.exe -L -o src-tauri/resources/usbip/USBip-0.9.8.1-x64.exe https://github.com/vadimgrn/usbip-win2/releases/download/v.0.9.8.1/USBip-0.9.8.1-x64.exe
+          if ($LASTEXITCODE -ne 0) { throw "usbip-win2 download failed" }
+          $hash = (Get-FileHash src-tauri/resources/usbip/USBip-0.9.8.1-x64.exe -Algorithm SHA256).Hash
+          if ($hash -ne "38CAD6D4432B52D5BB9409D9AD03B72FDFFC4ADA4CD3A48FBECA1A2752A8518A") { throw "usbip-win2 SHA-256 mismatch: $hash" }
+
       # Builds the app, signs the updater artifacts and publishes a GitHub
       # Release containing the NSIS installer, the .sig files and latest.json.
       # The releases page is the download link users see.

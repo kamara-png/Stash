@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { FocusableButton } from "../components/FocusableButton";
 import { api } from "../lib/api";
+import { friendlyInputError } from "../lib/inputErrors";
 
 type LayoutKey = "xbox" | "playstation" | "generic" | "keyboard";
 
@@ -132,8 +133,10 @@ function StashInputSection() {
   const invalidate = () => void queryClient.invalidateQueries({ queryKey: ["input-status"] });
   const startTest = useMutation({ mutationFn: api.inputStartTest, onSuccess: invalidate });
   const stop = useMutation({ mutationFn: api.inputStop, onSuccess: invalidate });
+  const installUsbip = useMutation({ mutationFn: api.inputInstallUsbip, onSuccess: invalidate });
   const busy = startTest.isPending || stop.isPending;
-  const error = startTest.error ?? stop.error;
+  const error = startTest.error ?? stop.error ?? installUsbip.error;
+  const needsUsbip = status !== undefined && (!status.usbipFound || !status.usbipDriverInstalled);
 
   return (
     <section className="flex flex-col gap-[var(--sp-3)] rounded-[var(--radius-card)] bg-[var(--surface-1)]/40 p-[var(--sp-4)]">
@@ -144,9 +147,9 @@ function StashInputSection() {
         right stick, Space is A, Left Ctrl is B, E is X, R is Y. Ctrl+Alt+F10 turns it off
         instantly and cannot be remapped. It is off by default for every game.
       </p>
-      <p className="text-[length:var(--text-sm)] text-[var(--danger)]">
-        Warning: online games with anti-cheat may block virtual or simulated input and can ban
-        accounts for it.
+      <p className="text-[length:var(--text-sm)] text-[var(--warning)]">
+        Heads up: online games with anti-cheat may block virtual or simulated input and can ban
+        accounts for it. Stash Input is off by default for every game.
       </p>
       <ul className="flex max-w-prose flex-col gap-[var(--sp-1)] text-[length:var(--text-sm)]">
         <li>
@@ -158,8 +161,14 @@ function StashInputSection() {
               : "not found. Install VIIPER from github.com/Alia5/VIIPER (see THIRD-PARTY)"}
         </li>
         <li>
-          usbip-win2 driver: needs an administrator install from github.com/vadimgrn/usbip-win2.
-          Stash detects it and explains; it never installs drivers itself.
+          usbip-win2:{" "}
+          {status?.usbipFound
+            ? status.usbipDriverInstalled
+              ? "tool and driver found — ready to create the virtual pad."
+              : "tool found, but the driver is missing. Use the install button below (bundled with Stash, administrator prompt) to install the driver."
+            : status?.usbipDriverInstalled
+              ? "driver installed, but the usbip tool VIIPER needs is missing. Use the install button below (bundled with Stash), or install usbip-win2 from github.com/vadimgrn/usbip-win2 (administrator)."
+              : "not installed yet. The virtual pad needs usbip-win2 — use the install button below (bundled with Stash, administrator prompt), or get it from github.com/vadimgrn/usbip-win2."}
         </li>
         <li>
           HidHide:{" "}
@@ -204,11 +213,47 @@ function StashInputSection() {
           and press keys.
         </span>
       </div>
-      {error && (
-        <p className="text-[length:var(--text-sm)] text-[var(--danger)]">
-          {error instanceof Error ? error.message : String(error)}
-        </p>
+      {needsUsbip && (
+        <div className="flex flex-wrap items-center gap-[var(--sp-2)]">
+          <FocusableButton
+            id="input-install-usbip"
+            group="controls"
+            disabled={installUsbip.isPending}
+            onSelect={() => installUsbip.mutate()}
+            className="rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)] disabled:opacity-50"
+          >
+            {installUsbip.isPending ? "Installing…" : "Install usbip-win2 (administrator)"}
+          </FocusableButton>
+          <span className="text-[length:var(--text-xs)] text-[var(--text-muted)]">
+            Bundled with Stash. Windows will ask for administrator permission; nothing installs
+            without it.
+          </span>
+        </div>
       )}
+      {error &&
+        (() => {
+          const message = error instanceof Error ? error.message : String(error);
+          const friendly = friendlyInputError(message);
+          // Every error in this section comes from Stash Input start/stop, so
+          // it always gets the plain-words panel, never raw red text.
+          const explanation = friendly ?? {
+            title: "Stash Input couldn't complete that",
+            detail: message,
+          };
+          return (
+            <div
+              role="alert"
+              className="max-w-prose rounded-[var(--radius-sm)] border border-[var(--warning)]/50 bg-[var(--surface-2)] p-[var(--sp-3)]"
+            >
+              <p className="text-[length:var(--text-sm)] font-semibold text-[var(--warning)]">
+                {explanation.title}
+              </p>
+              <p className="mt-[var(--sp-1)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
+                {explanation.detail}
+              </p>
+            </div>
+          );
+        })()}
     </section>
   );
 }

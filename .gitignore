@@ -18,6 +18,10 @@ src-tauri/target/
 # Downloaded VIIPER sidecar binary (fetched by CI / THIRD-PARTY.md)
 src-tauri/binaries/
 
+# Downloaded usbip-win2 installer (pinned + hash-checked by CI, see
+# THIRD-PARTY.md); the licence text beside it IS committed.
+src-tauri/resources/usbip/*.exe
+
 # Secrets / local environment
 .env
 .env.*

@@ -73,6 +73,21 @@ pub fn get(conn: &Connection, id: &str) -> AppResult<Game> {
 
 /// Recheck a target before saving so the same executable cannot be added twice.
 pub fn target_exists(conn: &Connection, input: &GameInput) -> AppResult<bool> {
+    // ROM games share one emulator exe, so the ROM path is the identity here
+    // (not exe_path, which is always null for rom games).
+    if input.launch_type == "rom" {
+        if let Some(path) = input.rom_path.as_deref().filter(|s| !s.trim().is_empty()) {
+            let found: Option<i64> = conn
+                .query_row(
+                    "SELECT 1 FROM games WHERE lower(rom_path) = lower(?1) LIMIT 1",
+                    [path],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            return Ok(found.is_some());
+        }
+        return Ok(false);
+    }
     if let Some(path) = input.exe_path.as_deref() {
         let found: Option<i64> = conn
             .query_row(
@@ -100,7 +115,7 @@ pub fn insert(conn: &mut Connection, input: &GameInput) -> AppResult<Game> {
     if input.title.trim().is_empty() {
         return Err(AppError::invalid("A title is required"));
     }
-    if input.launch_type != "exe" && input.launch_type != "url" {
+    if input.launch_type != "exe" && input.launch_type != "url" && input.launch_type != "rom" {
         return Err(AppError::invalid("Unsupported launch type"));
     }
     if input.launch_type == "exe" && input.exe_path.as_deref().is_none_or(str::is_empty) {
@@ -108,6 +123,14 @@ pub fn insert(conn: &mut Connection, input: &GameInput) -> AppResult<Game> {
     }
     if input.launch_type == "url" && input.launch_url.as_deref().is_none_or(str::is_empty) {
         return Err(AppError::invalid("A launch URL is required"));
+    }
+    if input.launch_type == "rom" {
+        if input.rom_path.as_deref().is_none_or(|s| s.trim().is_empty()) {
+            return Err(AppError::invalid("A ROM path is required"));
+        }
+        if input.emulator_path.as_deref().is_none_or(|s| s.trim().is_empty()) {
+            return Err(AppError::invalid("An emulator path is required"));
+        }
     }
     if target_exists(conn, input)? {
         return Err(AppError::conflict(
@@ -119,17 +142,27 @@ pub fn insert(conn: &mut Connection, input: &GameInput) -> AppResult<Game> {
     let id = Uuid::new_v4().to_string();
     let sort_title = clean_title(&input.title).to_lowercase();
     let launch_type = input.launch_type.clone();
-    let exe_path = input.exe_path.clone();
+    let is_rom = launch_type == "rom";
+    // ROM games launch through the emulator: any exe_path sent is ignored.
+    let exe_path = if is_rom { None } else { input.exe_path.clone() };
     let launch_url = input.launch_url.clone();
+    let rom_path = empty_to_none(input.rom_path.clone());
+    let system = empty_to_none(input.system.clone());
+    let emulator_path = empty_to_none(input.emulator_path.clone());
+    // Working dir and tracked process default from the file that actually
+    // runs: the emulator for ROM games, the exe otherwise.
+    let fallback_path = if is_rom {
+        emulator_path.as_deref()
+    } else {
+        exe_path.as_deref()
+    };
     let working_dir = input.working_dir.clone().or_else(|| {
-        exe_path
-            .as_deref()
+        fallback_path
             .and_then(|path| std::path::Path::new(path).parent())
             .map(|parent| parent.to_string_lossy().into_owned())
     });
     let track_process = input.track_process.clone().or_else(|| {
-        exe_path
-            .as_deref()
+        fallback_path
             .and_then(|path| std::path::Path::new(path).file_name())
             .map(|name| name.to_string_lossy().into_owned())
     });
@@ -149,9 +182,10 @@ pub fn insert(conn: &mut Connection, input: &GameInput) -> AppResult<Game> {
             total_playtime_secs, metadata_status, updated_at,
             description, developer, release_year, user_rating, status, notes,
             tags, save_path, launch_presets, input_enabled, input_profile,
-            anticheat_detected, anticheat_detail, anticheat_checked_at
+            anticheat_detected, anticheat_detail, anticheat_checked_at,
+            rom_path, system, emulator_path
         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 0, 0,
-                 ?14, NULL, 0, 'pending', ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29)",
+                 ?14, NULL, 0, 'pending', ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32)",
         rusqlite::params![
             id,
             input.title.trim(),
@@ -182,6 +216,9 @@ pub fn insert(conn: &mut Connection, input: &GameInput) -> AppResult<Game> {
             i64::from(input.anticheat_detected.unwrap_or(false)),
             crate::services::anticheat::local_detail_for_game(input),
             None::<i64>,
+            rom_path,
+            system,
+            emulator_path,
         ],
     )?;
 
@@ -196,13 +233,41 @@ pub fn update(conn: &mut Connection, id: &str, patch: &GamePatch) -> AppResult<G
     }
 
     let launch_type = existing.launch_type.clone();
-    let exe_path = patch.exe_path.clone().or(existing.exe_path);
+    let is_rom = launch_type == "rom";
+    // ROM games never carry an exe_path: launches go through the emulator.
+    let exe_path = if is_rom {
+        None
+    } else {
+        patch.exe_path.clone().or(existing.exe_path)
+    };
     let launch_url = patch.launch_url.clone().or(existing.launch_url);
     if launch_type == "exe" && exe_path.as_deref().is_none_or(str::is_empty) {
         return Err(AppError::invalid("An executable path is required"));
     }
     if launch_type == "url" && launch_url.as_deref().is_none_or(str::is_empty) {
         return Err(AppError::invalid("A launch URL is required"));
+    }
+    // Rom fields: Some("") clears the stored value, None keeps it; a rom game
+    // must still have both paths after the patch is applied.
+    let rom_path = match &patch.rom_path {
+        Some(v) => empty_to_none(Some(v.clone())),
+        None => existing.rom_path.clone(),
+    };
+    let system = match &patch.system {
+        Some(v) => empty_to_none(Some(v.clone())),
+        None => existing.system.clone(),
+    };
+    let emulator_path = match &patch.emulator_path {
+        Some(v) => empty_to_none(Some(v.clone())),
+        None => existing.emulator_path.clone(),
+    };
+    if is_rom {
+        if rom_path.as_deref().is_none_or(|s| s.trim().is_empty()) {
+            return Err(AppError::invalid("A ROM path is required"));
+        }
+        if emulator_path.as_deref().is_none_or(|s| s.trim().is_empty()) {
+            return Err(AppError::invalid("An emulator path is required"));
+        }
     }
 
     // New 0.3.0 fields: Some("") clears the stored value, None keeps it.
@@ -231,7 +296,8 @@ pub fn update(conn: &mut Connection, id: &str, patch: &GamePatch) -> AppResult<G
             news_source = ?12, updated_at = ?13,
             description = ?14, developer = ?15, release_year = ?16,
             user_rating = ?17, status = ?18, notes = ?19, tags = ?20,
-            save_path = ?21, launch_presets = ?22, input_enabled = ?23, input_profile = ?24, anticheat_detected = ?25
+            save_path = ?21, launch_presets = ?22, input_enabled = ?23, input_profile = ?24, anticheat_detected = ?25,
+            rom_path = ?26, system = ?27, emulator_path = ?28
          WHERE id = ?1",
         rusqlite::params![
             id,
@@ -268,6 +334,9 @@ pub fn update(conn: &mut Connection, id: &str, patch: &GamePatch) -> AppResult<G
             // detected game can only enable Stash Input after confirming the
             // warning (Properties UI + launch gate enforce that).
             i64::from(existing.anticheat_detected),
+            rom_path,
+            system,
+            emulator_path,
         ],
     )?;
 
@@ -346,6 +415,9 @@ mod tests {
             input_enabled: None,
             input_profile: None,
             anticheat_detected: None,
+            rom_path: None,
+            system: None,
+            emulator_path: None,
         }
     }
 
@@ -396,5 +468,68 @@ mod tests {
 
         remove(&conn, &game.id).expect("remove must succeed");
         assert!(list(&conn).expect("list must work").is_empty());
+    }
+
+    fn rom_input() -> GameInput {
+        let mut input = sample_input();
+        input.title = "Chrono Trigger".into();
+        input.launch_type = "rom".into();
+        input.exe_path = Some(r"C:\Emulators\ignored.exe".into());
+        input.rom_path = Some(r"C:\Roms\snes\ct.sfc".into());
+        input.system = Some("SNES".into());
+        input.emulator_path = Some(r"C:\Emulators\snes9x.exe".into());
+        input
+    }
+
+    #[test]
+    fn rom_game_defaults_from_emulator_and_ignores_exe_path() {
+        let mut conn = test_db();
+        let game = insert(&mut conn, &rom_input()).expect("rom game must be added");
+        assert_eq!(game.launch_type, "rom");
+        assert_eq!(game.exe_path, None, "exe_path must be stored as null for rom games");
+        assert_eq!(game.rom_path.as_deref(), Some(r"C:\Roms\snes\ct.sfc"));
+        assert_eq!(game.system.as_deref(), Some("SNES"));
+        assert_eq!(game.track_process.as_deref(), Some("snes9x.exe"));
+        assert_eq!(game.working_dir.as_deref(), Some(r"C:\Emulators"));
+    }
+
+    #[test]
+    fn rom_duplicates_are_by_rom_path_not_emulator() {
+        let mut conn = test_db();
+        insert(&mut conn, &rom_input()).expect("first rom game must be added");
+
+        // Same ROM through a different emulator is still the same game.
+        let mut dup = rom_input();
+        dup.emulator_path = Some(r"C:\Emulators\zsnes.exe".into());
+        let error = insert(&mut conn, &dup).expect_err("duplicate rom path must fail");
+        assert_eq!(error.code(), "CONFLICT");
+
+        // Same emulator, different ROM is a different game.
+        let mut other = rom_input();
+        other.title = "Super Metroid".into();
+        other.rom_path = Some(r"C:\Roms\snes\sm.sfc".into());
+        insert(&mut conn, &other).expect("different rom on same emulator must be added");
+        assert_eq!(list(&conn).expect("list must work").len(), 2);
+    }
+
+    #[test]
+    fn rom_game_requires_both_paths_on_insert_and_update() {
+        let mut conn = test_db();
+        let mut no_rom = rom_input();
+        no_rom.rom_path = None;
+        assert_eq!(insert(&mut conn, &no_rom).expect_err("missing rom must fail").code(), "INVALID_INPUT");
+        let mut no_emu = rom_input();
+        no_emu.emulator_path = Some("  ".into());
+        assert_eq!(insert(&mut conn, &no_emu).expect_err("missing emulator must fail").code(), "INVALID_INPUT");
+
+        let game = insert(&mut conn, &rom_input()).expect("rom game must be added");
+        let clearing = GamePatch {
+            emulator_path: Some(String::new()),
+            ..Default::default()
+        };
+        let error = update(&mut conn, &game.id, &clearing).expect_err("clearing emulator on a rom game must fail");
+        assert_eq!(error.code(), "INVALID_INPUT");
+        let kept = get(&conn, &game.id).expect("game must still exist");
+        assert_eq!(kept.emulator_path.as_deref(), Some(r"C:\Emulators\snes9x.exe"));
     }
 }

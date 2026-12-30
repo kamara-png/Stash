@@ -15,7 +15,9 @@ import { useRumble } from "../controller/ControllerNav";
 import { api } from "../lib/api";
 import { artworkOf, artworkSrc, localFileSrc } from "../lib/artwork";
 import { useElapsed, useRunningSessions } from "../lib/events";
+import { systemLabel } from "../lib/emulation";
 import { formatClock, relativeTime } from "../lib/format";
+import { friendlyInputError } from "../lib/inputErrors";
 import { parsePresets } from "../lib/presets";
 import { useNewsActions } from "../lib/useNewsActions";
 import { useUiStore } from "../store/uiStore";
@@ -270,7 +272,11 @@ export function GamePage() {
       >
         <div className="relative max-w-[62%]">
           <span className="font-[var(--font-label)] text-[0.6875rem] uppercase tracking-[0.14em] text-[var(--text-muted)]">
-            {game.launchType === "url" ? "Launcher game" : "Installed game"}
+            {game.launchType === "url"
+              ? "Launcher game"
+              : game.launchType === "rom"
+                ? "ROM game"
+                : "Installed game"}
             {year ? ` · ${year}` : ""}
           </span>
           {logoSrc ? (
@@ -346,6 +352,7 @@ export function GamePage() {
             <Stat label="YOU'VE PLAYED" value={`${playedHours} Hours`} />
             <Stat label="LAST PLAYED" value={relativeTime(game.lastPlayedAt)} />
             <Stat label="STATUS" value={game.status} />
+            {game.system && <Stat label="SYSTEM" value={systemLabel(game.system)} />}
             {achievements && (
               <Stat label="ACHIEVEMENTS" value={`${achievements.unlocked}/${achievements.total}`} />
             )}
@@ -428,15 +435,28 @@ export function GamePage() {
 
       </div>
 
-      {(launch.isError || launchPreset.isError || forceQuit.isError || closeGame.isError) && (
-        <p className="text-[length:var(--text-sm)] text-[var(--danger)]">
-          {(() => {
-            const cause =
-              launch.error ?? launchPreset.error ?? forceQuit.error ?? closeGame.error;
-            return cause instanceof Error ? cause.message : String(cause);
-          })()}
-        </p>
-      )}
+      {(launch.isError || launchPreset.isError || forceQuit.isError || closeGame.isError) &&
+        (() => {
+          const cause =
+            launch.error ?? launchPreset.error ?? forceQuit.error ?? closeGame.error;
+          const message = cause instanceof Error ? cause.message : String(cause);
+          const friendly = friendlyInputError(message);
+          return friendly ? (
+            <div
+              role="alert"
+              className="rounded-[var(--radius-sm)] border border-[var(--warning)]/50 bg-[var(--surface-2)] p-[var(--sp-3)]"
+            >
+              <p className="text-[length:var(--text-sm)] font-semibold text-[var(--warning)]">
+                Stash Input couldn't start — {friendly.title}
+              </p>
+              <p className="mt-[var(--sp-1)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
+                {friendly.detail} The full setup status is on the Controllers page.
+              </p>
+            </div>
+          ) : (
+            <p className="text-[length:var(--text-sm)] text-[var(--danger)]">{message}</p>
+          );
+        })()}
 
       {/* News / Media tabs: the only tabs on the game page. */}
       <div className="flex flex-wrap gap-[var(--sp-8)] border-b border-[var(--border)] pb-[var(--sp-2)]" role="tablist" aria-label="Game">
@@ -616,7 +636,7 @@ export function GamePage() {
             >
               Properties
             </FocusableButton>
-            {game.exePath && (
+            {(game.exePath || game.romPath) && (
               <FocusableButton
                 id="opt-folder"
                 group="modal"
@@ -626,7 +646,7 @@ export function GamePage() {
                 }}
                 className={menuItem}
               >
-                Open install folder
+                {game.launchType === "rom" ? "Open ROM folder" : "Open install folder"}
               </FocusableButton>
             )}
             {isPlaying && (

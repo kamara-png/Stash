@@ -3,6 +3,65 @@
 Ambiguities resolved while building Stash. Update this file whenever a choice is
 made that is not dictated by the build prompt.
 
+## v0.4.8 (2026-12-28) - Stash Input setup errors in plain words, real usbip detection
+
+- **Root cause of the reported "red error text"**: the Controls page claimed
+  "Stash detects [the usbip-win2 driver] and explains", but no detection
+  existed. On a machine with the driver present but no `usbip.exe` anywhere,
+  starting a test failed in VIIPER with `409 Conflict: Failed to auto-attach
+  device: exec: "usbip": executable file not found in %PATH%`, which the UI
+  printed verbatim in danger red with no next step.
+- **Detection**: `InputStatus` now reports `usbipFound` (PATH, then the usual
+  usbip-win2 install dirs and next to the bundled sidecar) and
+  `usbipDriverInstalled` (`mausbip.sys` on disk). The Controllers status list
+  shows the exact missing piece, including the driver-present/tool-missing
+  case. When Stash spawns VIIPER it now prepends the usbip directory to the
+  daemon's PATH, because the usbip-win2 installer does not reliably add
+  itself to PATH and VIIPER execs `usbip` by bare name. A daemon the user
+  started by hand keeps its own environment; its failures are mapped to the
+  same guidance.
+- **Presentation**: raw daemon errors are logged (`tracing::warn`) and mapped
+  by `friendly_input_error` (Rust) plus a frontend safety net
+  (`friendlyInputError`) to a title + next step. Controls, the game-page
+  launch error and the profile editor show an amber guidance panel for these
+  setup problems; red is kept for unexpected errors. The permanent
+  anti-cheat warnings moved from `--danger` to `--warning`. Game launches
+  are unchanged: a Stash Input start failure still launches the game without
+  input and toasts the (now friendly) reason.
+- **E2E pass on the 0.4.8 build** (live UIA + screenshots; found before
+  tagging): the already-friendly backend message missed the frontend
+  patterns and fell back to red on Controls — patterns extended and every
+  Controls-section start/stop error now renders the guidance panel. Also
+  fixed from the same pass: Home showed a lone View-more tile for a
+  no-match search (now explains the search/filter is hiding everything)
+  and could keep a stale selected game in the header after filtering
+  (selection is now validated against the filtered list); Home launch
+  errors reuse the friendly panel.
+- **Window scaling**: the frameless window had no grabbable borders and a
+  900x600 floor, so it looked unscalable despite `resizable: true`. Added
+  edge/corner resize grips (`startResizeDragging`) and lowered the
+  minimum to 640x420. Layout verified at
+  760x520 physical and maximized: title bar fits, content scrolls. First
+  E2E drag attempt did nothing: `core:window:allow-start-resize-dragging`
+  was missing from capabilities, so the JS call was rejected (and
+  swallowed). Permission added; failures now log to the console.
+  Double-click-titlebar maximize was dropped: neither a React
+  `onDoubleClick` toggle nor Tauri's native drag-region toggle fired under
+  synthetic double-clicks in E2E, so the release notes don't claim it. The
+  Maximize button (verified) is the way to fill the screen; edge/corner
+  drags are verified with real synthetic drags (shrink, grow, and the
+  640x420 minimum clamp all followed the pointer).
+- **usbip-win2 bundled (user request)**: the upstream signed installer
+  (`USBip-0.9.8.1-x64.exe`, BSD-2-Clause, SHA-256 pinned in CI like the
+  VIIPER sidecar) now ships inside the Stash installer as a resource.
+  Controls shows an "Install usbip-win2 (administrator)" button whenever
+  the tool or driver is missing; clicking it runs the bundled installer
+  via an elevated `Start-Process -Verb RunAs -Wait` (user can cancel the
+  UAC prompt; cancellations map to a friendly message, raw errors only in
+  the log). This supersedes the earlier "never bundles its installer"
+  stance at the user's explicit request while keeping the
+  never-silent/never-elevated-itself properties.
+
 ## v0.4.6 (2026-12-25) - bundled SteamGridDB key, artwork out of the box
 
 - **Bundled fallback key**: `secrets::load()` falls back to a key compiled in

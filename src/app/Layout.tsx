@@ -1,5 +1,10 @@
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+
+/** The installed Tauri API declares ResizeDirection without exporting it. */
+type ResizeDirection =
+  | "East" | "North" | "NorthEast" | "NorthWest"
+  | "South" | "SouthEast" | "SouthWest" | "West";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
@@ -64,6 +69,35 @@ function BackdropArtwork({ url }: { url: string | null }) {
           />
         );
       })}
+    </>
+  );
+}
+
+/**
+ * Visible-in-code resize grips for the frameless window. Windows gives a
+ * frameless window no native borders to grab, so without these the window
+ * looks unscalable: only the Maximize button worked. Thin edge/corner
+ * strips hand the drag to Tauri's resize loop.
+ */
+function ResizeHandles() {
+  const start =
+    (direction: ResizeDirection) => (event: React.PointerEvent) => {
+      if (event.button !== 0) return;
+      void getCurrentWindow()
+        .startResizeDragging(direction)
+        .catch((error) => console.error("window resize drag unavailable:", error));
+    };
+  const grip = "absolute z-[70] touch-none";
+  return (
+    <>
+      <div aria-hidden="true" onPointerDown={start("North")} className={`${grip} inset-x-3 top-0 h-[7px] cursor-ns-resize`} />
+      <div aria-hidden="true" onPointerDown={start("South")} className={`${grip} inset-x-3 bottom-0 h-[7px] cursor-ns-resize`} />
+      <div aria-hidden="true" onPointerDown={start("West")} className={`${grip} inset-y-3 left-0 w-[7px] cursor-ew-resize`} />
+      <div aria-hidden="true" onPointerDown={start("East")} className={`${grip} inset-y-3 right-0 w-[7px] cursor-ew-resize`} />
+      <div aria-hidden="true" onPointerDown={start("NorthWest")} className={`${grip} left-0 top-0 h-3 w-3 cursor-nwse-resize`} />
+      <div aria-hidden="true" onPointerDown={start("NorthEast")} className={`${grip} right-0 top-0 h-3 w-3 cursor-nesw-resize`} />
+      <div aria-hidden="true" onPointerDown={start("SouthWest")} className={`${grip} bottom-0 left-0 h-3 w-3 cursor-nesw-resize`} />
+      <div aria-hidden="true" onPointerDown={start("SouthEast")} className={`${grip} bottom-0 right-0 h-3 w-3 cursor-nwse-resize`} />
     </>
   );
 }
@@ -188,7 +222,7 @@ export function Layout() {
 
       {activeModal === "addGame" && drafts.length > 0 && (
         <AddGameModal
-          key={`${drafts.length}-${drafts[0].exePath ?? ""}-${drafts[0].title}`}
+          key={`${drafts.length}-${drafts[0].exePath ?? drafts[0].romPath ?? ""}-${drafts[0].title}`}
           draft={drafts[0]}
           queueLength={drafts.length}
           onSave={async (input) => {
@@ -225,6 +259,7 @@ export function Layout() {
       </div>
       </div>
       </div>
+      <ResizeHandles />
     </div>
   );
 }

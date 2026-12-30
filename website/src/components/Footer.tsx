@@ -13,8 +13,8 @@ export function Footer() {
           </Link>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-[var(--text-muted)]">
             A fast, beautiful, controller-friendly game launcher for Windows. Stash does not sell,
-            download or install games: you add games already on your PC, and Stash handles artwork,
-            launching, playtime and news.
+            download or install games: you add games already on your PC (or ROMs for your own
+            emulator), and Stash handles artwork, launching, playtime and news.
           </p>
           <p className="font-label mt-4 text-xs text-[var(--text-faint)]">
             v{APP_VERSION} · Windows 10/11 · No account, no cloud sync, no telemetry

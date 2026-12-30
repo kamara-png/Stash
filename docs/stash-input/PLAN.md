@@ -1,10 +1,11 @@
 # Stash Input plan (shared source of truth)
 
-Status: Phase 0 in progress. Owner asked for an accelerated run to the next
-release tag instead of stop-after-each-phase, so phases are implemented in
-sequence with the reviewer agent after each, and the release is cut when the
-quality bar passes. Driver install / elevation still require explicit owner
-approval and are never automated.
+Status: shipped in v0.4.0 (2026-12-19), anti-cheat gate added in v0.4.1,
+plain-words setup guidance in v0.4.8. All phases below are complete. What
+remains open is the manual hardware checklist at the end of this file (needs
+the usbip-win2 driver, a real game, or hardware). Driver install / elevation
+still require explicit owner approval and are never automated. This file is
+kept as the design record; DECISIONS.md is the version-by-version history.
 
 ## Confirmed from the repo (2026-12-18)
 
@@ -67,7 +68,7 @@ approval and are never automated.
 - Privacy: keystrokes are never logged, stored, or transmitted. Profiles store
   binding names (e.g. `KeyW`), never typed text.
 
-## Shipping obligations (pending researcher confirmation)
+## Shipping obligations (resolved)
 
 - VIIPER server is GPL-3.0: if shipped, ship it as a separate unmodified (or
   with source offer) sidecar binary with its licence and copyright notices,
@@ -93,7 +94,9 @@ approval and are never automated.
       mode above, with stuck-key release on reader stop).
 - [x] Release prep: 0.4.0 everywhere; cargo test (59) + clippy, npm test
       (24) + typecheck + build, full Tauri NSIS build; input-reviewer pass
-      with all blockers/majors fixed. Commit, tag v0.4.0, push pending.
+      with all blockers/majors fixed. Shipped as v0.4.0 (2026-12-19);
+      followed by the v0.4.1 anti-cheat gate and the v0.4.8 detection and
+      friendly-error pass (see DECISIONS.md).
 
 ## Manual checks only the owner can do (needs driver/game/hardware)
 

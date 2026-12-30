@@ -6,6 +6,7 @@ import { Modal } from "./Modal";
 import { useFocusable } from "../controller/useFocusable";
 import { useFocusableInput } from "../controller/useFocusableInput";
 import { api } from "../lib/api";
+import { friendlyInputError } from "../lib/inputErrors";
 import {
   INPUT_TARGETS,
   PAD_BUTTON_SOURCES,
@@ -570,7 +571,17 @@ export function InputProfileEditor({
             )}
           </div>
 
-          {errorText && <p className="text-[length:var(--text-sm)] text-[var(--danger)]">{errorText}</p>}
+          {errorText &&
+            (() => {
+              const friendly = friendlyInputError(errorText);
+              return friendly ? (
+                <p className="text-[length:var(--text-sm)] text-[var(--warning)]">
+                  {friendly.title}. {friendly.detail}
+                </p>
+              ) : (
+                <p className="text-[length:var(--text-sm)] text-[var(--danger)]">{errorText}</p>
+              );
+            })()}
 
           <div className="flex flex-wrap items-center gap-[var(--sp-2)] border-t border-[var(--border)] pt-[var(--sp-4)]">
             <FocusableButton

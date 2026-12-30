@@ -38,7 +38,7 @@ fn fit_window_to_monitor(window: &tauri::WebviewWindow) {
         return;
     };
     let scale = monitor.scale_factor();
-    if !(scale > 0.0) {
+    if scale <= 0.0 || scale.is_nan() {
         return;
     }
     let mon_pos = monitor.position();
@@ -283,6 +283,7 @@ pub fn run() -> AppResult<()> {
             commands::input::input_set_profile,
             commands::input::input_start_test,
             commands::input::input_stop,
+            commands::input::input_install_usbip,
             commands::input::input_detect_pads,
             commands::input::input_pad_capture_start,
             commands::input::input_pad_capture_poll,

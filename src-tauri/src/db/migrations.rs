@@ -3,9 +3,9 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension};
 
-use crate::error::AppResult;
+use crate::error::{AppError, AppResult};
 
 const MIGRATION_1: &str = r#"
 CREATE TABLE games (
@@ -174,6 +174,82 @@ WHERE lower(coalesce(track_process, '')) = 'fortnitelauncher.exe'
    );
 "#;
 
+
+// v7: emulation support. Adds launch_type 'rom' plus rom_path, system and
+// emulator_path columns. SQLite cannot widen a CHECK constraint in place, so
+// the games table is rebuilt (SQLite 12-step procedure): foreign keys are
+// disabled OUTSIDE the transaction, rows are copied with an explicit column
+// list (new columns NULL), the old table is dropped, the new one renamed,
+// the games index recreated, then foreign_key_check runs before FKs are
+// re-enabled and the version row is recorded. Handled specially in run().
+const MIGRATION_7: &str = r#"
+BEGIN TRANSACTION;
+CREATE TABLE games_new (
+    id                  TEXT PRIMARY KEY,
+    title               TEXT NOT NULL,
+    sort_title          TEXT,
+    launch_type         TEXT NOT NULL CHECK (launch_type IN ('exe', 'url', 'rom')),
+    exe_path            TEXT,
+    launch_url          TEXT,
+    working_dir         TEXT,
+    launch_args         TEXT,
+    track_process       TEXT,
+    run_as_admin        INTEGER NOT NULL DEFAULT 0,
+    steam_app_id        INTEGER,
+    sgdb_game_id        INTEGER,
+    news_source         TEXT NOT NULL DEFAULT 'steam',
+    favorite            INTEGER NOT NULL DEFAULT 0,
+    hidden              INTEGER NOT NULL DEFAULT 0,
+    added_at            INTEGER NOT NULL,
+    last_played_at      INTEGER,
+    total_playtime_secs INTEGER NOT NULL DEFAULT 0,
+    metadata_status     TEXT NOT NULL DEFAULT 'pending',
+    updated_at          INTEGER NOT NULL,
+    description         TEXT,
+    developer           TEXT,
+    release_year        INTEGER,
+    user_rating         INTEGER NOT NULL DEFAULT 0,
+    status              TEXT NOT NULL DEFAULT 'owned',
+    notes               TEXT,
+    tags                TEXT NOT NULL DEFAULT '',
+    save_path           TEXT,
+    launch_presets      TEXT,
+    input_enabled       INTEGER NOT NULL DEFAULT 0,
+    input_profile       TEXT,
+    anticheat_detected  INTEGER NOT NULL DEFAULT 0,
+    anticheat_detail    TEXT,
+    anticheat_checked_at INTEGER,
+    rom_path            TEXT,
+    system              TEXT,
+    emulator_path       TEXT
+);
+
+INSERT INTO games_new (
+    id, title, sort_title, launch_type, exe_path, launch_url, working_dir,
+    launch_args, track_process, run_as_admin, steam_app_id, sgdb_game_id,
+    news_source, favorite, hidden, added_at, last_played_at,
+    total_playtime_secs, metadata_status, updated_at,
+    description, developer, release_year, user_rating, status, notes,
+    tags, save_path, launch_presets, input_enabled, input_profile,
+    anticheat_detected, anticheat_detail, anticheat_checked_at,
+    rom_path, system, emulator_path
+) SELECT
+    id, title, sort_title, launch_type, exe_path, launch_url, working_dir,
+    launch_args, track_process, run_as_admin, steam_app_id, sgdb_game_id,
+    news_source, favorite, hidden, added_at, last_played_at,
+    total_playtime_secs, metadata_status, updated_at,
+    description, developer, release_year, user_rating, status, notes,
+    tags, save_path, launch_presets, input_enabled, input_profile,
+    anticheat_detected, anticheat_detail, anticheat_checked_at,
+    NULL, NULL, NULL
+FROM games;
+
+DROP TABLE games;
+ALTER TABLE games_new RENAME TO games;
+CREATE INDEX idx_games_last_played ON games(last_played_at);
+COMMIT;
+"#;
+
 const MIGRATIONS: &[&str] = &[
     MIGRATION_1,
     MIGRATION_2,
@@ -181,6 +257,7 @@ const MIGRATIONS: &[&str] = &[
     MIGRATION_4,
     MIGRATION_5,
     MIGRATION_6,
+    MIGRATION_7,
 ];
 
 fn now_secs() -> i64 {
@@ -188,6 +265,39 @@ fn now_secs() -> i64 {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_secs() as i64
+}
+
+/// Migration 7 rebuilds the games table, so it cannot run inside the usual
+/// transaction wrapper: PRAGMA foreign_keys must be toggled outside any
+/// transaction. The SQL carries its own BEGIN TRANSACTION...COMMIT; the
+/// version row is recorded only after foreign_key_check passes and FKs are
+/// back on.
+fn run_migration_7(conn: &mut Connection) -> AppResult<()> {
+    conn.execute_batch("PRAGMA foreign_keys=OFF;")?;
+    let rebuild = conn.execute_batch(MIGRATION_7);
+    if let Err(error) = rebuild {
+        let _ = conn.execute_batch("ROLLBACK;");
+        let _ = conn.execute_batch("PRAGMA foreign_keys=ON;");
+        return Err(error.into());
+    }
+    // Any violation here means the rebuild lost referential integrity: fail
+    // loudly rather than recording a migration that orphaned child rows.
+    let violation: Option<i64> = conn
+        .query_row("SELECT 1 FROM pragma_foreign_key_check LIMIT 1", [], |row| {
+            row.get(0)
+        })
+        .optional()?;
+    conn.execute_batch("PRAGMA foreign_keys=ON;")?;
+    if violation.is_some() {
+        return Err(AppError::internal(
+            "Migration 7 failed its foreign key check; games table rebuild aborted",
+        ));
+    }
+    conn.execute(
+        "INSERT INTO schema_migrations (version, applied_at) VALUES (7, ?1)",
+        [now_secs()],
+    )?;
+    Ok(())
 }
 
 pub fn run(conn: &mut Connection) -> AppResult<()> {
@@ -207,6 +317,10 @@ pub fn run(conn: &mut Connection) -> AppResult<()> {
     for (index, sql) in MIGRATIONS.iter().enumerate() {
         let version = (index + 1) as i64;
         if version <= current {
+            continue;
+        }
+        if version == 7 {
+            run_migration_7(conn)?;
             continue;
         }
         let tx = conn.transaction()?;
@@ -308,5 +422,79 @@ mod tests {
         assert_eq!(track_of("fn"), "FortniteClient-Win64-Shipping.exe");
         assert_eq!(track_of("epic"), "FortniteClient-Win64-Shipping.exe");
         assert_eq!(track_of("other"), "gamelaunchhelper.exe");
+    }
+
+    #[test]
+    fn migration_7_preserves_games_and_child_rows_and_allows_rom() {
+        let mut conn = Connection::open_in_memory().expect("in-memory database must open");
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS schema_migrations (
+                version INTEGER PRIMARY KEY,
+                applied_at INTEGER NOT NULL
+            );",
+        )
+        .expect("schema_migrations");
+        for (index, sql) in MIGRATIONS[..6].iter().enumerate() {
+            conn.execute_batch(sql).expect("migration must run");
+            conn.execute(
+                "INSERT INTO schema_migrations (version, applied_at) VALUES (?1, 0)",
+                [index as i64 + 1],
+            )
+            .expect("version recorded");
+        }
+        conn.execute(
+            "INSERT INTO games (id, title, launch_type, exe_path, working_dir, tags, status, added_at, updated_at)
+             VALUES ('g1', 'Hades', 'exe', ?1, ?2, 'roguelike', 'playing', 0, 0)",
+            rusqlite::params![r"C:\Games\Hades.exe", r"C:\Games"],
+        )
+        .expect("game must insert");
+        conn.execute(
+            "INSERT INTO artwork (game_id, kind, source, local_path, updated_at)
+             VALUES ('g1', 'grid', 'sgdb', 'art.jpg', 0)",
+            [],
+        )
+        .expect("artwork must insert");
+        conn.execute(
+            "INSERT INTO play_sessions (game_id, started_at, last_heartbeat_at)
+             VALUES ('g1', 10, 10)",
+            [],
+        )
+        .expect("session must insert");
+
+        run(&mut conn).expect("migration 7 must run");
+
+        let version: i64 = conn
+            .query_row("SELECT MAX(version) FROM schema_migrations", [], |row| row.get(0))
+            .expect("version readable");
+        assert_eq!(version, 7);
+
+        let row: (String, Option<String>, Option<String>, String, String) = conn
+            .query_row(
+                "SELECT title, exe_path, rom_path, tags, status FROM games WHERE id = 'g1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            )
+            .expect("game must survive migration 7");
+        assert_eq!(row.0, "Hades");
+        assert_eq!(row.1.as_deref(), Some(r"C:\Games\Hades.exe"));
+        assert_eq!(row.2, None);
+        assert_eq!(row.3, "roguelike");
+        assert_eq!(row.4, "playing");
+
+        let artwork: i64 = conn
+            .query_row("SELECT COUNT(*) FROM artwork WHERE game_id = 'g1'", [], |r| r.get(0))
+            .expect("artwork count readable");
+        assert_eq!(artwork, 1, "child artwork rows must survive the rebuild");
+        let sessions: i64 = conn
+            .query_row("SELECT COUNT(*) FROM play_sessions WHERE game_id = 'g1'", [], |r| r.get(0))
+            .expect("session count readable");
+        assert_eq!(sessions, 1, "child play_sessions rows must survive the rebuild");
+
+        conn.execute(
+            "INSERT INTO games (id, title, launch_type, rom_path, system, emulator_path, added_at, updated_at)
+             VALUES ('g2', 'Chrono Trigger', 'rom', ?1, 'SNES', ?2, 0, 0)",
+            rusqlite::params![r"C:\Roms\ct.sfc", r"C:\Emulators\snes9x.exe"],
+        )
+        .expect("launch_type 'rom' must be accepted after migration 7");
     }
 }

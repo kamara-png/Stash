@@ -28,7 +28,7 @@ export function Header() {
         keywords: `${d.keywords} ${d.summary}`,
       })),
       { id: "home", title: "Overview", category: "Home", route: "/", keywords: "stash launcher home" },
-      { id: "features", title: "Features", category: "Home", route: "/#features", keywords: "features scanner artwork playtime controller news backups" },
+      { id: "features", title: "Features", category: "Home", route: "/#features", keywords: "features scanner artwork playtime controller news backups emulation rom emulator stash input virtual pad" },
       { id: "download", title: "Download Stash", category: "Home", route: "/#download", keywords: "download install windows installer update" },
       { id: "faq", title: "FAQ", category: "Home", route: "/#faq", keywords: "faq questions help troubleshooting" },
     ],
