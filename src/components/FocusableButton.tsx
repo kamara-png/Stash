@@ -10,6 +10,8 @@ interface FocusableButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEleme
   onSelect: () => void;
   onOptions?: () => void;
   overrides?: Partial<Record<Direction, string>>;
+  /** First directional press with nothing focused lands here (see spatial.ts). */
+  initialFocus?: boolean;
   children: ReactNode;
 }
 
@@ -20,6 +22,7 @@ export function FocusableButton({
   onSelect,
   onOptions,
   overrides,
+  initialFocus = false,
   disabled = false,
   className = "",
   children,
@@ -33,6 +36,7 @@ export function FocusableButton({
     onSelect,
     onOptions,
     overrides,
+    initial: initialFocus,
   });
 
   return (

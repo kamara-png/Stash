@@ -52,6 +52,31 @@ jobs:
           $hash = (Get-FileHash src-tauri/resources/usbip/USBip-0.9.8.1-x64.exe -Algorithm SHA256).Hash
           if ($hash -ne "38CAD6D4432B52D5BB9409D9AD03B72FDFFC4ADA4CD3A48FBECA1A2752A8518A") { throw "usbip-win2 SHA-256 mismatch: $hash" }
 
+      # Game runtimes: Microsoft's official installers, bundled so Settings
+      # can install what's missing on a fresh PC (legacy DirectX components
+      # and the VC++ runtime many games need; see services/runtimes.rs).
+      # dxwebsetup.exe is a pinned version (SHA-256 checked); the VC++
+      # redistributables come from Microsoft's rolling aka.ms alias, so
+      # they are verified by Authenticode signature (valid, Microsoft
+      # signer) instead of a hash that changes whenever Microsoft ships a
+      # servicing update. All three get the signature check.
+      - name: Download game runtime installers
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force src-tauri/resources/runtimes | Out-Null
+          curl.exe -L -o src-tauri/resources/runtimes/dxwebsetup.exe https://download.microsoft.com/download/1/7/1/1718ccc4-6315-4d8e-9543-8e28a4e18c4c/dxwebsetup.exe
+          if ($LASTEXITCODE -ne 0) { throw "dxwebsetup download failed" }
+          curl.exe -L -o src-tauri/resources/runtimes/vc_redist.x64.exe https://aka.ms/vs/17/release/vc_redist.x64.exe
+          if ($LASTEXITCODE -ne 0) { throw "vc_redist.x64 download failed" }
+          curl.exe -L -o src-tauri/resources/runtimes/vc_redist.x86.exe https://aka.ms/vs/17/release/vc_redist.x86.exe
+          if ($LASTEXITCODE -ne 0) { throw "vc_redist.x86 download failed" }
+          $dxHash = (Get-FileHash src-tauri/resources/runtimes/dxwebsetup.exe -Algorithm SHA256).Hash
+          if ($dxHash -ne "2CF71D098C608C56E07F4655855A886C3102553F648DF88458DF616B26FD612F") { throw "dxwebsetup.exe SHA-256 mismatch: $dxHash" }
+          foreach ($file in @("dxwebsetup.exe", "vc_redist.x64.exe", "vc_redist.x86.exe")) {
+            $sig = Get-AuthenticodeSignature "src-tauri/resources/runtimes/$file"
+            if ($sig.Status -ne "Valid" -or $sig.SignerCertificate.Subject -notlike "*Microsoft*") { throw "$file signature check failed: $($sig.Status) $($sig.SignerCertificate.Subject)" }
+          }
+
       # Builds the app, signs the updater artifacts and publishes a GitHub
       # Release containing the NSIS installer, the .sig files and latest.json.
       # The releases page is the download link users see.

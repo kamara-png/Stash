@@ -10,6 +10,8 @@ export interface FocusableOptions {
   onOptions?: () => void;
   overrides?: Partial<Record<Direction, string>>;
   disabled?: boolean;
+  /** First directional press with nothing focused lands here (see spatial.ts). */
+  initial?: boolean;
 }
 
 /**
@@ -25,20 +27,21 @@ export function useFocusable(options: FocusableOptions) {
   const latest = useRef(options);
   latest.current = options;
 
-  const { id, group = "default", disabled = false } = options;
+  const { id, group = "default", disabled = false, initial = false } = options;
 
   useEffect(() => {
     register(id, {
       id,
       group,
       disabled,
+      initial,
       getElement: () => ref.current,
       onSelect: () => latest.current.onSelect(),
       onOptions: () => latest.current.onOptions?.(),
       getOverrides: () => latest.current.overrides,
     });
     return () => unregister(id);
-  }, [id, group, disabled]);
+  }, [id, group, disabled, initial]);
 
   const focused = useFocusedId() === id;
   return { ref, focused };

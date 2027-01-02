@@ -240,6 +240,11 @@ export function GamePage() {
   };
 
   const isPlaying = startedAt !== null;
+  // The primary action is the game's initial landing spot: the first
+  // directional press after opening the page lands here, and the next
+  // Down/Right goes to the star / game-options icons at the panel's corner
+  // (plain spatial search from PLAY would land on the tabs below instead).
+  const primaryActionId = isPlaying ? "game-close" : "game-play";
   const heroSrc = artworkSrc(artworkOf(game, "hero"));
   const logoSrc = artworkSrc(artworkOf(game, "logo"));
   const gameIconSrc = artworkSrc(artworkOf(game, "icon") ?? artworkOf(game, "grid"), true);
@@ -326,6 +331,8 @@ export function GamePage() {
                   <FocusableButton
                     id="game-close"
                     group="actions"
+                    initialFocus
+                    overrides={{ down: "game-favorite", right: "game-favorite" }}
                     disabled={closeGame.isPending}
                     onSelect={() => closeGame.mutate()}
                     className="inline-flex items-center gap-[var(--sp-2)] rounded-[var(--radius-sm)] bg-[var(--danger)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-bold text-white hover:brightness-110 disabled:opacity-40"
@@ -338,6 +345,8 @@ export function GamePage() {
                 <FocusableButton
                   id="game-play"
                   group="actions"
+                  initialFocus
+                  overrides={{ down: "game-favorite", right: "game-favorite" }}
                   onSelect={() => void requestLaunch()}
                   className="mt-[var(--sp-2)] inline-flex items-center gap-[var(--sp-2)] rounded-[var(--radius-sm)] bg-[var(--green)] px-[var(--sp-4)] py-[var(--sp-2)] text-[length:var(--text-sm)] font-bold text-[#08130a] hover:brightness-110"
                 >
@@ -413,6 +422,7 @@ export function GamePage() {
             <FocusableButton
               id="game-favorite"
               group="actions"
+              overrides={{ right: "game-menu", up: primaryActionId, left: primaryActionId }}
               aria-label={game.favorite ? "Remove from favorites" : "Add to favorites"}
               onSelect={() => favorite.mutate(!game.favorite)}
               className={`grid h-10 w-10 place-items-center rounded-full hover:bg-[var(--surface-hover)] ${
@@ -424,6 +434,7 @@ export function GamePage() {
             <FocusableButton
               id="game-menu"
               group="actions"
+              overrides={{ left: "game-favorite", up: "game-favorite" }}
               aria-label="Game options"
               onSelect={() => setMenuOpen(true)}
               className="grid h-10 w-10 place-items-center rounded-full text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]"

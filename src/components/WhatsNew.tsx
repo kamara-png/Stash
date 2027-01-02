@@ -12,6 +12,11 @@ import { api } from "../lib/api";
  * all listed, newest first.
  */
 const CHANGES_BY_VERSION: Record<string, string[]> = {
+  "0.4.9": [
+    "Opening a game page now puts the selection ring where you'd expect: the first press in any direction lands on PLAY (or CLOSE GAME while the game is running), and the next press down or right reaches the star and game-options icons in the corner of the play panel instead of the tabs below.",
+    "Playtime tracking is sturdier for games that boot through a short-lived launcher helper — like Fortnite's boot process or Brawlhalla-style wrappers — the session now follows the real game process after the helper exits.",
+    "Settings gained a Game runtimes section: on a fresh PC, older games can fail to start because the legacy DirectX components or the Visual C++ runtime aren't installed. Stash now bundles Microsoft's official installers for both (plus the 32-bit VC++ runtime) and can install whichever piece is missing, behind the usual administrator prompt. GPU drivers stay with Windows Update and your graphics app, where they belong.",
+  ],
   "0.4.8": [
     "Stash Input setup problems are now explained in plain words instead of technical error text. The Controllers page shows what is actually missing on your PC — the VIIPER daemon, the usbip-win2 tool, the driver, or HidHide — and what to install, so a missing piece no longer looks like Stash Input is broken, and permanent warnings are no longer shown in alarm red. The usbip-win2 installer now ships inside Stash: if it's missing, Controls offers a one-click install (Windows administrator prompt, yours to approve or cancel).",
     "The window is properly scalable now: grab any edge or corner to resize it, and it can shrink down to 640×420. Home also says when a search matches nothing instead of showing a lone tile.",

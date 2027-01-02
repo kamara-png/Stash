@@ -305,6 +305,18 @@ export interface InputStatus {
   hidhideInstalled: boolean;
 }
 
+export type RuntimeKind = "directx" | "vcX64" | "vcX86";
+
+/** Installed/bundled state of the game runtimes Stash can install (Settings). */
+export interface RuntimeStatus {
+  directxLegacy: boolean;
+  vcX64: boolean;
+  vcX86: boolean;
+  directxBundled: boolean;
+  vcX64Bundled: boolean;
+  vcX86Bundled: boolean;
+}
+
 export interface InputPreflight {
   physicalSlots: number[];
   virtualSlot: number | null;

@@ -17,6 +17,8 @@ import type {
   NewsResponse,
   PlaytimeStats,
   ProcessInfo,
+  RuntimeKind,
+  RuntimeStatus,
   Settings,
   SteamKeyStatus,
   WifiStatus,
@@ -128,6 +130,9 @@ export const api = {
   /** Resolve a feed image to a locally cached path (null when unavailable). */
   getNewsImage: (url: string) => invoke<string | null>("get_news_image", { url }),
   markNewsRead: (ids: string[]) => invoke<void>("mark_news_read", { ids }),
+
+  runtimeStatus: () => invoke<RuntimeStatus>("runtime_status"),
+  installRuntime: (kind: RuntimeKind) => invoke<void>("runtime_install", { kind }),
 
   getSettings: () => invoke<Settings>("get_settings"),
   updateSettings: (patch: Settings) =>

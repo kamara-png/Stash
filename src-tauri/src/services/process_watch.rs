@@ -230,18 +230,63 @@ pub struct SessionSpec {
 type SharedDb = Arc<Mutex<Db>>;
 type SharedManager = Arc<SessionManager>;
 
+/// True when any remembered PID is still alive under the name it was first
+/// seen with. Remembering (rather than re-walking the root's descendants
+/// each poll) is what keeps a session alive after a short-lived launcher
+/// stub exits: the real game it spawned is orphaned then, invisible to a
+/// fresh descendant walk, but was recorded while the stub was still alive.
+/// The name check stops a recycled PID from resurrecting the session.
+fn any_known_alive<F: Fn(u32) -> Option<String>>(
+    known: &HashMap<u32, String>,
+    name_of: F,
+) -> bool {
+    known.iter().any(|(pid, name)| {
+        name_of(*pid).is_some_and(|current| name.is_empty() || current.eq_ignore_ascii_case(name))
+    })
+}
+
 fn is_running(
     system: &sysinfo::System,
     track_process: Option<&str>,
-    root_pid: Option<u32>,
+    known_pids: &HashMap<u32, String>,
 ) -> bool {
     let by_name = track_process.is_some_and(|name| process::name_exists(system, name));
-    let by_pid = root_pid.is_some_and(|root| {
-        process::pid_with_descendants(system, root)
-            .into_iter()
-            .any(|pid| process::is_pid_alive(system, pid))
+    let by_pid = any_known_alive(known_pids, |pid| {
+        system
+            .process(sysinfo::Pid::from_u32(pid))
+            .map(|p| p.name().to_string_lossy().into_owned())
     });
     by_name || by_pid
+}
+
+/// Fold the root's current descendants into the remembered PID set, dropping
+/// PIDs that died (or were recycled under a different name) since last poll.
+fn adopt_descendants(
+    system: &sysinfo::System,
+    root_pid: Option<u32>,
+    known: &mut HashMap<u32, String>,
+) {
+    if let Some(root) = root_pid {
+        for pid in process::pid_with_descendants(system, root) {
+            if let Some(p) = system.process(sysinfo::Pid::from_u32(pid)) {
+                known
+                    .entry(pid)
+                    .or_insert_with(|| p.name().to_string_lossy().into_owned());
+            }
+        }
+    }
+    known.retain(|pid, name| {
+        let Some(p) = system.process(sysinfo::Pid::from_u32(*pid)) else {
+            return false;
+        };
+        let current = p.name().to_string_lossy();
+        if name.is_empty() {
+            *name = current.into_owned();
+            true
+        } else {
+            current.eq_ignore_ascii_case(name)
+        }
+    });
 }
 
 /// Why a session is being finalised.
@@ -349,6 +394,10 @@ async fn run_session(
         TrackState::new(spec.started_wall)
     };
     let root_pid = spec.pid;
+    // PIDs seen under the launched root, remembered across polls so a game
+    // spawned by a short-lived launcher stub (Fortnite's boot helper and
+    // similar) stays tracked after the stub exits and orphans it.
+    let mut known_pids: HashMap<u32, String> = HashMap::new();
 
     loop {
         tokio::time::sleep(std::time::Duration::from_secs(POLL_SECS as u64)).await;
@@ -374,7 +423,8 @@ async fn run_session(
         let mut system = process::new_system();
         system.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
 
-        let running = is_running(&system, spec.track_process.as_deref(), root_pid);
+        adopt_descendants(&system, root_pid, &mut known_pids);
+        let running = is_running(&system, spec.track_process.as_deref(), &known_pids);
         let outcome = state.on_poll(now, running);
 
         if outcome.sleep_split {
@@ -703,6 +753,31 @@ mod tests {
                 duration: 0
             }
         );
+    }
+
+    #[test]
+    fn adopted_descendant_keeps_session_alive_after_launcher_exits() {
+        // The real game was remembered under its launcher; the launcher PID
+        // is gone (None) but the adopted child still runs under its name.
+        let known: HashMap<u32, String> = HashMap::from([
+            (10, "gamelaunchhelper.exe".to_string()),
+            (11, "FortniteClient-Win64-Shipping.exe".to_string()),
+            (12, "Brawlhalla.exe".to_string()),
+        ]);
+        let names = |pid: u32| match pid {
+            11 => Some("FortniteClient-Win64-Shipping.exe".to_string()),
+            12 => Some("Brawlhalla.exe".to_string()),
+            _ => None,
+        };
+        assert!(any_known_alive(&known, names));
+
+        // A recycled PID under a different name must not resurrect it.
+        let reused = |pid: u32| match pid {
+            11 => Some("unrelated.exe".to_string()),
+            _ => None,
+        };
+        assert!(!any_known_alive(&known, reused));
+        assert!(!any_known_alive(&HashMap::new(), names));
     }
 
     #[test]

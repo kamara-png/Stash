@@ -3,6 +3,46 @@
 Ambiguities resolved while building Stash. Update this file whenever a choice is
 made that is not dictated by the build prompt.
 
+## v0.4.9 (2027-01-02) - game page first-focus lands on PLAY, sturdier launcher-stub playtime
+
+- **First direction lands on the primary action**: opening a game page left
+  focus empty, so the first directional press went to the first element in
+  reading order (the header). Focus candidates can now be marked `initial`
+  (`spatial.ts`/`registry.ts`/`useFocusable.ts`, `initialFocus` on
+  `FocusableButton`); with nothing focused, any direction lands on the
+  initial candidate. The game page marks PLAY — or CLOSE GAME while the
+  game is running — as initial, so the first press always lands there.
+- **Next press reaches the panel icons**: plain spatial search from PLAY
+  landed on the NEWS/MEDIA tabs below, not the star/game-options icons at
+  the panel's bottom-right. PLAY/CLOSE GAME now override Down/Right to the
+  favorite (star) button, star overrides Right to game-options and
+  Up/Left back to the primary action, and game-options overrides
+  Left/Up back to the star.
+- **Playtime after launcher stubs exit**: the watcher re-walked the launched
+  root's descendants every poll, so a real game spawned by a short-lived
+  launcher helper became invisible once the helper exited and orphaned it
+  (the Fortnite `gamelaunchhelper.exe` shape; the existing track-process
+  remap to `FortniteClient-Win64-Shipping.exe` is unchanged). The watcher
+  now remembers every descendant PID+name seen under the root
+  (`adopt_descendants`), keeps tracking those PIDs after the parent dies,
+  and prunes dead/recycled PIDs by name so a reused PID cannot resurrect a
+  session. Outside-launched and URL games still rely on their track
+  process name.
+- **Bundled game runtimes (user request)**: Windows ships the DirectX core
+  runtime but not the legacy June 2010 side-by-side components
+  (`d3dx9_43.dll` etc.) older games link, and the VC++ runtime is likewise
+  absent on a fresh PC — games normally install both, library games added
+  without their installers may not. Stash now bundles Microsoft's official
+  installers (dxwebsetup.exe SHA-256-pinned; vc_redist x64/x86 from the
+  rolling aka.ms alias, Authenticode-verified in CI instead of a hash) and
+  Settings → Game runtimes detects each piece (DLL probes in
+  System32/SysWOW64) and installs it elevated only on the user's click,
+  mirroring the usbip pattern. dxwebsetup downloads its components from
+  Microsoft at install time (the full June 2010 redistributable is a
+  ~100 MB self-extractor that first needs extraction; the VC++ exes are
+  fully offline). GPU drivers are deliberately not bundled: per-GPU,
+  signed, fast-moving, and owned by Windows Update/vendor apps.
+
 ## v0.4.8 (2026-12-28) - Stash Input setup errors in plain words, real usbip detection
 
 - **Root cause of the reported "red error text"**: the Controls page claimed

@@ -5,6 +5,7 @@ pub mod games;
 pub mod library;
 pub mod launch;
 pub mod news;
+pub mod runtimes;
 pub mod screenshots;
 pub mod wifi;
 pub mod settings;

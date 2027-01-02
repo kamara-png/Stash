@@ -312,6 +312,8 @@ pub fn run() -> AppResult<()> {
             commands::wifi::wifi_set_radio,
             commands::wifi::wifi_password,
             commands::wifi::wifi_open_datetime_settings,
+            commands::runtimes::runtime_status,
+            commands::runtimes::runtime_install,
             commands::settings::get_settings,
             commands::settings::update_settings,
             commands::settings::get_app_version,

@@ -32,6 +32,24 @@
   Controls, which raises the standard Windows administrator prompt the
   user can cancel; Stash never runs it silently and never elevates itself.
 
+## Microsoft game runtime installers (shipped as resources)
+
+- DirectX End-User Runtime Web Installer (`dxwebsetup.exe`, v9.29.1974.1,
+  SHA-256 pinned and verified in CI) and the Microsoft Visual C++ 2015–2022
+  Redistributables (`vc_redist.x64.exe`, `vc_redist.x86.exe`, rolling
+  servicing releases from Microsoft's aka.ms alias, verified by valid
+  Microsoft Authenticode signature in CI). Copyright Microsoft Corporation;
+  redistributed unmodified under Microsoft's redistributable licence terms
+  for these installers. Stash ships them inside its own installer so
+  Settings can install the legacy DirectX components and VC++ runtimes some
+  games need on a fresh PC. Each runs only when the user clicks Install in
+  Settings, which raises the standard Windows administrator prompt the user
+  can cancel; Stash never runs them silently. Note the DirectX web
+  installer downloads its legacy components from Microsoft at install time
+  (internet required); the VC++ redistributables install fully offline.
+  GPU drivers are deliberately NOT bundled — they are per-GPU and belong to
+  Windows Update and the vendor apps.
+
 ## gilrs Rust crate (linked into Stash)
 
 - Licence: Apache-2.0 / MIT. Used to read physical controllers.

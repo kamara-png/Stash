@@ -16,6 +16,8 @@ export interface Candidate {
   id: string;
   group: string;
   rect: Rect;
+  /** Landing spot for the first directional press when nothing is focused. */
+  initial?: boolean;
 }
 
 function center(rect: Rect): { x: number; y: number } {
@@ -75,9 +77,14 @@ export function findNext(
     ? candidates.find((candidate) => candidate.id === currentId)
     : undefined;
   if (!current) {
-    // Nothing focused yet: start at the first element in reading order,
-    // but never on a window control (they sit at y=0 and would win the
-    // sort) unless they are the only candidates.
+    // Nothing focused yet: a page may nominate an initial landing spot (the
+    // game page's PLAY button), so the first press in any direction lands
+    // there instead of wherever reading order happens to start.
+    const initial = candidates.find((candidate) => candidate.initial);
+    if (initial) return initial.id;
+    // Otherwise start at the first element in reading order, but never on a
+    // window control (they sit at y=0 and would win the sort) unless they
+    // are the only candidates.
     const nonWindow = candidates.filter((candidate) => candidate.group !== "window");
     const pool = nonWindow.length > 0 ? nonWindow : candidates;
     return [...pool].sort(

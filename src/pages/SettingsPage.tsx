@@ -288,6 +288,8 @@ export function SettingsPage() {
         />
       </Section>
 
+      <RuntimesSection />
+
       <Section title="Controller">
         <Toggle
           label="Vibration"
@@ -411,6 +413,104 @@ export function SettingsPage() {
 
       <AboutSection />
     </div>
+  );
+}
+
+function RuntimesSection() {
+  const queryClient = useQueryClient();
+  const pushToast = useUiStore((state) => state.pushToast);
+  const { data: status } = useQuery({
+    queryKey: ["runtimeStatus"],
+    queryFn: api.runtimeStatus,
+  });
+  const install = useMutation({
+    mutationFn: api.installRuntime,
+    onSuccess: (_data, kind) => {
+      void queryClient.invalidateQueries({ queryKey: ["runtimeStatus"] });
+      pushToast(
+        "success",
+        kind === "directx"
+          ? "Legacy DirectX runtime installed."
+          : "Visual C++ runtime installed.",
+      );
+    },
+    onError: (cause) =>
+      pushToast("error", cause instanceof Error ? cause.message : String(cause)),
+  });
+
+  const rows = [
+    {
+      kind: "directx" as const,
+      label: "Legacy DirectX runtime",
+      detail: "The June 2010 side-by-side components older games use. Windows itself already includes DirectX 11/12; this adds the legacy pieces. Installing downloads them from Microsoft, so it needs the internet.",
+      installed: status?.directxLegacy ?? false,
+      bundled: status?.directxBundled ?? false,
+    },
+    {
+      kind: "vcX64" as const,
+      label: "Visual C++ runtime (64-bit)",
+      detail: "Microsoft Visual C++ Redistributable 2015–2022 (x64), bundled with Stash — installs offline.",
+      installed: status?.vcX64 ?? false,
+      bundled: status?.vcX64Bundled ?? false,
+    },
+    {
+      kind: "vcX86" as const,
+      label: "Visual C++ runtime (32-bit)",
+      detail: "Microsoft Visual C++ Redistributable 2015–2022 (x86), bundled with Stash — installs offline. Some older games need the 32-bit one.",
+      installed: status?.vcX86 ?? false,
+      bundled: status?.vcX86Bundled ?? false,
+    },
+  ];
+
+  return (
+    <Section title="Game runtimes">
+      <p className="mb-[var(--sp-3)] text-[length:var(--text-sm)] text-[var(--text-muted)]">
+        Pieces some games need to start. If one is missing, install it here —
+        Stash bundles Microsoft&apos;s official installers and only runs one
+        when you click, behind the usual Windows administrator prompt. GPU
+        drivers aren&apos;t included: keep those up to date through Windows
+        Update or your graphics app (NVIDIA, AMD, Intel).
+      </p>
+      {rows.map((row) => (
+        <div
+          key={row.kind}
+          className="flex items-center justify-between gap-[var(--sp-6)] border-b border-[var(--border)] py-[var(--sp-3)] last:border-0"
+        >
+          <div>
+            <div className="text-[length:var(--text-base)] font-medium">{row.label}</div>
+            <div className="text-[length:var(--text-sm)] text-[var(--text-muted)]">
+              {row.detail}
+            </div>
+            <div
+              className={`mt-[var(--sp-1)] text-[length:var(--text-sm)] ${
+                row.installed ? "text-[var(--success)]" : "text-[var(--warning)]"
+              }`}
+            >
+              {status === undefined
+                ? "Checking…"
+                : row.installed
+                  ? "Installed."
+                  : row.bundled
+                    ? "Not installed on this PC yet."
+                    : "Not installed, and this build didn't bundle the installer — reinstall Stash to restore it."}
+            </div>
+          </div>
+          {!row.installed && (
+            <FocusableButton
+              id={`runtime-install-${row.kind}`}
+              group="settings"
+              disabled={!row.bundled || install.isPending}
+              onSelect={() => install.mutate(row.kind)}
+              className="shrink-0 rounded-[var(--radius-sm)] border border-[var(--border-strong)] px-[var(--sp-3)] py-[var(--sp-2)] text-[length:var(--text-sm)] hover:bg-[var(--surface-hover)] disabled:opacity-40"
+            >
+              {install.isPending && install.variables === row.kind
+                ? "Installing…"
+                : "Install (administrator)"}
+            </FocusableButton>
+          )}
+        </div>
+      ))}
+    </Section>
   );
 }
 

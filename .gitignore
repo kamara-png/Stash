@@ -22,6 +22,10 @@ src-tauri/binaries/
 # THIRD-PARTY.md); the licence text beside it IS committed.
 src-tauri/resources/usbip/*.exe
 
+# Downloaded Microsoft runtime installers (DirectX legacy web installer +
+# VC++ redistributables; signature/hash-verified by CI, see THIRD-PARTY.md).
+src-tauri/resources/runtimes/*.exe
+
 # Secrets / local environment
 .env
 .env.*

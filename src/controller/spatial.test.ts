@@ -43,6 +43,20 @@ describe("findNext", () => {
     expect(findNext(grid, null, "down")).toBe("r0c0");
   });
 
+  it("lands on the initial candidate first, whatever the direction", () => {
+    // The game page nominates PLAY: no matter which way the first press
+    // goes, focus lands there rather than on the header in reading order.
+    const candidates: Candidate[] = [
+      { ...cell("logo", 16, 8, "header") },
+      { ...cell("game-play", 200, 400, "actions"), initial: true },
+      { ...cell("game-favorite", 1500, 700, "actions") },
+    ];
+    expect(findNext(candidates, null, "down")).toBe("game-play");
+    expect(findNext(candidates, null, "up")).toBe("game-play");
+    expect(findNext(candidates, null, "left")).toBe("game-play");
+    expect(findNext(candidates, null, "right")).toBe("game-play");
+  });
+
   it("can jump to another group, e.g. from the grid up to the tabs", () => {
     const candidates = [
       cell("tab-library", 0, 0, "tabs"),

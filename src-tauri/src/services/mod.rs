@@ -9,6 +9,7 @@ pub mod news_clean;
 pub mod news_images;
 pub mod process;
 pub mod process_watch;
+pub mod runtimes;
 pub mod saves;
 pub mod scan;
 pub mod secrets;

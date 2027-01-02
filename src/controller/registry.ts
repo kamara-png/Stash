@@ -20,6 +20,8 @@ export interface FocusEntry {
   onOptions?: () => void;
   getOverrides?: () => Partial<Record<Direction, string>> | undefined;
   disabled?: boolean;
+  /** First directional press with nothing focused lands here (see spatial.ts). */
+  initial?: boolean;
 }
 
 const entries = new Map<string, FocusEntry>();
@@ -115,6 +117,7 @@ function candidates(): Candidate[] {
     result.push({
       id: entry.id,
       group: entry.group,
+      initial: entry.initial,
       rect: {
         left: rect.left,
         top: rect.top,
